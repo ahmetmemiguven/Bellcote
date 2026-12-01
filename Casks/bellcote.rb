@@ -5,7 +5,7 @@
 # after every vX.Y.Z release (scripts/update-cask.sh), so do not edit them by hand.
 cask "bellcote" do
   version "1.0.1"
-  sha256 "85f5bf97617d5f7fde44bf3aab89d70cb2dd7f811d587f951c060ac8a9b6220b"
+  sha256 "c22f46e2cb3dd48742fe4b5c2f7d6e73abf58449855826d8c18bb5b572dc273d"
 
   url "https://github.com/ahmetmemiguven/Bellcote/releases/download/v#{version}/Bellcote-#{version}.dmg"
   name "Bellcote"
