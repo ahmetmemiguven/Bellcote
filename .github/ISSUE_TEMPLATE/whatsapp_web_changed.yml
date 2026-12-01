@@ -1,0 +1,75 @@
+name: WhatsApp Web changed
+description: Bellcote worked before and broke without an app update, probably because WhatsApp Web changed.
+title: "[WhatsApp Web] "
+labels: ["bug", "whatsapp-web"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bellcote reads WhatsApp Web in a hidden background web view, so changes on WhatsApp's side can break it without any Bellcote update.
+        Please do not paste message contents, phone numbers, QR codes or page HTML that contains your chats.
+  - type: input
+    id: first-seen
+    attributes:
+      label: When did it start?
+      description: Date and approximate time, with your time zone. Several reports around the same time point to a WhatsApp rollout.
+      placeholder: 2026-11-27 around 14:00 (UTC+3)
+    validations:
+      required: true
+  - type: input
+    id: last-working
+    attributes:
+      label: Last time it worked
+      placeholder: Yesterday evening
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: macOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Bellcote version
+      placeholder: 1.0 / commit abc1234
+    validations:
+      required: true
+  - type: checkboxes
+    id: broken
+    attributes:
+      label: What is broken?
+      options:
+        - label: Login / QR code / staying connected
+        - label: Chat list or bubble strip (missing, wrong order, wrong names or avatars)
+        - label: Unread counts or the menu bar badge
+        - label: Opening a chat or showing messages
+        - label: Sending messages or files
+        - label: Search
+        - label: Notifications
+        - label: Something else (describe below)
+  - type: dropdown
+    id: browser-check
+    attributes:
+      label: Does web.whatsapp.com work in Safari?
+      description: This tells us whether the problem is in Bellcote or on WhatsApp's side.
+      options:
+        - "Yes, it works normally in Safari"
+        - "No, it is broken in Safari too"
+        - Did not check
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happens
+      description: Steps, what you expected, and what you see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: technical
+    attributes:
+      label: Technical details (optional)
+      description: |
+        If you run a debug build (`./build.sh --debug`), Web Inspector is enabled for the hidden view. Console errors or the names of changed elements are very helpful, with any personal data removed.
+      render: text

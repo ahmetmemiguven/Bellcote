@@ -1,0 +1,19 @@
+.build/
+.build-variants/
+.DS_Store
+Bellcote.app/
+dist/
+
+# Agent skills are installed locally (see AGENTS.md §6), not committed
+.agents/
+.claude/skills/
+skills-lock.json
+
+# Debug-only DevEval folder (./build.sh --debug + BELLCOTE_DEV_EVAL_DIR)
+.deveval/
+
+# Xcode / SwiftPM local state (opening Package.swift in Xcode creates these)
+.swiftpm/
+xcuserdata/
+DerivedData/
+*.xcuserstate

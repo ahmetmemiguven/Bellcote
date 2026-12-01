@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & test (macOS 26)
+    # The app targets macOS 26 and uses the Tahoe Liquid Glass APIs, and the
+    # AppIcon.icon (Icon Composer) document needs actool from Xcode 26.
+    runs-on: macos-26
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select the newest Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [[ -n "$XCODE" ]]; then
+            sudo xcode-select -s "$XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          swift --version
+
+      - name: Cache SwiftPM build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ hashFiles('Sources/**', 'Tests/**') }}
+          restore-keys: |
+            spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
+
+      - name: swift build
+        run: swift build
+
+      - name: swift test
+        run: swift test
+
+      - name: Build debug app bundle
+        run: ./build.sh --debug
+
+      - name: Check the app bundle
+        run: |
+          test -x Bellcote.app/Contents/MacOS/Bellcote
+          plutil -lint Bellcote.app/Contents/Info.plist
+          test -f Bellcote.app/Contents/Resources/Assets.car
+          codesign --verify --deep --strict --verbose Bellcote.app
+          test "$(plutil -extract CFBundleIdentifier raw Bellcote.app/Contents/Info.plist)" = io.github.ahmetmemiguven.bellcote
+          # Localizations: English (development region) and Turkish
+          test -d Bellcote.app/Contents/Resources/en.lproj
+          test -d Bellcote.app/Contents/Resources/tr.lproj
+          test "$(plutil -extract CFBundleDevelopmentRegion raw Bellcote.app/Contents/Info.plist)" = en
+          plutil -extract CFBundleLocalizations json -o - Bellcote.app/Contents/Info.plist | grep -q '"en"'
+          plutil -extract CFBundleLocalizations json -o - Bellcote.app/Contents/Info.plist | grep -q '"tr"'
+          # Sparkle is embedded and found through @executable_path/../Frameworks
+          test -d Bellcote.app/Contents/Frameworks/Sparkle.framework
+          grep -q "@rpath/Sparkle.framework" <<<"$(otool -L Bellcote.app/Contents/MacOS/Bellcote)"
+          grep -q "path @executable_path/../Frameworks " <<<"$(otool -l Bellcote.app/Contents/MacOS/Bellcote)"
+          # Local builds carry no EdDSA key, so the updater stays off
+          if plutil -extract SUPublicEDKey raw Bellcote.app/Contents/Info.plist >/dev/null 2>&1; then
+            echo "::error::A local build should not carry SUPublicEDKey"; exit 1
+          fi
+
+      - name: Check the string catalog is in sync
+        run: |
+          scripts/sync-strings.sh
+          git diff --exit-code Resources/Localization/Localizable.xcstrings
+
+  build-switches:
+    name: Build switches (macOS 26)
+    # Four app builds from scratch in a temp copy (no SwiftPM cache), so it gets its own job and time.
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select the newest Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [[ -n "$XCODE" ]]; then
+            sudo xcode-select -s "$XCODE/Contents/Developer"
+          fi
+
+      - name: Check the build switches
+        run: bash scripts/test-build-variants.sh

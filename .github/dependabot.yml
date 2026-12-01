@@ -1,0 +1,19 @@
+# Weekly update pull requests for the two kinds of dependencies Bellcote has.
+# Actions are pinned to commit SHAs (with the version in a comment); Dependabot bumps both.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+  - package-ecosystem: swift
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps

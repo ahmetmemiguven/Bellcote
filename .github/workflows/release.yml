@@ -1,0 +1,369 @@
+name: Release
+
+# Pushing a version tag (vX.Y.Z) builds a universal release app, signs it with the
+# Developer ID certificate, notarizes and staples it, and publishes the .dmg and
+# .zip on a GitHub Release, together with a Sparkle appcast.xml whose update is
+# signed with the EdDSA key. It then opens a pull request that updates the
+# Homebrew Cask (Casks/bellcote.rb) to the new version and checksum.
+#
+# Pull requests that touch the release pipeline, and manual runs, do a dry run:
+# the same build and packaging, ad-hoc signed, with no secrets used and nothing
+# published. The packages are uploaded as workflow artifacts instead.
+#
+# Required secrets and how to create them: docs/RELEASING.md
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "build.sh"
+      - "scripts/**"
+      - "Package.swift"
+      - "Resources/**"
+      - "Casks/**"
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: ${{ startsWith(github.ref, 'refs/tags/') && 'Release' || 'Release dry run' }} (macOS 26)
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: write        # create the GitHub Release, push the cask branch
+      pull-requests: write   # open the cask update pull request
+    env:
+      DRY_RUN: ${{ startsWith(github.ref, 'refs/tags/') && '0' || '1' }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Work out the version
+        id: version
+        run: |
+          if [[ "$DRY_RUN" == 1 ]]; then
+            VERSION="0.0.0-dryrun.${GITHUB_RUN_NUMBER}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              echo "::error title=Bad tag::Release tags must look like v1.2.3 (got '$TAG'). Delete the tag and push a vX.Y.Z tag."
+              exit 1
+            fi
+            VERSION="${TAG#v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION (dry run: $DRY_RUN)"
+
+      - name: Check signing and notarization secrets
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          missing=()
+          [[ -n "$SPARKLE_PRIVATE_ED_KEY" ]] || missing+=("SPARKLE_PRIVATE_ED_KEY (secret)")
+          [[ -n "$SPARKLE_PUBLIC_ED_KEY" ]]  || missing+=("SPARKLE_PUBLIC_ED_KEY (variable)")
+          [[ -n "$MACOS_CERTIFICATE_P12_BASE64" ]] || missing+=(MACOS_CERTIFICATE_P12_BASE64)
+          [[ -n "$MACOS_CERTIFICATE_PASSWORD" ]]   || missing+=(MACOS_CERTIFICATE_PASSWORD)
+
+          if [[ -n "$APPLE_API_KEY_P8_BASE64" && -n "$APPLE_API_KEY_ID" && -n "$APPLE_API_ISSUER_ID" ]]; then
+            NOTARY=api-key
+          elif [[ -n "$APPLE_ID" && -n "$APPLE_APP_SPECIFIC_PASSWORD" && -n "$APPLE_TEAM_ID" ]]; then
+            NOTARY=apple-id
+          else
+            NOTARY=none
+            missing+=("APPLE_API_KEY_P8_BASE64 + APPLE_API_KEY_ID + APPLE_API_ISSUER_ID (or APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID)")
+          fi
+          echo "NOTARY=$NOTARY" >> "$GITHUB_ENV"
+
+          if (( ${#missing[@]} == 0 )); then
+            echo "All signing and notarization secrets are set (notarization via $NOTARY)."
+            echo "✅ Release secrets are set (notarization via \`$NOTARY\`)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          {
+            echo "### Missing release secrets"
+            for m in "${missing[@]}"; do echo "- \`$m\`"; done
+            echo
+            echo "Add them under Settings → Secrets and variables → Actions. See docs/RELEASING.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$DRY_RUN" == 1 ]]; then
+            echo "::notice title=Release secrets not set::Dry run continues unsigned. A real release would fail. Missing: ${missing[*]}"
+          else
+            for m in "${missing[@]}"; do
+              echo "::error title=Missing release secret::$m is not set. Add it under Settings > Secrets and variables > Actions (see docs/RELEASING.md)."
+            done
+            exit 1
+          fi
+
+      - name: Select the newest Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [[ -n "$XCODE" ]]; then
+            sudo xcode-select -s "$XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          swift --version
+
+      - name: Import the Developer ID certificate
+        if: env.DRY_RUN == '0'
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          SIGN_IDENTITY_OVERRIDE: ${{ vars.MACOS_SIGN_IDENTITY }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+          CERT="$RUNNER_TEMP/certificate.p12"
+          echo "$MACOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$CERT"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          if ! security import "$CERT" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" \
+              -A -t cert -f pkcs12 -T /usr/bin/codesign; then
+            echo "::error title=Certificate import failed::MACOS_CERTIFICATE_P12_BASE64 is not a valid base64 .p12, or MACOS_CERTIFICATE_PASSWORD is wrong."
+            exit 1
+          fi
+          rm -f "$CERT"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          if [[ -n "$SIGN_IDENTITY_OVERRIDE" ]]; then
+            IDENTITY="$SIGN_IDENTITY_OVERRIDE"
+          else
+            IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" \
+              | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
+          fi
+          if [[ "$IDENTITY" != "Developer ID Application"* ]]; then
+            echo "::error title=No Developer ID identity::The .p12 has no 'Developer ID Application' certificate with its private key. Export the certificate together with its key from Keychain Access (see docs/RELEASING.md)."
+            security find-identity -v -p codesigning "$KEYCHAIN" || true
+            exit 1
+          fi
+          echo "Signing as: $IDENTITY"
+          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "RELEASE_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Build the universal release app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          # RELEASE_BUILD_NUMBER (a repository variable) pins the build number, e.g. to match another
+          # build of the same version; raise it for every release, or Sparkle won't offer the update.
+          BUILD_NUMBER: ${{ vars.RELEASE_BUILD_NUMBER || github.run_number }}
+          UNIVERSAL: "1"
+          # Public, so it is a repository variable rather than a secret. Without it
+          # the app is built with the updater switched off.
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          # The dry run signs ad-hoc ("-"); a release uses the Developer ID identity
+          # imported above, which makes build.sh add the hardened runtime and timestamp.
+          export SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+          ./build.sh
+
+      - name: Check the app bundle
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          APP=Bellcote.app
+          PLIST="$APP/Contents/Info.plist"
+          test -x "$APP/Contents/MacOS/Bellcote"
+          plutil -lint "$PLIST"
+          test -f "$APP/Contents/Resources/Assets.car"
+          test "$(plutil -extract CFBundleShortVersionString raw "$PLIST")" = "$VERSION"
+          test "$(plutil -extract CFBundleIdentifier raw "$PLIST")" = io.github.ahmetmemiguven.bellcote
+          # Sparkle: framework in Contents/Frameworks, found through the rpath.
+          test -d "$APP/Contents/Frameworks/Sparkle.framework"
+          grep -q "@rpath/Sparkle.framework" <<<"$(otool -L "$APP/Contents/MacOS/Bellcote")"
+          grep -q "path @executable_path/../Frameworks " <<<"$(otool -l "$APP/Contents/MacOS/Bellcote")"
+          lipo "$APP/Contents/Frameworks/Sparkle.framework/Sparkle" -verify_arch arm64 x86_64
+          test "$(plutil -extract SUEnableAutomaticChecks raw "$PLIST")" = false
+          plutil -extract SUFeedURL raw "$PLIST"
+          if [[ -n "$SPARKLE_PUBLIC_ED_KEY" ]]; then
+            test "$(plutil -extract SUPublicEDKey raw "$PLIST")" = "$SPARKLE_PUBLIC_ED_KEY"
+          elif [[ "$DRY_RUN" == 0 ]]; then
+            echo "::error title=No Sparkle public key::SUPublicEDKey is missing from the release build."
+            exit 1
+          fi
+          lipo -info "$APP/Contents/MacOS/Bellcote"
+          lipo "$APP/Contents/MacOS/Bellcote" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv --verbose=4 "$APP" 2>&1 | grep -E "Authority|TeamIdentifier|flags|Timestamp" || true
+
+      # The app is notarized and stapled on its own first, so the copy that goes into the
+      # .dmg carries its ticket and opens offline after it is dragged to Applications.
+      - name: Notarize and staple the app
+        if: env.DRY_RUN == '0'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          ZIP="$RUNNER_TEMP/Bellcote-notarize.zip"
+          ditto -c -k --sequesterRsrc --keepParent Bellcote.app "$ZIP"
+          scripts/notarize.sh "$ZIP"
+          rm -f "$ZIP"
+          xcrun stapler staple Bellcote.app
+          xcrun stapler validate Bellcote.app
+          spctl --assess --type execute --verbose=2 Bellcote.app
+
+      - name: Make the .dmg
+        run: scripts/package.sh "${{ steps.version.outputs.version }}" dmg
+
+      - name: Sign, notarize and staple the .dmg
+        if: env.DRY_RUN == '0'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          DMG="dist/Bellcote-$VERSION.dmg"
+          codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+          scripts/notarize.sh "$DMG"
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
+          # The app inside must carry its own ticket (stapled in the step above).
+          MOUNT="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" "$DMG" >/dev/null
+          STAPLED=0
+          xcrun stapler validate "$MOUNT/Bellcote.app" && STAPLED=1
+          hdiutil detach -quiet "$MOUNT"
+          if [[ "$STAPLED" != 1 ]]; then
+            echo "::error title=App in the dmg is not stapled::Bellcote.app inside the .dmg has no notarization ticket."
+            exit 1
+          fi
+
+      - name: Make the .zip and checksums
+        id: package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The zip is made after stapling so the app inside carries its ticket offline.
+          scripts/package.sh "$VERSION" zip
+          cd dist
+          shasum -a 256 "Bellcote-$VERSION.dmg" "Bellcote-$VERSION.zip" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "dmg_sha256=$(shasum -a 256 "Bellcote-$VERSION.dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Sign the update and make the Sparkle appcast
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          # RELEASE_BUILD_NUMBER (a repository variable) pins the build number, e.g. to match another
+          # build of the same version; raise it for every release, or Sparkle won't offer the update.
+          BUILD_NUMBER: ${{ vars.RELEASE_BUILD_NUMBER || github.run_number }}
+          SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
+        run: |
+          ZIP="dist/Bellcote-$VERSION.zip"
+          SIGN_UPDATE="$(find .build/artifacts -type f -perm -u+x -path '*/bin/sign_update' -not -path '*old_dsa*' -print -quit)"
+          test -n "$SIGN_UPDATE" || { echo "::error title=sign_update not found::Sparkle's tools were not in .build/artifacts."; exit 1; }
+          echo "Using $SIGN_UPDATE"
+
+          SIGNATURE=""
+          if [[ "$DRY_RUN" == 0 ]]; then
+            KEY_FILE="$RUNNER_TEMP/sparkle_ed_key"
+            ( umask 077; printf '%s' "$SPARKLE_PRIVATE_ED_KEY" > "$KEY_FILE" )
+            OUT="$("$SIGN_UPDATE" --ed-key-file "$KEY_FILE" "$ZIP")"
+            rm -f "$KEY_FILE"
+            SIGNATURE="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$OUT")"
+            if [[ -z "$SIGNATURE" ]]; then
+              echo "::error title=EdDSA signing failed::sign_update gave no signature. Check SPARKLE_PRIVATE_ED_KEY (see docs/RELEASING.md)."
+              exit 1
+            fi
+          else
+            echo "Dry run: the appcast is written without an EdDSA signature."
+          fi
+
+          scripts/make-appcast.sh "$VERSION" "$BUILD_NUMBER" "$ZIP" "$SIGNATURE" > dist/appcast.xml
+          xmllint --noout dist/appcast.xml
+          cat dist/appcast.xml
+
+      - name: Check the Homebrew Cask
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA256: ${{ steps.package.outputs.dmg_sha256 }}
+        run: |
+          ruby -c Casks/bellcote.rb
+          scripts/update-cask.sh "$VERSION" "$SHA256" > "$RUNNER_TEMP/bellcote.rb"
+          ruby -c "$RUNNER_TEMP/bellcote.rb"
+          diff -u Casks/bellcote.rb "$RUNNER_TEMP/bellcote.rb" || true
+
+      - name: Upload dry-run packages
+        if: env.DRY_RUN == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Bellcote-${{ steps.version.outputs.version }}-unsigned
+          path: dist/
+          retention-days: 7
+
+      - name: Publish the GitHub Release
+        if: env.DRY_RUN == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/Bellcote-$VERSION.dmg" \
+            "dist/Bellcote-$VERSION.zip" \
+            dist/SHA256SUMS.txt \
+            dist/appcast.xml \
+            --title "Bellcote $VERSION" \
+            --generate-notes \
+            --verify-tag
+
+      - name: Open the Homebrew Cask update pull request
+        if: env.DRY_RUN == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA256: ${{ steps.package.outputs.dmg_sha256 }}
+        run: |
+          DEFAULT_BRANCH="$(gh repo view "$GITHUB_REPOSITORY" --json defaultBranchRef -q .defaultBranchRef.name)"
+          BRANCH="cask/v$VERSION"
+          git fetch --depth 1 origin "$DEFAULT_BRANCH"
+          git checkout -B "$BRANCH" FETCH_HEAD
+          scripts/update-cask.sh "$VERSION" "$SHA256" > Casks/bellcote.rb.new
+          mv Casks/bellcote.rb.new Casks/bellcote.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/bellcote.rb
+          if git diff --cached --quiet; then
+            echo "Cask is already at $VERSION."
+            exit 0
+          fi
+          git commit -m "chore: update Homebrew Cask to $VERSION"
+          git push --force origin "$BRANCH"
+          if ! gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" \
+              --title "chore: update Homebrew Cask to $VERSION" \
+              --body "Points Casks/bellcote.rb at the $GITHUB_REF_NAME release (.dmg sha256 \`$SHA256\`)."; then
+            echo "::warning title=Cask PR not opened::Branch $BRANCH is pushed, but Actions may not open pull requests here. Open it by hand, or enable Settings > Actions > General > Allow GitHub Actions to create and approve pull requests."
+          fi
+
+      - name: Remove the signing keychain
+        if: always() && env.RELEASE_KEYCHAIN != ''
+        run: security delete-keychain "$RELEASE_KEYCHAIN" || true

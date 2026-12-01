@@ -1,0 +1,4709 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ is in use by another app" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ başka bir uygulamada kullanılıyor"
+          }
+        }
+      }
+    },
+    "%@ is in use by another app, so it doesn't open Bellcote. Choose another shortcut in Keyboard." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ başka bir uygulamada kullanıldığı için Bellcote'u açmıyor. Klavye'den başka bir kısayol seçin."
+          }
+        }
+      }
+    },
+    "%@ is in use by another app; choose a different shortcut." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ başka bir uygulamada kullanılıyor; başka bir kısayol seç."
+          }
+        }
+      }
+    },
+    "%@ wasn't sent: %@" : {
+      "comment" : "A dropped file was rejected: file name, then the reason.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ wasn't sent: %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ gönderilmedi: %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld percent" : {
+      "comment" : "Accessibility label: loading stage, then the percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld percent"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, yüzde %2$lld"
+          }
+        }
+      }
+    },
+    "%@. Missing: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. Missing: %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Bulunamayan: %2$@."
+          }
+        }
+      }
+    },
+    "%@. Reply to: %@" : {
+      "comment" : "Accessibility label: a message, then the message it replies to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. Reply to: %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Yanıt: %2$@"
+          }
+        }
+      }
+    },
+    "%lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dosya"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files weren't sent (%@: %@)" : {
+      "comment" : "Dropped files were rejected: count, then the first file's name and reason.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld file wasn't sent (%2$@: %3$@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld files weren't sent (%2$@: %3$@)"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld dosya gönderilmedi (%2$@: %3$@)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld percent" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yüzde %lld"
+          }
+        }
+      }
+    },
+    "%lld photos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fotoğraf"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld results" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sonuç"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sec" : {
+      "comment" : "Message preview duration, e.g. 5 sec.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sn"
+          }
+        }
+      }
+    },
+    "%lld unread messages" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unread message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unread messages"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld okunmamış mesaj"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "comment" : "Glass density value, e.g. 50%.\nLoading percentage, e.g. 42%.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%%%lld"
+          }
+        }
+      }
+    },
+    "+%lld more files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld more files"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld dosya daha"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A Force Touch trackpad taps when a message arrives. You only feel it while your finger is on the trackpad; it doesn't work with Magic Mouse." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesajda Force Touch trackpad titrer. Yalnızca parmağın trackpad'e değerken hissedilir; Magic Mouse'ta çalışmaz."
+          }
+        }
+      }
+    },
+    "A card shows who gets them. Return sends and Esc cancels; you can turn the card off in Chats & Media." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kime gideceklerini gösteren bir kart açılır. Return gönderir, Esc vazgeçer; kartı Sohbetler ve Medya'dan kapatabilirsiniz."
+          }
+        }
+      }
+    },
+    "A check downloads only the release list from GitHub; your messages and system information are never sent." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denetimde yalnızca GitHub'daki sürüm listesi indirilir; mesajların ya da sistem bilgin gönderilmez."
+          }
+        }
+      }
+    },
+    "A native menu bar client for WhatsApp." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp için yerel bir menü çubuğu uygulaması."
+          }
+        }
+      }
+    },
+    "A native menu bar client for WhatsApp. Free and open source." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp için yerel bir menü çubuğu uygulaması. Ücretsiz ve açık kaynak."
+          }
+        }
+      }
+    },
+    "A photo or video you click opens in the viewer next to the popover; in an album, use ←/→ to move through its photos." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tıklanan fotoğraf ya da video popover'ın yanındaki görüntüleyicide açılır; albümde ←/→ ile karelerine geçilir."
+          }
+        }
+      }
+    },
+    "A: Calm bounce and shimmer" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A: Sakin sekme ve parıltı"
+          }
+        }
+      }
+    },
+    "About & Support" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hakkında ve Destek"
+          }
+        }
+      }
+    },
+    "About Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote Hakkında"
+          }
+        }
+      }
+    },
+    "Account & System" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap ve Sistem"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekle"
+          }
+        }
+      }
+    },
+    "Add documents" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belge ekle"
+          }
+        }
+      }
+    },
+    "Add documents (photos keep their original size)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belge ekle (fotoğraflar orijinal boyutunda gider)"
+          }
+        }
+      }
+    },
+    "Add photos or videos" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf ya da video ekle"
+          }
+        }
+      }
+    },
+    "Adds a translucent backing over the glass; text stays readable on any wallpaper." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camın üstüne yarı saydam bir zemin eklenir; yazılar her duvar kağıdında okunur."
+          }
+        }
+      }
+    },
+    "After you confirm, Bellcote logs out through WhatsApp itself, so this Mac also leaves Linked Devices on your phone." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onayladığınızda Bellcote çıkışı WhatsApp'ın kendisi üzerinden yapar; böylece bu Mac telefonunuzdaki Bağlı Cihazlar'dan da kalkar."
+          }
+        }
+      }
+    },
+    "Allow Access" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişime İzin Ver"
+          }
+        }
+      }
+    },
+    "Allow Notifications" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimlere İzin Ver"
+          }
+        }
+      }
+    },
+    "Allow notifications and file access here, then check that a banner appears and a saved photo lands in the folder." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimlere ve dosya erişimine buradan izin verin; sonra bir bildirim afişinin göründüğünü ve kaydettiğiniz bir fotoğrafın klasöre düştüğünü kontrol edin."
+          }
+        }
+      }
+    },
+    "Allowed" : {
+      "comment" : "Permission state in the Welcome window.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verildi"
+          }
+        }
+      }
+    },
+    "Also show banners in Notification Center" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirim Merkezi'nde de afiş göster"
+          }
+        }
+      }
+    },
+    "Amber" : {
+      "comment" : "Glass tint color.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehribar"
+          }
+        }
+      }
+    },
+    "Animation style" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animasyon karakteri"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görünüm"
+          }
+        }
+      }
+    },
+    "Are we meeting tonight?" : {
+      "comment" : "Sample incoming message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akşam görüşüyor muyuz?"
+          }
+        }
+      }
+    },
+    "Avatars of the people who just wrote stack up in place of the icon." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni yazan kişilerin avatarları simgenin yerine üst üste dizilir."
+          }
+        }
+      }
+    },
+    "B: Fluid slide" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "B: Akışkan kayma"
+          }
+        }
+      }
+    },
+    "Back to Downloads" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirilenler'e dön"
+          }
+        }
+      }
+    },
+    "Badge / count" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozet / sayı"
+          }
+        }
+      }
+    },
+    "Banners are on." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler açık."
+          }
+        }
+      }
+    },
+    "Banners follow Focus and your settings in System Settings → Notifications. They are silent; WhatsApp's own sound still plays." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afişler Odak modlarına ve Sistem Ayarları → Bildirimler'deki ayarlarınıza uyar. Sessizdir; WhatsApp'ın kendi sesi yine çalar."
+          }
+        }
+      }
+    },
+    "Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote"
+          }
+        }
+      }
+    },
+    "Bellcote Customization" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote Özelleştirme"
+          }
+        }
+      }
+    },
+    "Bellcote Website" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote Web Sitesi"
+          }
+        }
+      }
+    },
+    "Bellcote can't open this folder. Allow it under Privacy & Security → Files & Folders, or choose another folder." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote bu klasörü açamıyor. Gizlilik ve Güvenlik → Dosyalar ve Klasörler bölümünden izin verin ya da başka bir klasör seçin."
+          }
+        }
+      }
+    },
+    "Bellcote has no Dock icon; it lives at the top right of the menu bar. Click the icon to open your chats, right-click it for more options." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote'un Dock simgesi yok; menü çubuğunun sağ üstünde durur. Sohbetlerinizi açmak için simgeye tıklayın, diğer seçenekler için sağ tıklayın."
+          }
+        }
+      }
+    },
+    "Bellcote is free and open source. If you like it, you can star it on GitHub, report a bug or support it with a voluntary donation." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote ücretsiz ve açık kaynak. Beğendiysen GitHub'da yıldız verebilir, hata bildirebilir ya da gönüllü bağışla destek olabilirsin."
+          }
+        }
+      }
+    },
+    "Bellcote is open source. If you like it, you can star it on GitHub or report a bug." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote açık kaynak. Beğendiysen GitHub'da yıldız verebilir ya da hata bildirebilirsin."
+          }
+        }
+      }
+    },
+    "Bellcote on GitHub" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub'da Bellcote"
+          }
+        }
+      }
+    },
+    "Bellcote shows no further back in this chat · Open WhatsApp for older messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote bu sohbette daha geriye gitmiyor · Eski mesajlar için WhatsApp'ı açın"
+          }
+        }
+      }
+    },
+    "Bellcote will stop receiving messages and this Mac will be removed from Linked Devices on your phone. To use Bellcote again, scan the QR code with your phone." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote mesaj almayı bırakır ve bu Mac telefonunuzdaki Bağlı Cihazlar listesinden kaldırılır. Bellcote'u yeniden kullanmak için QR kodunu telefonunuzla okutun."
+          }
+        }
+      }
+    },
+    "Bellcote's menu bar icon is hidden" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote'un menü çubuğu simgesi gizli"
+          }
+        }
+      }
+    },
+    "Bellcote, %@" : {
+      "comment" : "Menu bar item label; the argument is the unread count, e.g. “3 unread messages”.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote, %@"
+          }
+        }
+      }
+    },
+    "Bellcote, %@, latest from %@" : {
+      "comment" : "Menu bar item label: unread count, then the latest sender's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bellcote, %1$@, latest from %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote, %1$@, son gönderen %2$@"
+          }
+        }
+      }
+    },
+    "Bellcote, WhatsApp not connected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote, WhatsApp bağlı değil"
+          }
+        }
+      }
+    },
+    "Bellcote, no unread messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote, okunmamış mesaj yok"
+          }
+        }
+      }
+    },
+    "Both are optional. You can change them later in Customization." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İkisi de isteğe bağlı. Daha sonra Özelleştirme penceresinden değiştirebilirsiniz."
+          }
+        }
+      }
+    },
+    "Briefly show new messages next to the icon" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesajları kısa süre simgenin yanında göster"
+          }
+        }
+      }
+    },
+    "Can't see it? Turn on Bellcote in System Settings → Menu Bar. If it's ever hidden, open Bellcote again from Applications to find your way back." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göremiyor musunuz? Sistem Ayarları → Menü Çubuğu bölümünde Bellcote'u açın. Simge bir gün gizlenirse Bellcote'u Uygulamalar klasöründen yeniden açarak geri dönebilirsiniz."
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vazgeç"
+          }
+        }
+      }
+    },
+    "Cancel reply" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtı iptal et"
+          }
+        }
+      }
+    },
+    "Cancel reply (Esc)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtı iptal et (Esc)"
+          }
+        }
+      }
+    },
+    "Change…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Değiştir…"
+          }
+        }
+      }
+    },
+    "Chats" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbetler"
+          }
+        }
+      }
+    },
+    "Chats & Media" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbetler ve Medya"
+          }
+        }
+      }
+    },
+    "Chats & search" : {
+      "comment" : "How to Use topic.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbetler ve arama"
+          }
+        }
+      }
+    },
+    "Chats with new messages move to the front and go back to their place once read." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesajı olan sohbetler başa geçer; okununca eski yerine döner."
+          }
+        }
+      }
+    },
+    "Check automatically" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik denetle"
+          }
+        }
+      }
+    },
+    "Check for Updates Automatically" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeleri otomatik denetle"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeleri denetle…"
+          }
+        }
+      }
+    },
+    "Check now…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi denetle…"
+          }
+        }
+      }
+    },
+    "Choose" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seç"
+          }
+        }
+      }
+    },
+    "Choose Folder…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasör Seç…"
+          }
+        }
+      }
+    },
+    "Choose a chat above" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarıdan bir sohbet seç"
+          }
+        }
+      }
+    },
+    "Choose a result with the up and down arrows, open it with Return, close with Esc" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarı ve aşağı oklarla sonuç seç, Return ile aç, Esc ile kapat"
+          }
+        }
+      }
+    },
+    "Choose files to send to %@ as documents (photos keep their original size)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sohbetine belge olarak gönderilecek dosyaları seç (fotoğraflar orijinal boyutunda gider)"
+          }
+        }
+      }
+    },
+    "Choose photos or videos to send to %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sohbetine gönderilecek fotoğraf ya da videoları seç"
+          }
+        }
+      }
+    },
+    "Choose the folder for saved photos, videos and documents" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilen fotoğraf, video ve belgelerin gideceği klasörü seç"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "comment" : "Glass density slider, low end.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şeffaf"
+          }
+        }
+      }
+    },
+    "Click + or press ⌘F to turn the strip into a search field. Use ↑ ↓ and Return to open a result, and Esc to go back." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şeridi arama alanına çevirmek için +'ya tıklayın veya ⌘F'ye basın. Bir sonucu açmak için ↑ ↓ ve Return'ü, geri dönmek için Esc'i kullanın."
+          }
+        }
+      }
+    },
+    "Click a photo or video to open it in Preview or QuickTime Player. Turn on Open photos and videos in Bellcote in Chats & Media to use the viewer instead. You can also drag it to Finder." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir fotoğrafa veya videoya tıklayınca Önizleme'de ya da QuickTime Player'da açılır. Bunun yerine görüntüleyiciyi kullanmak için Sohbetler ve Medya'da “Fotoğraf ve videoları Bellcote'ta aç” seçeneğini açın. Finder'a da sürükleyebilirsiniz."
+          }
+        }
+      }
+    },
+    "Click a photo or video to open it in the viewer. Hover it for Save and Show in Finder, or drag it to Finder." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir fotoğrafa veya videoya tıklayınca görüntüleyicide açılır. Kaydet ve Finder'da Göster için üzerine gelin ya da Finder'a sürükleyin."
+          }
+        }
+      }
+    },
+    "Click a photo or video to open it in the viewer. Hover it for the save and Show in Finder buttons, or drag it to Finder." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir fotoğrafa veya videoya tıklayınca görüntüleyicide açılır. Kaydet ve Finder'da Göster düğmeleri için üzerine gelin ya da Finder'a sürükleyin."
+          }
+        }
+      }
+    },
+    "Click the Bellcote icon in the menu bar. Until you sign in, the popover shows WhatsApp's QR code." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğundaki Bellcote simgesine tıklayın. Giriş yapana kadar popover'da WhatsApp'ın QR kodu görünür."
+          }
+        }
+      }
+    },
+    "Click: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tıkla: %@"
+          }
+        }
+      }
+    },
+    "Click: open Bellcote." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tıkla: Bellcote'u aç."
+          }
+        }
+      }
+    },
+    "Click: open Bellcote. Shortcut: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tıkla: Bellcote'u aç. Kısayol: %@"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "comment" : "Window menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        }
+      }
+    },
+    "Close search" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aramayı kapat"
+          }
+        }
+      }
+    },
+    "Close search (⌘F or Esc)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aramayı kapat (⌘F veya Esc)"
+          }
+        }
+      }
+    },
+    "Close the Customization window (⌘W)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özelleştirme penceresini kapat (⌘W)"
+          }
+        }
+      }
+    },
+    "Closes search if it's open, otherwise the popover" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arama açıksa aramayı, değilse popover'ı kapatır"
+          }
+        }
+      }
+    },
+    "Closes the viewer or search, cancels the confirmation card or the reply, otherwise closes the popover" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görüntüleyiciyi veya aramayı kapatır, onay kartını ya da yanıtı iptal eder; değilse popover'ı kapatır"
+          }
+        }
+      }
+    },
+    "Contact" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kişi"
+          }
+        }
+      }
+    },
+    "Contact avatars" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kişi avatarı"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "comment" : "Welcome window button.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopyala"
+          }
+        }
+      }
+    },
+    "Copy Diagnostic Info" : {
+      "comment" : "Status item menu: copies app version, macOS version and crash report names for a bug report.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanılama Bilgisini Kopyala"
+          }
+        }
+      }
+    },
+    "Copy Link" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantıyı Kopyala"
+          }
+        }
+      }
+    },
+    "Couldn't change this setting. Move the app to the Applications folder and try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlanamadı. Uygulamayı Uygulamalar klasörüne taşıyıp tekrar dene."
+          }
+        }
+      }
+    },
+    "Couldn't connect to WhatsApp" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp'a bağlanılamadı"
+          }
+        }
+      }
+    },
+    "Couldn't download the file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya indirilemedi"
+          }
+        }
+      }
+    },
+    "Couldn't download the photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf indirilemedi"
+          }
+        }
+      }
+    },
+    "Couldn't download the video" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video indirilemedi"
+          }
+        }
+      }
+    },
+    "Couldn't read the chat list" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet listesi okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't read the file" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya okunamadı"
+          }
+        }
+      }
+    },
+    "Couldn't send the files" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyalar gönderilemedi"
+          }
+        }
+      }
+    },
+    "Couldn't send the message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesaj gönderilemedi"
+          }
+        }
+      }
+    },
+    "Couldn't send this reply · cancel the reply to send it as a normal message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu mesaja yanıt verilemedi · yanıtı kapatıp düz gönderebilirsin"
+          }
+        }
+      }
+    },
+    "Couldn't send: a tagged person wasn't found in this group · check the names" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderilemedi: etiketlenen kişi bu grupta bulunamadı · isimleri kontrol et"
+          }
+        }
+      }
+    },
+    "Couldn't set Bellcote to launch at login" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girişte başlatma ayarlanamadı"
+          }
+        }
+      }
+    },
+    "Count" : {
+      "comment" : "Unread badge style: show the number.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayı"
+          }
+        }
+      }
+    },
+    "Crimson" : {
+      "comment" : "Glass tint color.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kızıl"
+          }
+        }
+      }
+    },
+    "Custom color" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özel renk"
+          }
+        }
+      }
+    },
+    "Customization" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özelleştirme"
+          }
+        }
+      }
+    },
+    "Customize (⌘,)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özelleştir (⌘,)"
+          }
+        }
+      }
+    },
+    "Cut" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kes"
+          }
+        }
+      }
+    },
+    "Dark" : {
+      "comment" : "Appearance option: dark mode.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koyu"
+          }
+        }
+      }
+    },
+    "Document" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belge"
+          }
+        }
+      }
+    },
+    "Donate" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağış yap"
+          }
+        }
+      }
+    },
+    "Donating is entirely optional; no feature of the app depends on it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağış tamamen isteğe bağlı; uygulamanın hiçbir özelliği bağışa bağlı değil."
+          }
+        }
+      }
+    },
+    "Done" : {
+      "comment" : "Welcome window button.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitti"
+          }
+        }
+      }
+    },
+    "Dot" : {
+      "comment" : "Unread badge style.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nokta"
+          }
+        }
+      }
+    },
+    "Double tap" : {
+      "comment" : "Haptic feedback pattern.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çift tık"
+          }
+        }
+      }
+    },
+    "Downloading" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiriliyor"
+          }
+        }
+      }
+    },
+    "Downloads" : {
+      "comment" : "The Downloads folder.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirilenler"
+          }
+        }
+      }
+    },
+    "Drop photos, videos or files on the popover, or drag them onto the menu bar icon to open it first." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf, video veya dosyaları popover'a bırakın ya da önce açılması için menü çubuğu simgesinin üzerine sürükleyin."
+          }
+        }
+      }
+    },
+    "Drop to send" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göndermek için bırak"
+          }
+        }
+      }
+    },
+    "Dropped files are sent to the open chat right away, without asking." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bırakılan dosyalar onay sorulmadan hemen açık sohbete gönderilir."
+          }
+        }
+      }
+    },
+    "Earlier messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki mesajlar"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "comment" : "Main menu title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düzen"
+          }
+        }
+      }
+    },
+    "Family" : {
+      "comment" : "Sample group chat in demo mode.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aile"
+          }
+        }
+      }
+    },
+    "File transfers" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya aktarımı"
+          }
+        }
+      }
+    },
+    "Frosted" : {
+      "comment" : "Glass density slider, high end.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buzlu"
+          }
+        }
+      }
+    },
+    "GitHub repository" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub deposu"
+          }
+        }
+      }
+    },
+    "Glass density" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cam yoğunluğu"
+          }
+        }
+      }
+    },
+    "Glass tint" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cam tonu"
+          }
+        }
+      }
+    },
+    "Global shortcut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genel kısayol"
+          }
+        }
+      }
+    },
+    "Graphite" : {
+      "comment" : "Glass tint color.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafit"
+          }
+        }
+      }
+    },
+    "Great, thanks!" : {
+      "comment" : "Sample incoming message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harika, teşekkürler!"
+          }
+        }
+      }
+    },
+    "Green" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeşil"
+          }
+        }
+      }
+    },
+    "Group members" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grup üyeleri"
+          }
+        }
+      }
+    },
+    "Help" : {
+      "comment" : "Main menu title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yardım"
+          }
+        }
+      }
+    },
+    "Hi! How's the new theme?" : {
+      "comment" : "Sample incoming message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selam! Yeni tema nasıl?"
+          }
+        }
+      }
+    },
+    "Hidden" : {
+      "comment" : "Unread badge style.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizli"
+          }
+        }
+      }
+    },
+    "Hide Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote'u Gizle"
+          }
+        }
+      }
+    },
+    "Hide Others" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğerlerini Gizle"
+          }
+        }
+      }
+    },
+    "How to Use" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasıl Kullanılır"
+          }
+        }
+      }
+    },
+    "How to Use Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote Nasıl Kullanılır"
+          }
+        }
+      }
+    },
+    "I just sent the file 📎" : {
+      "comment" : "Sample incoming message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyayı şimdi gönderdim 📎"
+          }
+        }
+      }
+    },
+    "I'll book the cabin for next weekend" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelecek hafta sonu için kulübeyi ayırtıyorum"
+          }
+        }
+      }
+    },
+    "Icon + sender" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simge + gönderen"
+          }
+        }
+      }
+    },
+    "Icon fill" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simge dolgusu"
+          }
+        }
+      }
+    },
+    "In the popover" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popover'da"
+          }
+        }
+      }
+    },
+    "Item %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Item %1$lld of %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. öğe, toplam %2$lld"
+          }
+        }
+      }
+    },
+    "Keep Bellcote running for a day, with sleep and a locked screen in between. Do your chats still show up in the strip?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote'u arada uyku ve kilitli ekranla birlikte bir gün açık tutun. Sohbetleriniz şeritte görünmeye devam ediyor mu?"
+          }
+        }
+      }
+    },
+    "Keep Running" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalışmaya Devam Etsin"
+          }
+        }
+      }
+    },
+    "Keep WhatsApp running while the screen is off?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran kapalıyken WhatsApp çalışmaya devam etsin mi?"
+          }
+        }
+      }
+    },
+    "Keyboard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavye"
+          }
+        }
+      }
+    },
+    "Launch at Login" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girişte başlat"
+          }
+        }
+      }
+    },
+    "Launch at login" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girişte başlat"
+          }
+        }
+      }
+    },
+    "Lets the most wallpaper through; suits plain wallpapers." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duvar kağıdı en çok bu ayarda geçer; sade duvar kağıtlarına uygun."
+          }
+        }
+      }
+    },
+    "Light" : {
+      "comment" : "Appearance option: light mode.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık"
+          }
+        }
+      }
+    },
+    "Link confirmation" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı onayı"
+          }
+        }
+      }
+    },
+    "Liquid Glass density" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass yoğunluğu"
+          }
+        }
+      }
+    },
+    "Loading" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yükleniyor"
+          }
+        }
+      }
+    },
+    "Loading chats" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbetler yükleniyor"
+          }
+        }
+      }
+    },
+    "Loading chats…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbetler yükleniyor…"
+          }
+        }
+      }
+    },
+    "Loading earlier messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki mesajlar yükleniyor"
+          }
+        }
+      }
+    },
+    "Loading indicator" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açılış göstergesi"
+          }
+        }
+      }
+    },
+    "Loads older messages from WhatsApp" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp'tan daha eski mesajları yükler"
+          }
+        }
+      }
+    },
+    "Log Out" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış Yap"
+          }
+        }
+      }
+    },
+    "Log Out of WhatsApp…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp'tan Çıkış Yap…"
+          }
+        }
+      }
+    },
+    "Log out of WhatsApp?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp'tan çıkış yapılsın mı?"
+          }
+        }
+      }
+    },
+    "Logged out on this Mac only" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca bu Mac'te çıkış yapıldı"
+          }
+        }
+      }
+    },
+    "Logging out" : {
+      "comment" : "How to Use topic.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış yapma"
+          }
+        }
+      }
+    },
+    "Logging out removes this Mac from Linked Devices on your phone and deletes the WhatsApp session stored by Bellcote. Scan the QR code again to reconnect." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış yapınca bu Mac telefonunuzdaki Bağlı Cihazlar listesinden kaldırılır ve Bellcote'un sakladığı WhatsApp oturumu silinir. Yeniden bağlanmak için QR kodunu tekrar okutun."
+          }
+        }
+      }
+    },
+    "Logging out…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış yapılıyor…"
+          }
+        }
+      }
+    },
+    "Long" : {
+      "comment" : "Haptic feedback pattern.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uzun"
+          }
+        }
+      }
+    },
+    "Love the sunset one! 😍" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gün batımı olana bayıldım! 😍"
+          }
+        }
+      }
+    },
+    "Media" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medya"
+          }
+        }
+      }
+    },
+    "Media viewer" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medya görüntüleyici"
+          }
+        }
+      }
+    },
+    "Mentions in groups" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruplarda bahsetme"
+          }
+        }
+      }
+    },
+    "Mentions this person in the message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kişiyi mesajda etiketler"
+          }
+        }
+      }
+    },
+    "Menu bar icon" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu simgesi"
+          }
+        }
+      }
+    },
+    "Message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesaj"
+          }
+        }
+      }
+    },
+    "Message preview" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesaj önizlemesi"
+          }
+        }
+      }
+    },
+    "Message preview in the menu bar" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğunda mesaj önizlemesi"
+          }
+        }
+      }
+    },
+    "Message to %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sohbetine mesaj"
+          }
+        }
+      }
+    },
+    "Minimize" : {
+      "comment" : "Window menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küçült"
+          }
+        }
+      }
+    },
+    "Missing: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulunamayan: %@"
+          }
+        }
+      }
+    },
+    "More than 99 unread messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "99'dan fazla okunmamış mesaj"
+          }
+        }
+      }
+    },
+    "Move the app to the Applications folder and try again.\n\n%@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamayı Uygulamalar klasörüne taşıyıp tekrar dene.\n\n%@"
+          }
+        }
+      }
+    },
+    "Moves through search results" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arama sonuçlarında gezinir"
+          }
+        }
+      }
+    },
+    "Neutral" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nötr"
+          }
+        }
+      }
+    },
+    "New items settle into place with a light spring, and the glass shimmers briefly." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni öğeler hafif bir yay ile yerine oturur, cam kısa bir parıltı alır."
+          }
+        }
+      }
+    },
+    "New message" : {
+      "comment" : "Notification Center banner body when message previews are off.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesaj"
+          }
+        }
+      }
+    },
+    "New messages show next to the icon for a few seconds. Click the preview to open the chat." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesajlar birkaç saniye simgenin yanında görünür. Sohbeti açmak için önizlemeye tıklayın."
+          }
+        }
+      }
+    },
+    "New messages show on the menu bar icon. Notification Center banners are optional, in Customization → Notifications. The count resets when you open the popover." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesajlar menü çubuğu simgesinde görünür. Bildirim Merkezi afişleri isteğe bağlıdır, Özelleştirme → Bildirimler'den açılır. Popover'ı açınca sayı sıfırlanır."
+          }
+        }
+      }
+    },
+    "New messages: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesaj: %@"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki"
+          }
+        }
+      }
+    },
+    "No bounce; items sharpen out of a blur and slide in smoothly." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekme yok; öğeler bulanıklıktan netleşerek akıcı biçimde kayar."
+          }
+        }
+      }
+    },
+    "No messages yet" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz mesaj yok"
+          }
+        }
+      }
+    },
+    "No older messages found · Try again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha eski mesaj bulunamadı · Tekrar dene"
+          }
+        }
+      }
+    },
+    "No results" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonuç yok"
+          }
+        }
+      }
+    },
+    "No tint" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton yok"
+          }
+        }
+      }
+    },
+    "Normal" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        }
+      }
+    },
+    "Not connected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı değil"
+          }
+        }
+      }
+    },
+    "Notification Center" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirim Merkezi"
+          }
+        }
+      }
+    },
+    "Notification Mode" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirim modu"
+          }
+        }
+      }
+    },
+    "Notification banners" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirim afişleri"
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler"
+          }
+        }
+      }
+    },
+    "Notifications for Bellcote are turned off in System Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote bildirimleri Sistem Ayarları'nda kapalı."
+          }
+        }
+      }
+    },
+    "Ocean" : {
+      "comment" : "Glass tint color.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okyanus"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı"
+          }
+        }
+      }
+    },
+    "Older messages are only on your phone · Try again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha eski mesajlar yalnızca telefonda · Tekrar dene"
+          }
+        }
+      }
+    },
+    "On my way, 10 min" : {
+      "comment" : "Sample incoming message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoldayım, 10 dk"
+          }
+        }
+      }
+    },
+    "On your phone, open WhatsApp → Linked Devices and tap Link a Device." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonunuzda WhatsApp → Bağlı Cihazlar'ı açıp Cihaz Bağla'ya dokunun."
+          }
+        }
+      }
+    },
+    "Only while the popover is closed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca popover kapalıyken"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "comment" : "Context menu command that opens a photo, video or file.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aç"
+          }
+        }
+      }
+    },
+    "Open / close the popover" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popover'ı aç / kapat"
+          }
+        }
+      }
+    },
+    "Open Customization" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özelleştirmeyi Aç"
+          }
+        }
+      }
+    },
+    "Open Link" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantıyı Aç"
+          }
+        }
+      }
+    },
+    "Open Menu Bar Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü Çubuğu Ayarlarını Aç"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları'nı Aç"
+          }
+        }
+      }
+    },
+    "Open a chat first" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce bir sohbet aç"
+          }
+        }
+      }
+    },
+    "Open chat with %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sohbetini aç"
+          }
+        }
+      }
+    },
+    "Open in Preview" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önizleme'de Aç"
+          }
+        }
+      }
+    },
+    "Open in QuickTime" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickTime'da Aç"
+          }
+        }
+      }
+    },
+    "Open in QuickTime Player" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickTime Player'da Aç"
+          }
+        }
+      }
+    },
+    "Open photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğrafı aç"
+          }
+        }
+      }
+    },
+    "Open photo (+%lld more in WhatsApp)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğrafı aç (+%lld fotoğraf daha WhatsApp'ta)"
+          }
+        }
+      }
+    },
+    "Open photos and videos in Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf ve videoları Bellcote'ta aç"
+          }
+        }
+      }
+    },
+    "Open the Customization window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özelleştirme penceresini aç"
+          }
+        }
+      }
+    },
+    "Open this link?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bağlantı açılsın mı?"
+          }
+        }
+      }
+    },
+    "Opens search, or closes it if it's open (the strip turns into a search field)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aramayı açar, açıksa kapatır (şerit arama alanına dönüşür)"
+          }
+        }
+      }
+    },
+    "Opens the GitHub Sponsors page in your browser" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Sponsors sayfasını tarayıcıda açar"
+          }
+        }
+      }
+    },
+    "Opens the GitHub repository in your browser" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub deposunu tarayıcınızda açar"
+          }
+        }
+      }
+    },
+    "Opens the Nth chat in the strip" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şeritteki N'inci sohbeti açar"
+          }
+        }
+      }
+    },
+    "Opens the chat" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbeti açar"
+          }
+        }
+      }
+    },
+    "Opens the selected result; sends the files on the confirmation card" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçili sonucu açar; onay kartında dosyaları gönderir"
+          }
+        }
+      }
+    },
+    "Opens this window" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu pencereyi açar"
+          }
+        }
+      }
+    },
+    "Outgoing bubble color" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giden balon rengi"
+          }
+        }
+      }
+    },
+    "Paste" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapıştır"
+          }
+        }
+      }
+    },
+    "Pattern" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desen"
+          }
+        }
+      }
+    },
+    "Pause WhatsApp while the screen is off or locked" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran kapalıyken veya kilitliyken WhatsApp'ı duraklat"
+          }
+        }
+      }
+    },
+    "Perfect, count me in 🙌" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harika, ben de varım 🙌"
+          }
+        }
+      }
+    },
+    "Permissions" : {
+      "comment" : "Welcome window section title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzinler"
+          }
+        }
+      }
+    },
+    "Photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf"
+          }
+        }
+      }
+    },
+    "Photo %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Photo %1$lld of %2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf %1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "Photo and video viewer" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf ve video görüntüleyici"
+          }
+        }
+      }
+    },
+    "Photos & files" : {
+      "comment" : "How to Use topic.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraflar ve dosyalar"
+          }
+        }
+      }
+    },
+    "Photos and videos" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf ve videolar"
+          }
+        }
+      }
+    },
+    "Photos and videos open beside the popover, with zoom and album browsing." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf ve videolar açılır pencerenin yanında açılır; yakınlaştırabilir ve albümde gezinebilirsiniz."
+          }
+        }
+      }
+    },
+    "Photos open in Preview and videos in QuickTime Player." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraflar Önizleme'de, videolar QuickTime Player'da açılır."
+          }
+        }
+      }
+    },
+    "Photos, videos and documents you save from chats go to %@. Files you send are read only when you pick or drop them." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbetlerden kaydettiğiniz fotoğraf, video ve belgeler %@ klasörüne gider. Gönderdiğiniz dosyalar yalnızca siz seçtiğinizde ya da bıraktığınızda okunur."
+          }
+        }
+      }
+    },
+    "Photos, videos and files dropped on the popover first appear on a confirmation card showing the recipient, thumbnails and sizes. Nothing goes to WhatsApp until you press Send (↩)." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popover'a bırakılan fotoğraf, video ve dosyalar önce onay kartında gösterilir: kime gideceği, küçük resimler ve boyutlar. Gönder'e (↩) basmadan WhatsApp'a gitmez."
+          }
+        }
+      }
+    },
+    "Pinned chats stay on the left, followed by your most recent chats." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenen sohbetler solda durur, ardından son konuşulanlar gelir."
+          }
+        }
+      }
+    },
+    "Pinned first" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sabitlenenler önce"
+          }
+        }
+      }
+    },
+    "Play video" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videoyu oynat"
+          }
+        }
+      }
+    },
+    "Play video in QuickTime" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videoyu QuickTime'da oynat"
+          }
+        }
+      }
+    },
+    "Plays the selected pattern while your finger is on the trackpad" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parmağın trackpad'deyken seçili deseni çalar"
+          }
+        }
+      }
+    },
+    "Press %@ in any app to open or close the popover." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popover'ı açıp kapatmak için herhangi bir uygulamadayken %@ tuşlarına basın."
+          }
+        }
+      }
+    },
+    "Press + or ⌘F to turn the strip into a search field. Use ↑ ↓ and Return to open a result, and Esc to go back." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şeridi arama alanına çevirmek için + veya ⌘F'ye basın. Bir sonucu açmak için ↑ ↓ ve Return'ü, geri dönmek için Esc'i kullanın."
+          }
+        }
+      }
+    },
+    "Previous" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki"
+          }
+        }
+      }
+    },
+    "Privacy Policy" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik Politikası"
+          }
+        }
+      }
+    },
+    "Project Team" : {
+      "comment" : "Sample group chat in demo mode.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proje Ekibi"
+          }
+        }
+      }
+    },
+    "Questions, ideas or a bug? The support page has answers and a way to reach us." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorun, fikir ya da bir hata mı var? Destek sayfasında yanıtlar ve bize ulaşmanın yolu var."
+          }
+        }
+      }
+    },
+    "Quit Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış"
+          }
+        }
+      }
+    },
+    "Redo" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yinele"
+          }
+        }
+      }
+    },
+    "Reduce Motion is on: both styles use only a fade." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hareketi Azalt açık: iki karakter de yalnızca solma geçişi kullanır."
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "comment" : "Status item menu: reload WhatsApp Web.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yenile"
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "comment" : "Button: reload WhatsApp Web when the chat list doesn't appear.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yenile"
+          }
+        }
+      }
+    },
+    "Reload WhatsApp Web (⌘R)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp Web'i yenile (⌘R)"
+          }
+        }
+      }
+    },
+    "Reloads WhatsApp Web" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp Web'i yeniden yükler"
+          }
+        }
+      }
+    },
+    "Reply" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtla"
+          }
+        }
+      }
+    },
+    "Replying to %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Replying to %1$@: %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ yanıtlanıyor: %2$@"
+          }
+        }
+      }
+    },
+    "Report a problem" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorun bildir"
+          }
+        }
+      }
+    },
+    "Right-click > Save and Show in Finder copy files to this folder, and WhatsApp documents download here too. The Save As panel opens here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağ tık > Kaydet ve Finder'da Göster bu klasöre kopyalar; WhatsApp belgeleri de buraya iner. Farklı Kaydet paneli burada açılır."
+          }
+        }
+      }
+    },
+    "Right-click the icon → Notification Mode to choose a badge, the sender's name, an icon fill or the latest senders' avatars." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simgeye sağ tıklayıp Bildirim modu'ndan rozet, gönderenin adı, simge dolgusu veya son gönderenlerin avatarları arasında seçim yapın."
+          }
+        }
+      }
+    },
+    "Right-click the menu bar icon → Log Out of WhatsApp…, or use WhatsApp account in Account & System." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu simgesine sağ tıklayıp WhatsApp'tan Çıkış Yap…'ı seçin ya da Hesap ve Sistem'deki WhatsApp hesabı bölümünü kullanın."
+          }
+        }
+      }
+    },
+    "Save As…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farklı Kaydet…"
+          }
+        }
+      }
+    },
+    "Save folder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıt klasörü"
+          }
+        }
+      }
+    },
+    "Save to Downloads" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirilenler'e Kaydet"
+          }
+        }
+      }
+    },
+    "Save to “%@” Folder" : {
+      "comment" : "Context menu command; the argument is a folder name.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” Klasörüne Kaydet"
+          }
+        }
+      }
+    },
+    "Saved files go to Downloads, or to the folder you choose in Chats & Media. Right-click a photo, video or file for Open, Save, Save As and Show in Finder." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilen dosyalar İndirilenler'e ya da Sohbetler ve Medya'da seçtiğiniz klasöre gider. Aç, Kaydet, Farklı Kaydet ve Finder'da Göster için bir fotoğrafa, videoya veya dosyaya sağ tıklayın."
+          }
+        }
+      }
+    },
+    "Scan the QR code with your phone to sign in" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş için telefonundan QR kodu okut"
+          }
+        }
+      }
+    },
+    "Scan the code. Your chats appear in the strip once WhatsApp has loaded; the first sync can take a few minutes." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kodu okutun. WhatsApp yüklenince sohbetleriniz şeritte görünür; ilk eşitleme birkaç dakika sürebilir."
+          }
+        }
+      }
+    },
+    "Screen off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran kapalıyken"
+          }
+        }
+      }
+    },
+    "Scroll to the top of a chat, or click Earlier messages, to load older messages." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eski mesajları yüklemek için sohbetin en üstüne kaydırın ya da Önceki mesajlar'a tıklayın."
+          }
+        }
+      }
+    },
+    "Search chats" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet ara"
+          }
+        }
+      }
+    },
+    "Search chats (⌘F)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet ara (⌘F)"
+          }
+        }
+      }
+    },
+    "Search chats or contacts" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet veya kişi ara"
+          }
+        }
+      }
+    },
+    "Search failed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arama yapılamadı"
+          }
+        }
+      }
+    },
+    "Searching" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aranıyor"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü Seç"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönder"
+          }
+        }
+      }
+    },
+    "Send (⌘↩)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönder (⌘↩)"
+          }
+        }
+      }
+    },
+    "Send confirmation" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderim onayı"
+          }
+        }
+      }
+    },
+    "Sending" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderiliyor"
+          }
+        }
+      }
+    },
+    "Sending %lld files…" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sending…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sending %lld files…"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Gönderiliyor…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dosya gönderiliyor…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sending & replying" : {
+      "comment" : "How to Use topic.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderme ve yanıtlama"
+          }
+        }
+      }
+    },
+    "Sending by drag and drop" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürükle bırak ile gönderme"
+          }
+        }
+      }
+    },
+    "Sending didn't finish" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderim tamamlanmadı"
+          }
+        }
+      }
+    },
+    "Sends the typed message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazılan mesajı gönderir"
+          }
+        }
+      }
+    },
+    "Sends the typed message or the files on the confirmation card; in search, opens the selected result" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazılan mesajı veya onay kartındaki dosyaları gönderir; aramada seçili sonucu açar"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar…"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayol"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "comment" : "How to Use topic.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kısayollar"
+          }
+        }
+      }
+    },
+    "Show All" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü Göster"
+          }
+        }
+      }
+    },
+    "Show a confirmation card before sending" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göndermeden önce onay kartı göster"
+          }
+        }
+      }
+    },
+    "Show for" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gösterme süresi"
+          }
+        }
+      }
+    },
+    "Show in Finder" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder'da Göster"
+          }
+        }
+      }
+    },
+    "Show message text in banners" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afişlerde mesaj metnini göster"
+          }
+        }
+      }
+    },
+    "Show new messages in Notification Center as well as in the menu bar. Banners are silent and follow Focus." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesajları menü çubuğunun yanı sıra Bildirim Merkezinde de gösterin. Afişler sessizdir ve Odak ayarlarına uyar."
+          }
+        }
+      }
+    },
+    "Show percentage" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yüzdeyi göster"
+          }
+        }
+      }
+    },
+    "Signed in" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş başarılı"
+          }
+        }
+      }
+    },
+    "Signing in" : {
+      "comment" : "How to Use topic.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yapma"
+          }
+        }
+      }
+    },
+    "Signing in…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yapılıyor…"
+          }
+        }
+      }
+    },
+    "Single tap" : {
+      "comment" : "Haptic feedback pattern.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tek tık"
+          }
+        }
+      }
+    },
+    "Slow connection" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı yavaş"
+          }
+        }
+      }
+    },
+    "Soft" : {
+      "comment" : "Haptic feedback strength.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafif"
+          }
+        }
+      }
+    },
+    "Something wrong? Choose Copy Diagnostic Info from the icon's right-click menu and paste it into your feedback." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sorun mu var? Simgenin sağ tık menüsünden Tanılama Bilgisini Kopyala'yı seçin ve geri bildiriminize yapıştırın."
+          }
+        }
+      }
+    },
+    "Source" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaynak"
+          }
+        }
+      }
+    },
+    "Startup" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlangıç"
+          }
+        }
+      }
+    },
+    "Sticker" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkartma"
+          }
+        }
+      }
+    },
+    "Sticker, %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkartma, %@"
+          }
+        }
+      }
+    },
+    "Strength" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "His"
+          }
+        }
+      }
+    },
+    "Strip order" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şerit sırası"
+          }
+        }
+      }
+    },
+    "Strong" : {
+      "comment" : "Haptic feedback strength.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belirgin"
+          }
+        }
+      }
+    },
+    "Support" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destek"
+          }
+        }
+      }
+    },
+    "Support Page" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destek Sayfası"
+          }
+        }
+      }
+    },
+    "Swipe a bubble right with two fingers to quote it in your reply." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtınızda alıntılamak için bir baloncuğu iki parmakla sağa kaydırın."
+          }
+        }
+      }
+    },
+    "Swipe to reply" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydırarak yanıtla"
+          }
+        }
+      }
+    },
+    "System" : {
+      "comment" : "Appearance option: follow the system.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem"
+          }
+        }
+      }
+    },
+    "System follows the macOS light or dark appearance." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem: macOS açık/koyu görünümünü izler."
+          }
+        }
+      }
+    },
+    "Taking too long?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çok mu uzun sürdü?"
+          }
+        }
+      }
+    },
+    "Teal" : {
+      "comment" : "Glass tint color.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camgöbeği"
+          }
+        }
+      }
+    },
+    "The account's chats, drafts and media cache are removed from this Mac, and the QR code shows again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesabın sohbetleri, taslakları ve medya önbelleği bu Mac'ten silinir ve QR kodu yeniden görünür."
+          }
+        }
+      }
+    },
+    "The chat changed, so the files weren't added" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet değişti, dosyalar eklenmedi"
+          }
+        }
+      }
+    },
+    "The chat changed, so the files weren't sent" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet değişti, dosyalar gönderilmedi"
+          }
+        }
+      }
+    },
+    "The chosen folder can't be found, so Downloads is used for now." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçilen klasör bulunamadı; şimdilik İndirilenler kullanılıyor."
+          }
+        }
+      }
+    },
+    "The default Liquid Glass." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan Liquid Glass."
+          }
+        }
+      }
+    },
+    "The glass tint looks great" : {
+      "comment" : "Sample outgoing message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cam tonu çok iyi duruyor"
+          }
+        }
+      }
+    },
+    "The global shortcut is off. Choose one in Keyboard to open Bellcote from any app." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genel kısayol kapalı. Bellcote'u her uygulamadan açmak için Klavye'den bir kısayol seçin."
+          }
+        }
+      }
+    },
+    "The icon stays the same, with the unread count next to it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simge aynı kalır, yanında okunmamış sayısı görünür."
+          }
+        }
+      }
+    },
+    "The icon switches to the accent color while there are unread messages." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okunmamış mesaj varken simge vurgu rengine geçer."
+          }
+        }
+      }
+    },
+    "The indicator on the corner of each avatar. It doesn't affect the menu bar icon." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avatarların köşesindeki gösterge. Menü çubuğu simgesini etkilemez."
+          }
+        }
+      }
+    },
+    "The loading indicator, the search transition and new messages follow this style." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yükleme göstergesi, arama geçişi ve yeni mesajlar bu stili izler."
+          }
+        }
+      }
+    },
+    "The meeting is at 3 PM" : {
+      "comment" : "Sample incoming message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toplantı 15:00'te"
+          }
+        }
+      }
+    },
+    "The menu bar icon" : {
+      "comment" : "How to Use topic.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu simgesi"
+          }
+        }
+      }
+    },
+    "The outgoing bubble color also applies to file cards and photo captions. Photos and stickers stay unboxed." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giden balon rengi dosya kartlarına ve fotoğraf açıklamalarına da uygulanır. Fotoğraflar ve çıkartmalar kutusuz kalır."
+          }
+        }
+      }
+    },
+    "The photos turned out really nice" : {
+      "comment" : "Sample incoming message in the Customization preview.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraflar çok güzel olmuş"
+          }
+        }
+      }
+    },
+    "The quoted message shows above the box. Esc cancels the reply." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alıntılanan mesaj yazma kutusunun üstünde görünür. Esc yanıtı iptal eder."
+          }
+        }
+      }
+    },
+    "The strip at the top shows pinned and recent chats, with a badge for unread messages. Click a bubble to open the chat." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üstteki şerit sabitlenmiş ve son sohbetleri, okunmamış mesajlar için bir rozetle gösterir. Sohbeti açmak için bir baloncuğa tıklayın."
+          }
+        }
+      }
+    },
+    "The tint is laid lightly over the refracted wallpaper." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton, duvar kağıdının kırılmasının üstüne hafifçe bindirilir."
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        }
+      }
+    },
+    "These shortcuts work while the popover is open:" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popover açıkken şu kısayollar çalışır:"
+          }
+        }
+      }
+    },
+    "This photo couldn't be opened in WhatsApp" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğraf WhatsApp'ta açılamadı"
+          }
+        }
+      }
+    },
+    "This video couldn't be opened in WhatsApp" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu video WhatsApp'ta açılamadı"
+          }
+        }
+      }
+    },
+    "To reconnect, scan the new code the same way as the first time." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden bağlanmak için yeni kodu ilk seferdeki gibi okutun."
+          }
+        }
+      }
+    },
+    "To reply, swipe a bubble to the right with two fingers, or use its hover button or right-click menu." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtlamak için bir baloncuğu iki parmakla sağa kaydırın ya da üzerine gelince çıkan düğmeyi veya sağ tık menüsünü kullanın."
+          }
+        }
+      }
+    },
+    "To: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alıcı: %@"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün"
+          }
+        }
+      }
+    },
+    "Trackpad haptics" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trackpad titreşimi"
+          }
+        }
+      }
+    },
+    "Triple tap" : {
+      "comment" : "Haptic feedback pattern.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üçlü tık"
+          }
+        }
+      }
+    },
+    "Try" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dene"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden dene"
+          }
+        }
+      }
+    },
+    "Turn Bellcote off in System Settings → Menu Bar, then open it again from Applications. Does it tell you how to bring the icon back?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları → Menü Çubuğu bölümünde Bellcote'u kapatın, sonra Uygulamalar'dan yeniden açın. Simgeyi nasıl geri getireceğinizi söylüyor mu?"
+          }
+        }
+      }
+    },
+    "Turn on Bellcote in System Settings → Menu Bar. If the menu bar is full, its icon can also be hidden behind the camera; quitting another menu bar app makes room." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları → Menü Çubuğu bölümünde Bellcote'u açın. Menü çubuğu doluysa simge kameranın arkasında da kalabilir; başka bir menü çubuğu uygulamasından çıkmak yer açar."
+          }
+        }
+      }
+    },
+    "Type @ in a group chat to mention a member." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir üyeden bahsetmek için grup sohbetinde @ yazın."
+          }
+        }
+      }
+    },
+    "Type a message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesaj yaz"
+          }
+        }
+      }
+    },
+    "Type in the box at the bottom and press Return to send. A draft stays with its chat while you switch." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alttaki kutuya yazıp göndermek için Return'e basın. Sohbet değiştirdiğinizde taslak kendi sohbetinde kalır."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "comment" : "Edit menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Al"
+          }
+        }
+      }
+    },
+    "Unread badge" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okunmamış rozeti"
+          }
+        }
+      }
+    },
+    "Unread first" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okunmamışlar önce"
+          }
+        }
+      }
+    },
+    "Unread messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okunmamış mesaj var"
+          }
+        }
+      }
+    },
+    "Updates" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeler"
+          }
+        }
+      }
+    },
+    "Updates are off in this build" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu derlemede güncelleme kapalı"
+          }
+        }
+      }
+    },
+    "Updates are off in this build (local build). They're on in releases downloaded from GitHub." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu derlemede güncelleme kapalı (yerel derleme). GitHub'dan indirilen sürümlerde açılır."
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "comment" : "About page, e.g. Version 1.4.0 (42).",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürüm %@"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
+    "Violet" : {
+      "comment" : "Glass tint color.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mor"
+          }
+        }
+      }
+    },
+    "Voice message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesaj"
+          }
+        }
+      }
+    },
+    "Website" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Sitesi"
+          }
+        }
+      }
+    },
+    "Weekend Trip" : {
+      "comment" : "Demo-mode group chat for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafta Sonu Gezisi"
+          }
+        }
+      }
+    },
+    "Weekend-Plan.pdf" : {
+      "comment" : "Demo-mode file name for screenshots; keep the .pdf extension.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafta-Sonu-Plani.pdf"
+          }
+        }
+      }
+    },
+    "Welcome & What's New" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoş Geldiniz ve Yenilikler"
+          }
+        }
+      }
+    },
+    "Welcome to Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote'a Hoş Geldiniz"
+          }
+        }
+      }
+    },
+    "What to Test" : {
+      "comment" : "Welcome window section title, beta builds only.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neleri Test Etmeli"
+          }
+        }
+      }
+    },
+    "What's New" : {
+      "comment" : "Welcome window section title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yenilikler"
+          }
+        }
+      }
+    },
+    "What's New in Bellcote" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote'taki Yenilikler"
+          }
+        }
+      }
+    },
+    "WhatsApp Web didn't confirm the logout, so Bellcote deleted its session on this Mac. On your phone, open WhatsApp → Linked Devices and remove this device." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp Web çıkışı onaylamadı, bu yüzden Bellcote bu Mac'teki oturumu sildi. Telefonunuzda WhatsApp → Bağlı Cihazlar'ı açıp bu cihazı kaldırın."
+          }
+        }
+      }
+    },
+    "WhatsApp Web has changed; some features may not work" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp Web değişti, bazı özellikler çalışmayabilir"
+          }
+        }
+      }
+    },
+    "WhatsApp Web will stay open while the screen is off or locked, using memory and processor time the whole time and draining a laptop's battery faster. Most people should leave pausing on." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp Web, ekran kapalıyken veya kilitliyken de açık kalır; bu sürede sürekli bellek ve işlemci kullanır ve dizüstü bilgisayarın pilini daha hızlı tüketir. Çoğu kullanıcı için duraklatmayı açık bırakmak daha iyidir."
+          }
+        }
+      }
+    },
+    "WhatsApp account" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp hesabı"
+          }
+        }
+      }
+    },
+    "WhatsApp in your menu bar: your chats in a native popover, and a quiet icon that tells you when something new arrives." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğunuzda WhatsApp: sohbetleriniz yerel bir açılır pencerede, yeni bir şey geldiğinde size haber veren sakin bir simgeyle."
+          }
+        }
+      }
+    },
+    "WhatsApp isn't connected: click to sync" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp bağlı değil: eşitlemek için tıkla"
+          }
+        }
+      }
+    },
+    "WhatsApp media" : {
+      "comment" : "File name for a downloaded attachment that has no name.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp medya"
+          }
+        }
+      }
+    },
+    "WhatsApp's send screen didn't open" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp gönderim ekranı açılmadı"
+          }
+        }
+      }
+    },
+    "When a message arrives, the sender's name appears next to the icon for a few seconds." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni mesajda gönderenin adı birkaç saniye simgenin yanında belirir."
+          }
+        }
+      }
+    },
+    "While WhatsApp Web opens, the top bar shows the stage (Signing in, Signed in, Loading chats). If the connection stalls, a Try again button appears." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp Web açılırken üst çubukta aşama yazılır (Giriş yapılıyor, Giriş başarılı, Sohbetler yükleniyor). Bağlantı takılırsa Yeniden dene düğmesi çıkar."
+          }
+        }
+      }
+    },
+    "While the screen is off or locked, WhatsApp Web is closed after a minute so it uses no memory or processor time. It reloads in the background when you come back; messages that arrived meanwhile show up as unread, without alerts." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran kapalıyken veya kilitliyken WhatsApp Web bir dakika sonra kapatılır; böylece bellek ve işlemci kullanmaz. Geri döndüğünüzde arka planda yeniden yüklenir; bu sırada gelen mesajlar uyarı verilmeden okunmamış olarak görünür."
+          }
+        }
+      }
+    },
+    "Window" : {
+      "comment" : "Main menu title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencere"
+          }
+        }
+      }
+    },
+    "With Glass tint, it follows the tint above; with no tint, it uses the system accent color." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cam tonu seçiliyken yukarıdaki tonu izler; ton yoksa sistem vurgu rengini kullanır."
+          }
+        }
+      }
+    },
+    "With avatars, hover or scroll over the stack and click a face to open that chat." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avatar modunda yığının üzerine gelin veya kaydırın, o sohbeti açmak için bir yüze tıklayın."
+          }
+        }
+      }
+    },
+    "Works from any app. Closing with the keyboard takes you back to the previous app." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her uygulamadan çalışır. Klavyeyle kapatınca önceki uygulamaya dönülür."
+          }
+        }
+      }
+    },
+    "Works with every notification mode. Click the preview to open the chat. Nothing is shown while the popover is open." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm bildirim modlarında çalışır. Sohbeti açmak için önizlemeye tıklayın. Popover açıkken bir şey gösterilmez."
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dün"
+          }
+        }
+      }
+    },
+    "You" : {
+      "comment" : "Author of your own message in the reply bar and media viewer.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sen"
+          }
+        }
+      }
+    },
+    "You: %@" : {
+      "comment" : "Accessibility label of your own message.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sen: %@"
+          }
+        }
+      }
+    },
+    "Your menu bar icon" : {
+      "comment" : "Welcome window section title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu simgeniz"
+          }
+        }
+      }
+    },
+    "Your phone lists this Mac as Safari, because Bellcote runs WhatsApp Web in the background." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonunuz bu Mac'i Safari olarak gösterir, çünkü Bellcote arka planda WhatsApp Web'i çalıştırır."
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "comment" : "Window menu.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum"
+          }
+        }
+      }
+    },
+    "at most %lld files at a time" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "at most %lld file at a time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "at most %lld files at a time"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "tek seferde en çok %lld dosya"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chat list" : {
+      "comment" : "A part of WhatsApp Web that Bellcote can't find.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sohbet listesi"
+          }
+        }
+      }
+    },
+    "delivered" : {
+      "comment" : "Message status.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iletildi"
+          }
+        }
+      }
+    },
+    "folders can't be sent" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "klasörler gönderilemez"
+          }
+        }
+      }
+    },
+    "message box" : {
+      "comment" : "A part of WhatsApp Web that Bellcote can't find.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yazma kutusu"
+          }
+        }
+      }
+    },
+    "messages" : {
+      "comment" : "A part of WhatsApp Web that Bellcote can't find.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mesajlar"
+          }
+        }
+      }
+    },
+    "pinned" : {
+      "comment" : "Accessibility value of a pinned chat bubble.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sabitlenmiş"
+          }
+        }
+      }
+    },
+    "read" : {
+      "comment" : "Message status: the recipient has read it.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "okundu"
+          }
+        }
+      }
+    },
+    "sending" : {
+      "comment" : "Message status: not sent yet.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gönderiliyor"
+          }
+        }
+      }
+    },
+    "sent" : {
+      "comment" : "Message status.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gönderildi"
+          }
+        }
+      }
+    },
+    "sent as documents (original quality)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "belge (orijinal)"
+          }
+        }
+      }
+    },
+    "shortcut %@" : {
+      "comment" : "Accessibility value: the chat's keyboard shortcut, e.g. ⌘2.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kısayol %@"
+          }
+        }
+      }
+    },
+    "the file couldn't be read" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dosya okunamadı"
+          }
+        }
+      }
+    },
+    "the file is larger than 100 MB" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dosya 100 MB'tan büyük"
+          }
+        }
+      }
+    },
+    "the total size is over 200 MB" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toplam boyut 200 MB'ı aşıyor"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

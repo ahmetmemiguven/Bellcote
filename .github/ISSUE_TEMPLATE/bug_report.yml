@@ -1,0 +1,87 @@
+name: Bug report
+description: Something in Bellcote does not work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please do not paste message contents, phone numbers, QR codes or anything else from your WhatsApp account.
+        If Bellcote worked before and broke without an app update, the **WhatsApp Web changed** template is probably a better fit.
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu > About This Mac. Liquid Glass rendering differs between releases.
+      placeholder: macOS 26.1 (25B78)
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Bellcote version
+      description: The release version, or the commit hash if you built it yourself.
+      placeholder: 1.0 / commit abc1234
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic info
+      description: Right-click the Bellcote menu bar icon → **Copy Diagnostic Info**, then paste here. It holds the app and macOS versions, memory use, which parts of WhatsApp Web are missing and the names of recent crash reports. Nothing from your chats.
+      render: text
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build type
+      options:
+        - Release download
+        - Built from source (./build.sh)
+        - Built from source (./build.sh --debug)
+    validations:
+      required: true
+  - type: dropdown
+    id: web-state
+    attributes:
+      label: WhatsApp Web state
+      description: What state was the background WhatsApp Web session in when it happened?
+      options:
+        - Connected (chats load normally)
+        - Not connected yet / waiting for QR scan
+        - Opening / loading
+        - Logged out or session expired
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: menu-bar-mode
+    attributes:
+      label: Menu bar notification mode and theme
+      description: Which of the 4 menu bar modes, and light/dark or wallpaper setup, if relevant.
+      placeholder: Mode 2 (icon + sender label), dark mode, vivid wallpaper
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the popover from the menu bar
+        2. Press + to search
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots, recordings or logs
+      description: Blur or crop out chat names and message text. Logs from Console.app can be filtered by subsystem `io.github.ahmetmemiguven.bellcote`. If Bellcote crashed, you can attach its report from `~/Library/Logs/DiagnosticReports` (`Bellcote-….ips`).

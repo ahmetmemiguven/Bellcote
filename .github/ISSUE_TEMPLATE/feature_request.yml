@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an idea or a UI/UX improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [ROADMAP.md](https://github.com/ahmetmemiguven/Bellcote/blob/master/ROADMAP.md) first, the idea may already be planned.
+        Bellcote stays 100% native, free and without telemetry, so ideas that need a server, tracking or a third-party UI library are unlikely to be accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what makes it hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it look and behave? Mention whether it affects the popover, the menu bar icon or the Customization window.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: mockups
+    attributes:
+      label: Mockups or references
+      description: Sketches, screenshots or links to similar macOS behavior.

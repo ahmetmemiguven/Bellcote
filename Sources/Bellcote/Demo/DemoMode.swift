@@ -1,0 +1,286 @@
+#if DEBUG
+import AppKit
+import UniformTypeIdentifiers
+
+/// DEBUG only: fills the popover with fixed sample chats for README and website screenshots,
+/// without a WhatsApp account. Turned on with the launch argument `-DemoMode YES`; see
+/// docs/SCREENSHOTS.md. In demo mode `WebController` creates no web view, so nothing touches the
+/// network or the WebKit data store, and preferences go to a separate defaults suite.
+enum DemoMode {
+    static let isOn: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let flag = args.firstIndex(of: "-DemoMode"), flag + 1 < args.count else { return false }
+        return ["yes", "true", "1"].contains(args[flag + 1].lowercased())
+    }()
+
+    /// Keeps demo runs from changing the real preferences, and gives every run the same start.
+    static let defaults = UserDefaults(suiteName: AppIdentity.bundleID + ".demo") ?? .standard
+}
+
+/// Plays the part of the WhatsApp Web bridge with fixed data: the chat list, each chat's messages,
+/// the thumbnails, search and sending (sent messages are only added to the list).
+@MainActor final class DemoSession {
+    private let state: AppState
+    private let media: MediaStore
+    private var chats: [ChatSummary] = []
+    private var conversations: [String: [ChatMessage]] = [:]
+    private var sentCount = 0
+    private var sentFiles: [String: URL] = [:]
+
+    init(state: AppState, media: MediaStore) {
+        self.state = state
+        self.media = media
+    }
+
+    var unreadChats: Int { chats.filter { $0.unread > 0 }.count }
+
+    func start() {
+        for name in ["photo-sunset", "photo-mountains", "photo-beach", "photo-night", "sticker-sun", "doc-plan"] {
+            if let url = Self.dataURL(name) { media.addThumbnail(key: name, dataURL: url) }
+        }
+        build()
+        if let showcase = chats.first(where: { $0.jid == Self.tripID }) {
+            show(showcase)
+        }
+    }
+
+    /// The next sample chat in turn gets a new incoming message and one more unread, like a real
+    /// notification from WhatsApp Web. The chat open in the popover is skipped.
+    func simulateIncoming() -> IncomingNotification? {
+        let candidates = chats.filter { $0.title != state.messagesChat }
+        guard !candidates.isEmpty else { return nil }
+        let chat = candidates[incomingCount % candidates.count]
+        let samples = Self.incomingSamples
+        let body = samples[incomingCount % samples.count]
+        incomingCount += 1
+        conversations[chat.jid, default: []].append(
+            text("demo-in-\(incomingCount)", in: body, Self.clock.string(from: .now)))
+        chats = chats.map {
+            $0.jid == chat.jid
+                ? ChatSummary(title: $0.title, avatar: $0.avatar, pinned: $0.pinned, unread: $0.unread + 1, jid: $0.jid)
+                : $0
+        }
+        let current = chats.first { $0.title == state.messagesChat }
+        state.applyChatList(chats, current: current?.title, currentID: current?.jid, loggedIn: true)
+        return IncomingNotification(id: "demo-in-\(incomingCount)", title: chat.title, body: body, tag: chat.jid)
+    }
+
+    private var incomingCount = 0
+
+    private static var incomingSamples: [String] {
+        [
+            String(localized: "On my way, 10 min", comment: "Sample incoming message in the Customization preview."),
+            String(localized: "The meeting is at 3 PM", comment: "Sample incoming message in the Customization preview."),
+            String(localized: "The photos turned out really nice", comment: "Sample incoming message in the Customization preview."),
+            String(localized: "Are we meeting tonight?", comment: "Sample incoming message in the Customization preview."),
+        ]
+    }
+
+    // MARK: Bridge calls
+
+    func open(title: String, key: String) -> Bool {
+        guard let chat = chats.first(where: { (!key.isEmpty && $0.jid == key) || $0.title == title }) else {
+            return false
+        }
+        show(chat)
+        return true
+    }
+
+    func send(_ text: String, to title: String, replyTo: String?) -> Bool {
+        guard let chat = chats.first(where: { $0.title == title }) else { return false }
+        let quoted = replyTo.flatMap { id in conversations[chat.jid]?.first { $0.id == id } }
+        sentCount += 1
+        let message = ChatMessage(id: "demo-sent-\(sentCount)", system: false, outgoing: true, text: text,
+                                  media: false, time: Self.clock.string(from: .now), sender: "",
+                                  quote: quoted.map(ReplyTarget.excerpt(of:)) ?? "", status: "sent", day: Self.today)
+        conversations[chat.jid, default: []].append(message)
+        if state.messagesChat == chat.title { state.messages = conversations[chat.jid] ?? [] }
+        return true
+    }
+
+    /// The group's senders and the one-to-one demo contacts, filtered like WhatsApp's @ list.
+    func mentionCandidates(_ query: String, in title: String) -> [String] {
+        guard let chat = chats.first(where: { $0.title == title }), Mentions.isGroup(chat.jid) else { return [] }
+        let senders = (conversations[chat.jid] ?? []).map(\.sender).filter { !$0.isEmpty }
+        let people = chats.filter { !Mentions.isGroup($0.jid) }.map(\.title)
+        var seen = Set<String>()
+        return (senders + people).filter { seen.insert($0).inserted && Mentions.matches($0, query: query) }
+            .prefix(8).map { $0 }
+    }
+
+    /// Each dropped file becomes an outgoing photo (with its own thumbnail) or file card.
+    func sendFiles(_ plan: DropPlan, to title: String) {
+        guard let chat = chats.first(where: { $0.title == title }) else { return }
+        let time = Self.clock.string(from: .now)
+        for url in plan.media + plan.documents {
+            sentCount += 1
+            let id = "demo-sent-\(sentCount)"
+            let attachment: MessageMedia
+            if plan.media.contains(url), let data = try? Data(contentsOf: url),
+               let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .image) {
+                media.addThumbnail(key: id, dataURL: "data:image/\(url.pathExtension);base64,\(data.base64EncodedString())")
+                attachment = MessageMedia(kind: .photo, thumbKey: id)
+                sentFiles[id] = url
+            } else {
+                let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map {
+                    ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file)
+                } ?? ""
+                attachment = MessageMedia(kind: .document, fileName: url.lastPathComponent, fileSize: size)
+            }
+            let placeholder: MediaPlaceholder = attachment.kind == .photo ? .photo : .document
+            conversations[chat.jid, default: []].append(
+                ChatMessage(id: id, system: false, outgoing: true, text: placeholder.label, media: true,
+                            time: time, sender: "", quote: "", status: "sent", attachment: attachment,
+                            day: Self.today))
+        }
+        if state.messagesChat == chat.title { state.messages = conversations[chat.jid] ?? [] }
+    }
+
+    func search(_ query: String) -> SearchResponse {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let results = chats
+            .filter { q.isEmpty || $0.title.localizedCaseInsensitiveContains(q) }
+            .map { SearchResult(title: $0.title, avatar: $0.avatar, subtitle: "", kind: .chat) }
+        return SearchResponse(status: "ok", results: results)
+    }
+
+    /// Photos open from the bundled images (or the dropped file); the sample PDF and sticker have no file.
+    func localFile(for attachment: MessageMedia) -> URL? {
+        guard attachment.kind == .photo, !attachment.thumbKey.isEmpty else { return nil }
+        return Bundle.main.url(forResource: attachment.thumbKey, withExtension: "jpg", subdirectory: "Demo")
+            ?? sentFiles[attachment.thumbKey]
+    }
+
+    private func show(_ chat: ChatSummary) {
+        // Opening a chat reads it, as on WhatsApp Web.
+        chats = chats.map {
+            $0.jid == chat.jid
+                ? ChatSummary(title: $0.title, avatar: $0.avatar, pinned: $0.pinned, unread: 0, jid: $0.jid)
+                : $0
+        }
+        state.applyChatList(chats, current: chat.title, currentID: chat.jid, loggedIn: true)
+        state.messagesChat = chat.title
+        state.messages = conversations[chat.jid] ?? []
+    }
+
+    // MARK: Data
+
+    private static let tripID = "demo-trip@g.us"
+
+    private static let clock: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+
+    private func build() {
+        // The names and most messages are the Customization preview's samples, already translated.
+        let names = MenuBarPreviewModel.sampleChats.map(\.title)
+        let alex = names[0], family = names[1], emma = names[2], sam = names[3], team = names[4], zoe = names[5]
+        let trip = String(localized: "Weekend Trip", comment: "Demo-mode group chat for screenshots.")
+
+        func chat(_ title: String, _ id: String, avatar: String, pinned: Bool = false, unread: Int = 0) -> ChatSummary {
+            ChatSummary(title: title, avatar: Self.dataURL(avatar) ?? "", pinned: pinned, unread: unread, jid: id)
+        }
+        chats = [
+            chat(alex, "demo-alex@c.us", avatar: "avatar-alex", pinned: true),
+            chat(family, "demo-family@g.us", avatar: "avatar-family", pinned: true, unread: 3),
+            chat(trip, Self.tripID, avatar: "avatar-trip"),
+            chat(emma, "demo-emma@c.us", avatar: "avatar-emma", unread: 2),
+            chat(team, "demo-team@g.us", avatar: "avatar-team", unread: 5),
+            chat(sam, "demo-sam@c.us", avatar: "avatar-sam"),
+            chat(zoe, "demo-zoe@c.us", avatar: "avatar-zoe", unread: 1),
+        ]
+
+        let meetingTonight = String(localized: "Are we meeting tonight?", comment: "Sample incoming message in the Customization preview.")
+        let sentFile = String(localized: "I just sent the file 📎", comment: "Sample incoming message in the Customization preview.")
+        let thanks = String(localized: "Great, thanks!", comment: "Sample incoming message in the Customization preview.")
+        let meetingAt3 = String(localized: "The meeting is at 3 PM", comment: "Sample incoming message in the Customization preview.")
+        let onMyWay = String(localized: "On my way, 10 min", comment: "Sample incoming message in the Customization preview.")
+        let nicePhotos = String(localized: "The photos turned out really nice", comment: "Sample incoming message in the Customization preview.")
+        let newTheme = String(localized: "Hi! How's the new theme?", comment: "Sample incoming message in the Customization preview.")
+        let glassTint = String(localized: "The glass tint looks great", comment: "Sample outgoing message in the Customization preview.")
+        let cabin = String(localized: "I'll book the cabin for next weekend", comment: "Demo-mode chat message for screenshots.")
+
+        conversations = [
+            "demo-alex@c.us": [
+                text("a1", in: newTheme, "10:41"),
+                text("a2", out: glassTint, "10:42"),
+                text("a3", in: meetingTonight, "10:44"),
+            ],
+            "demo-family@g.us": [
+                text("f1", in: meetingTonight, "18:02", from: zoe),
+                text("f2", out: onMyWay, "18:05"),
+                text("f3", in: thanks, "18:06", from: alex),
+            ],
+            Self.tripID: [
+                text("t1", in: cabin, "09:12", from: sam),
+                text("t2", out: String(localized: "Perfect, count me in 🙌", comment: "Demo-mode chat message for screenshots."),
+                     "09:14", quote: cabin),
+                attachment("t3", .document, "09:20", from: emma,
+                           MessageMedia(kind: .document, fileName: String(localized: "Weekend-Plan.pdf", comment: "Demo-mode file name for screenshots; keep the .pdf extension."), fileSize: ByteCountFormatter.string(fromByteCount: 1_240_000, countStyle: .file),
+                                        thumbKey: "doc-plan")),
+                attachment("t4", .photo, "09:31", from: emma,
+                           MessageMedia(kind: .photo, thumbKey: "photo-sunset",
+                                        albumThumbs: ["photo-sunset", "photo-mountains", "photo-beach", "photo-night",
+                                                      "photo-mountains", "photo-beach", "photo-sunset"],
+                                        albumCount: 7)),
+                text("t5", in: nicePhotos, "09:33", from: sam),
+                text("t6", out: String(localized: "Love the sunset one! 😍", comment: "Demo-mode chat message for screenshots."),
+                     "09:35"),
+                attachment("t7", .sticker, "09:36", from: emma, MessageMedia(kind: .sticker, thumbKey: "sticker-sun")),
+            ],
+            "demo-emma@c.us": [
+                text("e1", out: meetingTonight, "12:10"),
+                text("e2", in: sentFile, "12:15"),
+                text("e3", in: thanks, "12:16"),
+            ],
+            "demo-team@g.us": [
+                text("p1", in: meetingAt3, "11:00", from: alex),
+                text("p2", in: sentFile, "11:04", from: emma),
+                text("p3", out: thanks, "11:05"),
+            ],
+            "demo-sam@c.us": [
+                text("s1", out: meetingTonight, "17:40"),
+                text("s2", in: onMyWay, "17:42"),
+            ],
+            "demo-zoe@c.us": [
+                text("z1", in: nicePhotos, "20:15"),
+            ],
+        ]
+    }
+
+    private func text(_ id: String, in body: String, _ time: String, from sender: String = "") -> ChatMessage {
+        ChatMessage(id: id, system: false, outgoing: false, text: body, media: false, time: time,
+                    sender: sender, quote: "", status: "", day: Self.today)
+    }
+
+    private func text(_ id: String, out body: String, _ time: String, quote: String = "") -> ChatMessage {
+        ChatMessage(id: id, system: false, outgoing: true, text: body, media: false, time: time,
+                    sender: "", quote: quote, status: "read", day: Self.today)
+    }
+
+    private func attachment(_ id: String, _ placeholder: MediaPlaceholder, _ time: String, from sender: String,
+                            _ media: MessageMedia) -> ChatMessage {
+        ChatMessage(id: id, system: false, outgoing: false, text: placeholder.label, media: true, time: time,
+                    sender: sender, quote: "", status: "", attachment: media, day: Self.today)
+    }
+
+    /// Today in the day.month.year form WhatsApp Web uses ("1.12.2026"), so demo chats get a "Today" separator.
+    private static var today: String {
+        let c = Calendar.current.dateComponents([.day, .month, .year], from: .now)
+        return "\(c.day ?? 1).\(c.month ?? 1).\(c.year ?? 2026)"
+    }
+
+    /// Images live in Contents/Resources/Demo, which only `./build.sh --debug` copies.
+    private static func dataURL(_ name: String) -> String? {
+        for ext in ["png", "jpg"] {
+            guard let url = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Demo"),
+                  let data = try? Data(contentsOf: url) else { continue }
+            let mime = ext == "png" ? "image/png" : "image/jpeg"
+            return "data:\(mime);base64,\(data.base64EncodedString())"
+        }
+        return nil
+    }
+}
+#endif
