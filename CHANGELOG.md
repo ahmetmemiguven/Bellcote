@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The Donate button in About & Support and the Customization sidebar is now a Buy Me a Coffee button with a coffee cup icon and opens that page. GitHub Sponsors is still listed in the README and on the repository's Sponsor button.
+- The Donate button in About & Support and the Customization sidebar is now a Buy Me a Coffee button with a coffee cup icon and opens that page.
 
 ## [1.0.1] - 2026-12-01
 

@@ -254,5 +254,4 @@ Bellcote is an independent project and is not affiliated with, endorsed by or sp
 Bellcote is developed independently and is free. If it makes your day easier, you can support its maintenance:
 
 - **Buy Me a Coffee:** [buymeacoffee.com/ahmetmemiguven](https://buymeacoffee.com/ahmetmemiguven), a one-time coffee with no account needed.
-- **GitHub Sponsors:** use the Sponsor button on this repository.
 - **Spread the word:** star the repository or share it with other Mac users.

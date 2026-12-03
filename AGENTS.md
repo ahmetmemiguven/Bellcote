@@ -7,7 +7,7 @@ This document defines the architectural principles, technology stack, UI/Liquid 
 - **Product:** A lightweight macOS menu bar client that manages WhatsApp Web in the background and presents a 100% native SwiftUI interface to the user.
 - **Distribution & Licensing Model:**
   - Open-source on GitHub.
-  - Completely free for end users on GitHub, with a voluntary donation (Buy Me a Coffee) link inside the app; the repository's Sponsor button also lists GitHub Sponsors.
+  - Completely free for end users on GitHub, with a voluntary donation (Buy Me a Coffee) link inside the app.
   - Core development is maintained by the project team while keeping the codebase open for inspection and download.
 - **Single-App Architecture (Menu Bar + Independent Customization Window):**
   - **Menu Bar Popover:** Lives in the macOS top menu bar without occupying space in the Dock (`LSUIElement = true`).
