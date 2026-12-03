@@ -1,6 +1,6 @@
 # Homebrew Cask for Bellcote. This repository doubles as its own tap:
 #   brew tap ahmetmemiguven/bellcote https://github.com/ahmetmemiguven/Bellcote
-#   brew install --cask bellcote
+#   brew install --cask ahmetmemiguven/bellcote/bellcote
 # The release workflow opens a pull request that bumps `version` and `sha256`
 # after every vX.Y.Z release (scripts/update-cask.sh), so do not edit them by hand.
 cask "bellcote" do
@@ -17,7 +17,7 @@ cask "bellcote" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :tahoe"
+  depends_on macos: :tahoe
 
   app "Bellcote.app"
 

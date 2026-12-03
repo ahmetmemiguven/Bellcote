@@ -156,7 +156,7 @@ scripts/verify-release.sh ~/Downloads/Bellcote-X.Y.Z.dmg
 
 It checks the Developer ID signature, hardened runtime, secure timestamp, stapled notarization tickets, Gatekeeper's verdict, the bundle identifier and the Sparkle public key. Also open the app once from that dmg on a Mac (or a fresh user account) that has never run Bellcote.
 
-After the release, merge the **chore: update Homebrew Cask to X.Y.Z** pull request so that `brew install --cask bellcote` picks up the new version.
+After the release, merge the **chore: update Homebrew Cask to X.Y.Z** pull request so that `brew install --cask ahmetmemiguven/bellcote/bellcote` picks up the new version.
 
 ## Homebrew
 
@@ -164,7 +164,7 @@ This repository is its own tap: the cask lives in [`Casks/bellcote.rb`](../Casks
 
 ```bash
 brew tap ahmetmemiguven/bellcote https://github.com/ahmetmemiguven/Bellcote
-brew install --cask bellcote
+brew install --cask ahmetmemiguven/bellcote/bellcote
 ```
 
 If you later want the short `brew tap ahmetmemiguven/bellcote` without a URL, move the `Casks/` folder to a separate repository named `homebrew-bellcote`. Submitting to the official `homebrew/cask` needs the project to meet Homebrew's notability rules first.

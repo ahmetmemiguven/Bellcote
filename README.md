@@ -171,15 +171,15 @@ brew tap ahmetmemiguven/bellcote https://github.com/ahmetmemiguven/Bellcote
 ```
 
 ```bash
-brew install --cask bellcote
+brew install --cask ahmetmemiguven/bellcote/bellcote
 ```
 
-Update with `brew upgrade --cask bellcote`. Bellcote is not in the official Homebrew cask list, so `brew install --cask bellcote` works only after the tap above.
+Update with `brew upgrade --cask bellcote`. Bellcote is not in the official Homebrew cask list, so install it by its full name after the tap above: Homebrew refuses casks from third-party taps until you trust them, and installing by the full name trusts only this cask.
 
 **Tell your agent:**
 
 ```text
-Install Bellcote with Homebrew: run `brew tap ahmetmemiguven/bellcote https://github.com/ahmetmemiguven/Bellcote`, then `brew install --cask bellcote`, then open Bellcote from /Applications. Bellcote needs macOS 26 or later; if this Mac has an older version, stop and tell me.
+Install Bellcote with Homebrew: run `brew tap ahmetmemiguven/bellcote https://github.com/ahmetmemiguven/Bellcote`, then `brew install --cask ahmetmemiguven/bellcote/bellcote`, then open Bellcote from /Applications. Bellcote needs macOS 26 or later; if this Mac has an older version, stop and tell me.
 ```
 
 ### Updates

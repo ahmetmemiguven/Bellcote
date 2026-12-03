@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The Homebrew install instructions failed on current Homebrew, which refuses casks from untrusted third-party taps; they now install the cask by its full name. The cask no longer triggers a deprecation warning about `depends_on macos:`.
+
 ## [1.0.2] - 2026-12-03
 
 ### Changed
