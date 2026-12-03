@@ -345,7 +345,7 @@ enum SupportLinks {
     #if NO_DONATION
     static let donation: URL? = nil
     #else
-    static let donation: URL? = URL(string: "https://github.com/sponsors/ahmetmemiguven")
+    static let donation: URL? = URL(string: "https://buymeacoffee.com/ahmetmemiguven")
     #endif
 }
 

@@ -45,20 +45,10 @@ struct SidebarFooter: View {
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
-            HStack(spacing: 14) {
-                if let donation = SupportLinks.donation {
-                    // Opens in the browser only; the app itself makes no request to this URL.
-                    Button { openURL(donation) } label: {
-                        Label("Donate", systemImage: "heart.fill")
-                    }
-                    .help("Opens the GitHub Sponsors page in your browser")
-                }
-                if let repository = SupportLinks.repository {
-                    Button { openURL(repository) } label: {
-                        Label("Source", systemImage: "chevron.left.forwardslash.chevron.right")
-                    }
-                    .help("Opens the GitHub repository in your browser")
-                }
+            // Side by side when the sidebar is wide enough, stacked when it is at its narrowest.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { links }
+                VStack(alignment: .leading, spacing: 6) { links }
             }
             .buttonStyle(.plain)
             .font(.caption)
@@ -66,5 +56,23 @@ struct SidebarFooter: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 12)
+    }
+
+    @ViewBuilder private var links: some View {
+        if let donation = SupportLinks.donation {
+            // Opens in the browser only; the app itself makes no request to this URL.
+            Button { openURL(donation) } label: {
+                Label("Buy Me a Coffee", systemImage: "cup.and.saucer.fill")
+                    .lineLimit(1)
+            }
+            .help("Opens the Buy Me a Coffee page in your browser")
+        }
+        if let repository = SupportLinks.repository {
+            Button { openURL(repository) } label: {
+                Label("Source", systemImage: "chevron.left.forwardslash.chevron.right")
+                    .lineLimit(1)
+            }
+            .help("Opens the GitHub repository in your browser")
+        }
     }
 }

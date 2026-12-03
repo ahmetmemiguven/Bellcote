@@ -167,11 +167,12 @@ struct SupportLinksTests {
         #expect(SelectorHealth.issueURL(parts: [.composer], appVersion: "1", osVersion: "26", supportPage: page) == page)
     }
 
-    @Test func linksAreGitHubHttpsWithoutQuery() {
-        let links = [SupportLinks.gitHub] + [SupportLinks.donation].compactMap { $0 }
-        for url in links {
+    @Test func linksAreHttpsOnKnownHostsWithoutQuery() {
+        let links: [(URL, String)] = [(SupportLinks.gitHub, "github.com")]
+            + [SupportLinks.donation].compactMap { $0 }.map { ($0, "buymeacoffee.com") }
+        for (url, host) in links {
             #expect(url.scheme == "https")
-            #expect(url.host == "github.com")
+            #expect(url.host == host)
             #expect(url.query == nil)
         }
     }

@@ -6,7 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-03
+
+### Changed
+
+- The Donate button in About & Support and the Customization sidebar is now a Buy Me a Coffee button with a coffee cup icon and opens that page. GitHub Sponsors is still listed in the README and on the repository's Sponsor button.
+
 ## [1.0.1] - 2026-12-01
+
+The 1.0.1 GitHub release was withdrawn; 1.0.2 contains everything listed here.
 
 ### Added
 
@@ -126,5 +134,6 @@ Version 1.0.0 was never published on its own; everything below first shipped in 
 
 - The unused notification delegate and reply bridge, along with docs that still described them.
 
-[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.2
 [1.0.1]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.1

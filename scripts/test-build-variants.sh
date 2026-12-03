@@ -36,7 +36,7 @@ build() { env "$@" ./build.sh --debug > "$WORK/build.log" 2>&1 || { tail -30 "$W
 default_checks() {
     check "$1: Sparkle is embedded"        '[[ -d "$APP/Contents/Frameworks/Sparkle.framework" ]]'
     check "$1: default bundle ID"          '[[ "$(plutil -extract CFBundleIdentifier raw "$PLIST")" == io.github.ahmetmemiguven.bellcote ]]'
-    check "$1: donation link is built in"  'LC_ALL=C grep -q "github.com/sponsors/" "$BIN"'
+    check "$1: donation link is built in"  'LC_ALL=C grep -q "buymeacoffee.com/" "$BIN"'
 }
 
 build
@@ -49,7 +49,7 @@ check "variant: no Sparkle.framework"       '[[ ! -d "$APP/Contents/Frameworks/S
 check "variant: binary does not link Sparkle" '! otool -L "$BIN" | grep -c Sparkle >/dev/null'
 check "variant: no SUFeedURL"               '! plutil -extract SUFeedURL raw "$PLIST" >/dev/null 2>&1'
 check "variant: bundle ID override"         '[[ "$(plutil -extract CFBundleIdentifier raw "$PLIST")" == io.github.example.variant ]]'
-check "variant: no donation link"           '! LC_ALL=C grep -q "github.com/sponsors/" "$BIN"'
+check "variant: no donation link"           '! LC_ALL=C grep -q "buymeacoffee.com/" "$BIN"'
 check "variant: signature verifies"         'codesign --verify --deep --strict "$APP" 2>/dev/null'
 
 build

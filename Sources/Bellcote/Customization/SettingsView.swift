@@ -657,10 +657,10 @@ private struct AboutPane: View {
                             Button {
                                 openURL(donation)
                             } label: {
-                                Label("Donate", systemImage: "heart")
+                                Label("Buy Me a Coffee", systemImage: "cup.and.saucer.fill")
                             }
                             .buttonStyle(.glassProminent)
-                            .help("Opens the GitHub Sponsors page in your browser")
+                            .help("Opens the Buy Me a Coffee page in your browser")
                         }
                     }
                     if SupportLinks.donation != nil {
