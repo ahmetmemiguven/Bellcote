@@ -4,8 +4,8 @@
 # The release workflow opens a pull request that bumps `version` and `sha256`
 # after every vX.Y.Z release (scripts/update-cask.sh), so do not edit them by hand.
 cask "bellcote" do
-  version "1.0.2"
-  sha256 "d120b69fbd7d581db398a94b8279018a393b15ba0822ca7b7de62303b36ff354"
+  version "1.0.3"
+  sha256 "792fde5cea3c2e186aabf51d53293c768b92cc6823d1e2398b906be9f7abd16c"
 
   url "https://github.com/ahmetmemiguven/Bellcote/releases/download/v#{version}/Bellcote-#{version}.dmg"
   name "Bellcote"
