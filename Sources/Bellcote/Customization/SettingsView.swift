@@ -10,6 +10,7 @@ struct SettingsView: View {
     let services: SettingsServices
     var onClose: () -> Void = {}
     @State private var selection: SettingsCategory? = .appearance
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var category: SettingsCategory {
         guard let selection, selection != .provider || providerPage != nil else { return .appearance }
@@ -62,6 +63,13 @@ struct SettingsView: View {
                     .frame(maxWidth: 720, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // A new identity per category, so each pane opens at the top instead of
+            // keeping the previous pane's scroll offset.
+            .id(category)
+            // Without Liquid Glass (Reduce Transparency) the soft edge effect is gone and the
+            // content would show through the page title; give the top edge an opaque backing instead.
+            .scrollEdgeEffectStyle(reduceTransparency ? .hard : .soft, for: .top)
+            .toolbarBackgroundVisibility(reduceTransparency ? .visible : .automatic, for: .windowToolbar)
             .navigationTitle(title(category))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

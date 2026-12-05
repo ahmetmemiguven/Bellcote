@@ -6,8 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-05
+
 ### Fixed
 
+- With Reduce Transparency on, the content of a Customization page no longer shows through the page title while you scroll; the top edge of the page is opaque instead ([#4](https://github.com/ahmetmemiguven/Bellcote/issues/4)).
+- Switching to another Customization page opens it at the top instead of at the previous page's scroll position.
 - The Homebrew install instructions failed on current Homebrew, which refuses casks from untrusted third-party taps; they now install the cask by its full name. The cask no longer triggers a deprecation warning about `depends_on macos:`.
 
 ## [1.0.2] - 2026-12-03
@@ -138,6 +142,7 @@ Version 1.0.0 was never published on its own; everything below first shipped in 
 
 - The unused notification delegate and reply bridge, along with docs that still described them.
 
-[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.3
 [1.0.2]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.2
 [1.0.1]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.1

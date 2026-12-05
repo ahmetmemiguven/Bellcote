@@ -58,18 +58,12 @@ enum WhatsNew {
 
     static var items: [Item] {
         [
-            Item(symbol: "text.bubble",
-                 title: String(localized: "Message preview in the menu bar", comment: "What's New item title."),
-                 detail: String(localized: "New messages show next to the icon for a few seconds. Click the preview to open the chat.")),
-            Item(symbol: "photo.on.rectangle.angled",
-                 title: String(localized: "Photo and video viewer", comment: "What's New item title."),
-                 detail: String(localized: "Photos and videos open beside the popover, with zoom and album browsing.")),
-            Item(symbol: "arrowshape.turn.up.left",
-                 title: String(localized: "Swipe to reply", comment: "What's New item title."),
-                 detail: String(localized: "Swipe a bubble right with two fingers to quote it in your reply.")),
-            Item(symbol: "at",
-                 title: String(localized: "Mentions in groups", comment: "What's New item title."),
-                 detail: String(localized: "Type @ in a group chat to mention a member.")),
+            Item(symbol: "circle.lefthalf.filled",
+                 title: String(localized: "Clearer Customization pages", comment: "What's New item title."),
+                 detail: String(localized: "With Reduce Transparency on, page titles stay readable while you scroll.")),
+            Item(symbol: "arrow.up.to.line",
+                 title: String(localized: "Pages open at the top", comment: "What's New item title."),
+                 detail: String(localized: "Switching to another Customization page starts it from the top.")),
         ]
     }
 
