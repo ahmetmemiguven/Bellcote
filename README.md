@@ -5,14 +5,39 @@
 <h1 align="center">Bellcote</h1>
 
 <p align="center">
-  WhatsApp in your Mac's menu bar, with a native SwiftUI and Liquid Glass interface.
+  <strong>WhatsApp in your Mac's menu bar.</strong><br>
+  Read and reply in one click, without a browser tab or a window, in a native SwiftUI and Liquid Glass popover.
 </p>
 
 <p align="center">
-  <img src="docs/images/popover.webp" width="420" alt="The Bellcote popover under the menu bar icon, showing the chat strip and a group chat with a reply, a PDF and a photo album">
+  <a href="https://github.com/ahmetmemiguven/Bellcote/releases/latest"><img src="https://img.shields.io/badge/Download_for_macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="36"></a>
 </p>
 
-Bellcote is a lightweight macOS menu bar client. It runs WhatsApp Web in the background and shows your chats in a 100% native Swift and SwiftUI popover. It lives in the menu bar, not the Dock (it shows in the Dock only while its Customization window is open), and comes with its own Customization window. It is available in English and Turkish.
+<p align="center">
+  <a href="https://github.com/ahmetmemiguven/Bellcote/releases/latest"><img src="https://img.shields.io/github/v/release/ahmetmemiguven/Bellcote?label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-26%20Tahoe%2B-blue?logo=apple" alt="Requires macOS 26 Tahoe or later">
+  <img src="https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white" alt="Swift and SwiftUI">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ahmetmemiguven/Bellcote" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  Free and open source · No telemetry · Signed and notarized · English and Turkish
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.webp" width="800" alt="Bellcote in action: a new message appears in the menu bar, the popover opens on the chat, a reply is sent and the menu bar icon shows the latest senders">
+</p>
+
+Bellcote is a lightweight macOS menu bar client. It runs WhatsApp Web hidden in the background and shows your chats in a 100% native Swift and SwiftUI popover, so WhatsApp is always one click away without a browser tab. It stays out of the Dock (it shows there only while its Customization window is open). There is no telemetry: apart from WhatsApp's own traffic, the only request Bellcote makes is the update check, and only when you ask for it.
+
+**Quick install** (macOS 26 or later): download the dmg from [Releases](https://github.com/ahmetmemiguven/Bellcote/releases/latest), or use Homebrew:
+
+```bash
+brew tap ahmetmemiguven/bellcote https://github.com/ahmetmemiguven/Bellcote
+brew install --cask ahmetmemiguven/bellcote/bellcote
+```
+
+Then scan the QR code once from the popover. See [Installation](#-installation) for details.
 
 ## ✨ Highlights
 
@@ -29,9 +54,12 @@ Bellcote is a lightweight macOS menu bar client. It runs WhatsApp Web in the bac
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/popover-media.webp" width="260" alt="A group chat with a photo album, sender names in colour and a sticker"><br><sub>Photos, albums and stickers</sub></td>
-    <td align="center"><img src="docs/images/popover-light.webp" width="260" alt="The popover in light mode"><br><sub>Light mode</sub></td>
-    <td align="center"><img src="docs/images/search.webp" width="260" alt="The chat strip turned into a search field with the chat list below"><br><sub>Press + to search</sub></td>
+    <td align="center"><img src="docs/images/popover.webp" width="380" alt="The Bellcote popover under the menu bar icon, showing the chat strip and a group chat with a reply, a PDF and a photo album"><br><sub>Replies, files and albums</sub></td>
+    <td align="center"><img src="docs/images/popover-media.webp" width="380" alt="A group chat with a photo album, sender names in colour and a sticker"><br><sub>Photos, albums and stickers</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/popover-light.webp" width="380" alt="The popover in light mode"><br><sub>Light mode</sub></td>
+    <td align="center"><img src="docs/images/search.webp" width="380" alt="The chat strip turned into a search field with the chat list below"><br><sub>Press + to search</sub></td>
   </tr>
 </table>
 
