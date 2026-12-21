@@ -25,6 +25,7 @@ enum DemoMode {
     private var chats: [ChatSummary] = []
     private var conversations: [String: [ChatMessage]] = [:]
     private var sentCount = 0
+    private var longTexts: [String: String] = [:]
     private var sentFiles: [String: URL] = [:]
 
     init(state: AppState, media: MediaStore) {
@@ -90,12 +91,29 @@ enum DemoMode {
         guard let chat = chats.first(where: { $0.title == title }) else { return false }
         let quoted = replyTo.flatMap { id in conversations[chat.jid]?.first { $0.id == id } }
         sentCount += 1
-        let message = ChatMessage(id: "demo-sent-\(sentCount)", system: false, outgoing: true, text: text,
+        let id = "demo-sent-\(sentCount)"
+        // Long texts are cut like on WhatsApp Web, so "Read more" can be tried here.
+        let cut = text.count > 768
+        if cut { longTexts[id] = text }
+        let message = ChatMessage(id: id, system: false, outgoing: true, text: cut ? String(text.prefix(768)) : text,
                                   media: false, time: Self.clock.string(from: .now), sender: "",
-                                  quote: quoted.map(ReplyTarget.excerpt(of:)) ?? "", status: "sent", day: Self.today)
+                                  quote: quoted.map(ReplyTarget.excerpt(of:)) ?? "", status: "sent", day: Self.today,
+                                  truncated: cut)
         conversations[chat.jid, default: []].append(message)
         if state.messagesChat == chat.title { state.messages = conversations[chat.jid] ?? [] }
         return true
+    }
+
+    func readMore(_ id: String) -> String? {
+        guard let text = longTexts[id], let title = state.messagesChat,
+              let chat = chats.first(where: { $0.title == title }) else { return nil }
+        conversations[chat.jid] = conversations[chat.jid]?.map { msg in
+            guard msg.id == id else { return msg }
+            return ChatMessage(id: id, system: false, outgoing: msg.outgoing, text: text, media: false, time: msg.time,
+                               sender: msg.sender, quote: msg.quote, status: msg.status, day: msg.day)
+        }
+        state.messages = conversations[chat.jid] ?? []
+        return text
     }
 
     /// The group's senders and the one-to-one demo contacts, filtered like WhatsApp's @ list.

@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-21
+
+### Added
+
+- While the popover is open, the chat header shows when the other person is typing or recording audio, and three dots appear on their bubble in the strip.
+- Long messages have a "Read more" button that shows the rest of the text; before, they stopped where WhatsApp Web cuts them. Copy copies the whole message.
+- When macOS is about to ask for access to the key that protects your WhatsApp session, Bellcote first explains what the key is and what to choose, and macOS asks once instead of several times. This happens only when a copy of Bellcote has another signature, for example one you built yourself.
+
+### Changed
+
+- Typing a message in a long chat is lighter: a key press no longer rebuilds the message list.
+- Scrolling a chat is smoother and uses about half the CPU.
+- Bellcote follows the mouse only while the menu bar icon shows several avatars, instead of waking up on every mouse move.
+
+### Fixed
+
+- Bellcote works when your Mac or phone uses a language other than English or Turkish. WhatsApp Web used to follow that language, and Bellcote then missed read receipts, typing, unread counts and some media actions. The hidden page now always opens in English or Turkish; your messages stay as they are.
+- Moving the pointer over the menu bar icon no longer raises an internal error while Bellcote is the active app.
+- Voice messages show as "Voice message" again instead of "Media", after a WhatsApp Web change.
+
 ## [1.0.3] - 2026-12-05
 
 ### Fixed
@@ -142,7 +162,8 @@ Version 1.0.0 was never published on its own; everything below first shipped in 
 
 - The unused notification delegate and reply bridge, along with docs that still described them.
 
-[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.4
 [1.0.3]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.3
 [1.0.2]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.2
 [1.0.1]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.1

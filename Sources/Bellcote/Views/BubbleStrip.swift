@@ -13,12 +13,14 @@ struct BubbleStrip: View {
                 ForEach(Array(state.stripChats.enumerated()), id: \.element.id) { index, chat in
                     let shortcut = KeyboardNav.shortcutLabel(forIndex: index)
                     let selected = chat.key == state.currentKey
-                    ChatBubble(chat: chat, selected: selected, badgeStyle: state.unreadBadgeStyle)
+                    let typing = state.typing[chat.key]
+                    ChatBubble(chat: chat, selected: selected, badgeStyle: state.unreadBadgeStyle,
+                               typing: typing != nil, character: state.animationCharacter)
                         .onTapGesture { onSelect(chat) }
                         .help(shortcut.map { "\(chat.title) (\($0))" } ?? chat.title)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(chat.title)
-                        .accessibilityValue(AccessibilityText.bubbleValue(chat, shortcut: shortcut))
+                        .accessibilityValue(AccessibilityText.bubbleValue(chat, shortcut: shortcut, typing: typing))
                         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
                         .accessibilityHint("Opens the chat")
                         .accessibilityAction { onSelect(chat) }
@@ -36,8 +38,11 @@ struct ChatBubble: View {
     let chat: ChatSummary
     let selected: Bool
     var badgeStyle: UnreadBadgeStyle = .count
+    var typing = false
+    var character: AnimationCharacter = .b
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 3) {
@@ -51,6 +56,14 @@ struct ChatBubble: View {
                                     lineWidth: contrast == .increased ? 3.5 : 2.5)
                             .padding(-3)
                     )
+                    .overlay(alignment: .bottomTrailing) {
+                        if typing {
+                            TypingBadge(character: character)
+                                .offset(x: 5, y: 3)
+                                .transition(Motion.transition(character, reduceMotion: reduceMotion))
+                        }
+                    }
+                    .animation(Motion.morph(character, reduceMotion: reduceMotion), value: typing)
 
                 if let badge = badgeStyle.badgeText(unread: chat.unread) {
                     if badge.isEmpty {

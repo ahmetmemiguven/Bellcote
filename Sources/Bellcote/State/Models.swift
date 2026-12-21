@@ -38,6 +38,8 @@ struct ChatMessage: Identifiable, Equatable {
     /// The send date as WhatsApp Web writes it in `data-pre-plain-text` ("17.11.2026", "11/17/2026");
     /// empty when the bubble carries none (a sticker, a photo without a caption). See `DayDivider`.
     var day: String = ""
+    /// WhatsApp Web shows only the start of a long text; the rest comes with `WebController.readMore`.
+    var truncated = false
 }
 
 /// The bridge sends a token for a message with no text; the label is built here so it follows

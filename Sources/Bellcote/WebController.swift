@@ -75,6 +75,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                 ensureChatOpen()
             }
             if isVisible != oldValue { setPageActive(isVisible) }
+            if !isVisible { state.applyTyping([:]) }
             if isVisible && !oldValue {
                 // Opening the popover proves the user is here, whatever notifications were missed.
                 pausePolicy.userIsPresent()
@@ -354,7 +355,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// The document-start scripts, in order. User scripts run again on every load of the same web view,
     /// so the quiet script is dropped once the gate opens (`gateOpened`), or a later reload would stay mute.
     nonisolated static func userScriptSources(startQuiet: Bool) -> [String] {
-        (startQuiet ? [startQuietScript] : []) + [Bridge.script, BridgeMedia.script]
+        (startQuiet ? [startQuietScript] : []) + [PageLanguage.script(), Bridge.script, BridgeMedia.script]
     }
 
     private static func installUserScripts(in content: WKUserContentController, startQuiet: Bool) {
@@ -490,6 +491,10 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
 
     /// Set when the access policy held back the first load of WhatsApp Web; `accessChanged` does it later.
     private var homeHeldBack = false
+    /// When the page was last loaded again because it came in another language (see `checkPageLanguage`).
+    private var lastLanguageRetry: Date?
+    /// WhatsApp's local data is being deleted, so its page must stay closed.
+    private var clearingSession = false
 
     /// Every load of WhatsApp Web goes through here, so nothing is fetched while the access policy says no.
     private func loadHome(in webView: WKWebView) {
@@ -498,7 +503,13 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         webView.setAllMediaPlaybackSuspended(!state.accessPolicy.deliversAlerts, completionHandler: nil)
         guard state.accessPolicy.loadsWhatsApp else { homeHeldBack = true; return }
         homeHeldBack = false
-        webView.load(URLRequest(url: Self.home))
+        PageLanguage.apply(to: webView.configuration.websiteDataStore.httpCookieStore) { [weak self, weak webView] in
+            guard let self, let webView, webView === self.webView, !self.homeHeldBack,
+                  !self.clearingSession else { return }
+            // The policy may have changed while the cookie was being set.
+            guard self.state.accessPolicy.loadsWhatsApp else { self.homeHeldBack = true; return }
+            webView.load(PageLanguage.request(for: Self.home))
+        }
     }
 
     /// Called when the access state changes; loads WhatsApp Web if it was held back and may load now.
@@ -523,13 +534,11 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         #endif
         // Retry while paused (or any reload then) brings the page back instead.
         guard let webView else { resumePage(); return }
+        guard !clearingSession else { return } // it loads the page itself when done
         state.resetHealth()
         state.loading.begin()
-        if webView.url == nil {
-            loadHome(in: webView)
-        } else {
-            webView.reload()
-        }
+        // Not `webView.reload()`: that can repeat a request WhatsApp made itself, without our language.
+        loadHome(in: webView)
     }
 
     // MARK: - Page zoom
@@ -599,6 +608,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// WhatsApp's records. The WebCrypto keychain key stays: a new session writes new data with it.
     private func clearLocalSession() async {
         guard let webView else { return }
+        clearingSession = true
+        defer { clearingSession = false }
         webView.load(URLRequest(url: URL(string: "about:blank")!))
         for _ in 0..<40 where webView.isLoading || webView.url?.absoluteString != "about:blank" {
             try? await Task.sleep(for: .milliseconds(100))
@@ -608,6 +619,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         let records = await store.dataRecords(ofTypes: types)
         let whatsApp = records.filter { $0.displayName.lowercased().contains("whatsapp") }
         await store.removeData(ofTypes: types, for: whatsApp)
+        clearingSession = false
         state.setLoggedIn(false)
         updatePageZoom()
         state.resetHealth()
@@ -707,6 +719,26 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         }
     }
 
+    /// Shows more of a long message that WhatsApp Web cut: the next part, or all of it. The list updates
+    /// through the usual messages update. Returns the text shown now, nil if it couldn't be loaded.
+    func readMore(_ msg: ChatMessage, all: Bool = false) async -> String? {
+        #if DEBUG
+        if let demo { return demo.readMore(msg.id) }
+        #endif
+        guard let webView else { return nil }
+        return await withCheckedContinuation { continuation in
+            webView.callAsyncJavaScript(
+                "return window.__bellcote ? await window.__bellcote.readMore(id, all) : null;",
+                arguments: ["id": msg.id, "all": all], in: nil, in: .page
+            ) { result in
+                let reply = (try? result.get()) as? [String: Any]
+                let status = reply?["status"] as? String ?? "error"
+                if status != "ok" { log.notice("readMore: \(status, privacy: .public)") }
+                continuation.resume(returning: status == "ok" ? reply?["text"] as? String : nil)
+            }
+        }
+    }
+
     func clearSearch() {
         webView?.callAsyncJavaScript("return window.__bellcote ? await window.__bellcote.clearSearch() : false;",
                                      arguments: [:], in: nil, in: .page, completionHandler: nil)
@@ -777,6 +809,11 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             handleMessages(dict)
             return
         }
+        if dict["type"] as? String == "typing" {
+            // One sent just before the popover closed can arrive after it.
+            state.applyTyping(isVisible ? TypingStatus.parse(dict) : [:])
+            return
+        }
         if dict["type"] as? String == "health" {
             if let report = HealthReport(dict) { state.applyHealth(report) }
             return
@@ -815,7 +852,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                                quote: d["quote"] as? String ?? "",
                                status: d["status"] as? String ?? "",
                                attachment: MessageMedia.parse(d),
-                               day: d["day"] as? String ?? "")
+                               day: d["day"] as? String ?? "",
+                               truncated: d["more"] as? Bool ?? false)
         }
         let chat = (dict["chat"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let sameChat = state.messagesChat == chat
@@ -928,6 +966,21 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         state.loading.pageFinished()
+        checkPageLanguage(webView)
+    }
+
+    /// The page came in another language after all (WhatsApp reloaded its sign-in page itself, or an old copy
+    /// came from the cache): loads it again, but not over and over (`PageLanguage.mayRetry`).
+    private func checkPageLanguage(_ webView: WKWebView) {
+        guard webView === self.webView, webView.url?.host() == Self.home.host() else { return }
+        webView.evaluateJavaScript(PageLanguage.currentLanguageScript) { [weak self, weak webView] result, _ in
+            guard let self, let webView, webView === self.webView, let lang = result as? String,
+                  !PageLanguage.matches(pageLang: lang), PageLanguage.mayRetry(last: self.lastLanguageRetry) else { return }
+            self.lastLanguageRetry = .now
+            log.notice("page language is \(lang, privacy: .public), loading again in \(PageLanguage.current, privacy: .public)")
+            self.state.loading.begin()
+            self.loadHome(in: webView)
+        }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,

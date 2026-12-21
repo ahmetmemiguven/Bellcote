@@ -40,7 +40,7 @@ struct ContentRoot: View {
                             .reportsContentHeight()
                     }
                     if let current = state.current {
-                        ChatHeader(title: current, chat: currentChat)
+                        ChatHeader(state: state, title: current, chat: currentChat)
                             .reportsContentHeight()
                     }
                     NativeChatView(state: state, web: web)

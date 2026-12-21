@@ -47,11 +47,18 @@ enum Selectors {
                       purpose: "Pin icon in the row (pinned chat).",
                       candidates: ["[data-icon^=\"pinned\"]"]),
         SelectorEntry(key: "rowUnread",
-                      purpose: "Unread badge in the row; the count is in aria-label (EN / TR).",
-                      candidates: ["[aria-label*=\"unread\" i], [aria-label*=\"okunmamış\" i]"]), // l10n:dom
+                      purpose: "Unread badge in the row; the count is in aria-label (EN / TR). The fallback, from WhatsApp Web's own script, holds it as text in any language.",
+                      candidates: ["[aria-label*=\"unread\" i], [aria-label*=\"okunmamış\" i]", // l10n:dom
+                                   "[data-testid=\"icon-unread-count\"]"]),
         SelectorEntry(key: "rowSelected",
                       purpose: "Selected marker inside the row (the row itself may carry aria-selected too).",
                       candidates: ["[aria-selected=\"true\"]"]),
+        SelectorEntry(key: "rowSecondary",
+                      purpose: "Second line of a row: the last message, or \"typing…\" (live).",
+                      candidates: ["[data-testid=\"cell-frame-secondary\"]"]),
+        SelectorEntry(key: "rowLastMessage",
+                      purpose: "Last message inside rowSecondary (live). It is absent while someone types, which tells \"typing…\" from a message with that text (live).",
+                      candidates: ["[data-testid=\"last-msg-status\"]"]),
         SelectorEntry(key: "avatarImage",
                       purpose: "Profile photo in the row.",
                       candidates: ["img"]),
@@ -63,6 +70,10 @@ enum Selectors {
         SelectorEntry(key: "headerName",
                       purpose: "Chat name in the header (inside conversationHeader).",
                       candidates: ["span[dir=\"auto\"]"]),
+
+        SelectorEntry(key: "headerSubtitle",
+                      purpose: "Line under the name (inside conversationHeader): last seen, members or \"typing…\" (live; the typing state unverified).",
+                      candidates: ["[data-testid=\"chat-subtitle\"]"]),
 
         // MARK: Messages
         SelectorEntry(key: "messageRow",
@@ -102,6 +113,9 @@ enum Selectors {
                       candidates: ["[data-testid=\"selectable-text\"]",
                                    // unverified: text class of older versions
                                    "span.selectable-text"]),
+        SelectorEntry(key: "readMore",
+                      purpose: "\"Read more\" button after a long text, which the page cuts (~770 characters, then ~3000 more per click). From WhatsApp Web's own script (2026-12), not seen live.",
+                      candidates: ["[data-testid=\"caption-read-more-button\"], .read-more-button"]),
         SelectorEntry(key: "quotedMessage",
                       purpose: "Replied-to (quoted) message box.",
                       candidates: ["[data-testid=\"quoted-message\"]"]),
@@ -109,8 +123,8 @@ enum Selectors {
                       purpose: "Document message icon.",
                       candidates: ["[data-icon*=\"PDF\"], [data-icon*=\"document\"], [data-icon^=\"doc\"]"]),
         SelectorEntry(key: "mediaAudio",
-                      purpose: "Voice message.",
-                      candidates: ["[data-icon*=\"audio\"], [data-icon*=\"ptt\"], audio"]),
+                      purpose: "Voice message. Live (2026-12): a data-testid=\"ptt_audio_body\" box, no audio icon or element.",
+                      candidates: ["[data-testid=\"ptt_audio_body\"], [data-testid*=\"audio_body\"], [data-icon*=\"audio\"], [data-icon*=\"ptt\"], audio"]),
         SelectorEntry(key: "mediaVideo",
                       purpose: "Video message.",
                       candidates: ["video, [data-icon*=\"video\"]"]),

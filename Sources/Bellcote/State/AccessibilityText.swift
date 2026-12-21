@@ -22,8 +22,9 @@ enum AccessibilityText {
 
     // MARK: Strip
 
-    static func bubbleValue(_ chat: ChatSummary, shortcut: String?) -> String {
+    static func bubbleValue(_ chat: ChatSummary, shortcut: String?, typing: TypingStatus? = nil) -> String {
         var parts: [String] = []
+        if let typing { parts.append(typing.label) }
         if chat.unread > 0 { parts.append(unread(chat.unread)) }
         if chat.pinned { parts.append(String(localized: "pinned", comment: "Accessibility value of a pinned chat bubble.")) }
         if let shortcut { parts.append(String(localized: "shortcut \(shortcut)", comment: "Accessibility value: the chat's keyboard shortcut, e.g. ⌘2.")) }

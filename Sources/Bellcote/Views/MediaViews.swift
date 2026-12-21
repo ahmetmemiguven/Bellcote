@@ -16,6 +16,8 @@ struct MediaMessageRow: View {
     var loadFile: MediaFileLoader? = nil
     var onReply: (() -> Void)? = nil
     var onCellAction: ((Int, FileAction) -> Void)? = nil
+    /// Loads the next part of a caption WhatsApp Web cut.
+    var readMore: () async -> String? = { nil }
 
     private var caption: String {
         msg.media ? "" : msg.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -34,14 +36,17 @@ struct MediaMessageRow: View {
                 }
                 content
                 if !caption.isEmpty {
-                    Text(MessageLinks.attributed(caption))
-                        .font(.body)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .glassEffect(msg.outgoing ? outgoingGlass : .regular,
-                                     in: RoundedRectangle(cornerRadius: 16))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(MessageLinks.attributed(caption))
+                            .font(.body)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if msg.truncated { ReadMoreButton(load: readMore) }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .glassEffect(msg.outgoing ? outgoingGlass : .regular,
+                                 in: RoundedRectangle(cornerRadius: 16))
                 }
             }
             .modifier(OptionalSwipeToReply(outgoing: msg.outgoing, onReply: onReply))

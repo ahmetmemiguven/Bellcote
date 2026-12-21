@@ -5,17 +5,6 @@ struct NativeChatView: View {
     let state: AppState
     let web: WebController
 
-    private var draft: Binding<String> {
-        Binding(get: { state.draft(for: state.currentKey) },
-                set: { state.setDraft($0, for: state.currentKey) })
-    }
-    @State private var sending = false
-    /// Members matching the "@query" being typed, from WhatsApp's own @ list.
-    @State private var mentionNames: [String] = []
-    @State private var mentionSelection = 0
-    /// The draft at which Esc closed the list; it reopens once the draft changes.
-    @State private var mentionDismissedAt: String?
-    @FocusState private var composerFocused: Bool
     @State private var dropTargeted = false
     @State private var older = OlderMessages()
     /// Holds the chat, not a flag: on a chat switch the new chat's first layout (starting at the top)
@@ -56,8 +45,7 @@ struct NativeChatView: View {
             sendConfirmation
             uploadStatus
             replyBar
-            mentionList
-            composer
+            ChatComposer(state: state, web: web, openPendingLink: openPendingLink, chooseFiles: chooseFiles(asDocuments:))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle()) // keep clicks from reaching the transparent web view below
@@ -74,12 +62,6 @@ struct NativeChatView: View {
         .animation(.easeOut(duration: 0.15), value: dropTargeted)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: media.pendingLink)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: currentReply)
-        .task(id: mentionLookupID) { await lookUpMentions() }
-        // Another chat's members must not be offered here while this chat's lookup is pending.
-        .onChange(of: state.currentKey) { mentionNames = [] }
-        .onChange(of: state.focusRequest) { composerFocused = true }
-        // Returning from search rebuilds the view, so a focus request at that moment never reaches onChange.
-        .onAppear { DispatchQueue.main.async { composerFocused = true } }
     }
 
     // MARK: Messages
@@ -91,51 +73,57 @@ struct NativeChatView: View {
                 // whose thumbnail lands later) each scroll adjustment drew other rows and changed the estimate,
                 // the content height flipped between two values every frame and SwiftUI locked up (on fast chat
                 // switches and when sending).
-                VStack(spacing: 6) {
-                    if state.current == nil {
-                        placeholder(String(localized: "Choose a chat above"))
-                    } else if !chatReady {
-                        ProgressView().controlSize(.small).padding(.top, 40)
-                    } else if shownRows.isEmpty {
-                        placeholder(String(localized: "No messages yet"))
-                    }
-                    if chatReady && !shownRows.isEmpty {
-                        olderHeader
-                    }
-                    if chatReady {
-                        // Sender names are computed once while building the rows. When the list shrinks SwiftUI can redraw
-                        // an old row with its old index; indexing state.messages with it went out of bounds and crashed.
-                        ForEach(Self.rows(drawnRows, chat: shownRows), id: \.msg.id) { row in
-                            let msg = row.msg
-                            if let label = row.dayLabel {
-                                SystemRow(text: label)
-                                    .accessibilityAddTraits(.isHeader)
-                            }
-                            if msg.system {
-                                SystemRow(text: msg.text)
-                            } else if let attachment = msg.attachment, attachment.kind.hasOwnLayout {
-                                MediaMessageRow(
-                                    msg: msg,
-                                    attachment: attachment,
-                                    showSender: row.showSender,
-                                    store: media,
-                                    outgoingGlass: state.outgoingBubbleTint.glass(glassTint: state.glassTint),
-                                    onAction: { web.perform($0, on: msg) },
-                                    saveTitle: SaveFolder.menuTitle(for: state.saveFolder),
-                                    opensInApp: state.opensMediaInApp,
-                                    loadFile: { [web] in await web.localFile(for: msg.id, attachment: attachment) },
-                                    onReply: msg.canReply ? { startReply(to: msg) } : nil,
-                                    onCellAction: { index, action in web.perform(action, on: msg.albumCell(index)) }
-                                )
-                            } else {
-                                MessageBubble(msg: msg,
-                                              outgoingGlass: state.outgoingBubbleTint.glass(glassTint: state.glassTint),
-                                              showSender: row.showSender,
-                                              onReply: { startReply(to: msg) })
+                // One container for the bubbles' glass: drawn one by one, it took nearly half the CPU time of a scroll.
+                // Spacing 0, so neighbouring bubbles don't melt together.
+                GlassEffectContainer(spacing: 0) {
+                    VStack(spacing: 6) {
+                        if state.current == nil {
+                            placeholder(String(localized: "Choose a chat above"))
+                        } else if !chatReady {
+                            ProgressView().controlSize(.small).padding(.top, 40)
+                        } else if shownRows.isEmpty {
+                            placeholder(String(localized: "No messages yet"))
+                        }
+                        if chatReady && !shownRows.isEmpty {
+                            olderHeader
+                        }
+                        if chatReady {
+                            // Sender names are computed once while building the rows. When the list shrinks SwiftUI can redraw
+                            // an old row with its old index; indexing state.messages with it went out of bounds and crashed.
+                            ForEach(Self.rows(drawnRows, chat: shownRows), id: \.msg.id) { row in
+                                let msg = row.msg
+                                if let label = row.dayLabel {
+                                    SystemRow(text: label)
+                                        .accessibilityAddTraits(.isHeader)
+                                }
+                                if msg.system {
+                                    SystemRow(text: msg.text)
+                                } else if let attachment = msg.attachment, attachment.kind.hasOwnLayout {
+                                    MediaMessageRow(
+                                        msg: msg,
+                                        attachment: attachment,
+                                        showSender: row.showSender,
+                                        store: media,
+                                        outgoingGlass: state.outgoingBubbleTint.glass(glassTint: state.glassTint),
+                                        onAction: { web.perform($0, on: msg) },
+                                        saveTitle: SaveFolder.menuTitle(for: state.saveFolder),
+                                        opensInApp: state.opensMediaInApp,
+                                        loadFile: { [web] in await web.localFile(for: msg.id, attachment: attachment) },
+                                        onReply: msg.canReply ? { startReply(to: msg) } : nil,
+                                        onCellAction: { index, action in web.perform(action, on: msg.albumCell(index)) },
+                                        readMore: { [web] in await web.readMore(msg) }
+                                    )
+                                } else {
+                                    MessageBubble(msg: msg,
+                                                  outgoingGlass: state.outgoingBubbleTint.glass(glassTint: state.glassTint),
+                                                  showSender: row.showSender,
+                                                  onReply: { startReply(to: msg) },
+                                                  readMore: { [web] all in await web.readMore(msg, all: all) })
+                                }
                             }
                         }
+                        Color.clear.frame(height: 1).id("bottom")
                     }
-                    Color.clear.frame(height: 1).id("bottom")
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
@@ -502,7 +490,7 @@ struct NativeChatView: View {
 
     private func cancelPendingSend() {
         media.pendingSend = nil
-        composerFocused = true
+        state.focusRequest += 1
     }
 
     private func confirmPendingSend(_ pending: PendingSend) {
@@ -516,190 +504,6 @@ struct NativeChatView: View {
         Task { await web.sendFiles(pending.plan, to: pending.chat) }
     }
 
-    // MARK: Compose box
-
-    private var composer: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 8) {
-                Button { chooseFiles(asDocuments: false) } label: {
-                    Image(systemName: "photo.on.rectangle")
-                        .font(.system(size: 13, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .help("Add photos or videos")
-                .accessibilityLabel("Add photos or videos")
-
-                Button { chooseFiles(asDocuments: true) } label: {
-                    Image(systemName: "paperclip")
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .help("Add documents (photos keep their original size)")
-                .accessibilityLabel("Add documents")
-
-                TextField("Type a message", text: draft, axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .lineLimit(1...5)
-                    .focused($composerFocused)
-                    .onSubmit(send)
-                    .onKeyPress(.upArrow) { moveMention(-1) }
-                    .onKeyPress(.downArrow) { moveMention(1) }
-                    .onKeyPress(.tab) { pickHighlightedMention() }
-                    .onKeyPress(.escape) {
-                        guard mentionsShown else { return .ignored }
-                        mentionDismissedAt = draft.wrappedValue
-                        return .handled
-                    }
-                    .onKeyPress(.return, phases: .down) { press in
-                        if !press.modifiers.contains(.shift), pickHighlightedMention() == .handled { return .handled }
-                        // The composer keeps focus while the link card is up, so Return confirms the link here.
-                        if !press.modifiers.contains(.shift), media.pendingLink != nil, media.pendingSend == nil {
-                            openPendingLink()
-                            return .handled
-                        }
-                        if press.modifiers.contains(.shift) {
-                            draft.wrappedValue += "\n" // macOS sometimes reports Shift+Return as a plain Return
-                            return .handled
-                        }
-                        send()
-                        return .handled
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
-                    .contrastBorder(RoundedRectangle(cornerRadius: 18))
-                    .accessibilityLabel(state.current.map { String(localized: "Message to \($0)") }
-                                        ?? String(localized: "Type a message"))
-
-                Button(action: send) {
-                    Image(systemName: sending ? "ellipsis" : "arrow.up")
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .tint(.green)
-                .disabled(!canSend)
-                .keyboardShortcut(.return, modifiers: .command)
-                .help("Send (⌘↩)")
-                .accessibilityLabel(sending ? String(localized: "Sending") : String(localized: "Send"))
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 12)
-        .padding(.top, 4)
-        .reportsContentHeight()
-        .disabled(!chatReady)
-    }
-
-    private var canSend: Bool {
-        chatReady && !sending && !draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private func send() {
-        let text = draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard canSend, let chat = state.current else { return }
-        let draftKey = state.currentKey ?? chat
-        let reply = currentReply
-        let mentions = Mentions.isGroup(state.currentKey)
-            ? Mentions.present(state.mentionPicks(for: draftKey), in: text) : []
-        sending = true
-        web.send(text, to: chat, replyTo: reply?.messageID, mentions: mentions) { result in
-            sending = false
-            switch result {
-            case .ok:
-                if state.replyTarget == reply { state.replyTarget = nil }
-                if state.draft(for: draftKey).trimmingCharacters(in: .whitespacesAndNewlines) == text {
-                    state.setDraft("", for: draftKey)
-                }
-            case .mentionNotFound:
-                NSSound.beep()
-                media.upload = .failed(String(localized: "Couldn't send: a tagged person wasn't found in this group · check the names"))
-            case .failed:
-                NSSound.beep()
-                media.upload = .failed(reply != nil
-                    ? String(localized: "Couldn't send this reply · cancel the reply to send it as a normal message")
-                    : String(localized: "Couldn't send the message"))
-            }
-            composerFocused = true
-        }
-    }
-}
-
-// MARK: - Mentions
-
-extension NativeChatView {
-    /// The "@query" at the end of the draft, in a group chat, unless Esc closed it.
-    var mentionQuery: String? {
-        let text = draft.wrappedValue
-        guard chatReady, !sending, Mentions.isGroup(state.currentKey), text != mentionDismissedAt else { return nil }
-        return Mentions.activeQuery(in: text)?.query
-    }
-
-    /// The last lookup's names, narrowed to the current query at once, so a keystroke never leaves
-    /// a stale name to pick while the next lookup runs.
-    var shownMentionNames: [String] {
-        guard let query = mentionQuery else { return [] }
-        return mentionNames.filter { Mentions.matches($0, query: query) }
-    }
-
-    var mentionsShown: Bool { !shownMentionNames.isEmpty }
-
-    @ViewBuilder var mentionList: some View {
-        if mentionsShown {
-            MentionList(names: shownMentionNames, selection: min(mentionSelection, shownMentionNames.count - 1),
-                        onPick: pickMention)
-                .padding(.horizontal, 12)
-                .padding(.top, 6)
-                .reportsContentHeight()
-                .transition(.opacity)
-        }
-    }
-
-    /// Changes whenever the members to look up change. The lookup task hangs on the chat view itself:
-    /// on a Group that is empty while no list shows, it never ran.
-    var mentionLookupID: String? {
-        mentionQuery.map { "\(state.currentKey ?? "")|\($0)" }
-    }
-
-    /// Debounced: each lookup types into WhatsApp's hidden compose box and reads its @ list.
-    func lookUpMentions() async {
-        guard let query = mentionQuery, let chat = state.current else {
-            mentionNames = []
-            return
-        }
-        try? await Task.sleep(for: .milliseconds(150))
-        guard !Task.isCancelled else { return }
-        guard let names = await web.mentionCandidates(query, in: chat), !Task.isCancelled else { return }
-        mentionNames = names
-        mentionSelection = 0
-    }
-
-    func moveMention(_ step: Int) -> KeyPress.Result {
-        guard mentionsShown else { return .ignored }
-        let count = shownMentionNames.count
-        mentionSelection = (min(mentionSelection, count - 1) + step + count) % count
-        return .handled
-    }
-
-    func pickHighlightedMention() -> KeyPress.Result {
-        let names = shownMentionNames
-        guard !names.isEmpty else { return .ignored }
-        pickMention(names[min(mentionSelection, names.count - 1)])
-        return .handled
-    }
-
-    func pickMention(_ name: String) {
-        let key = state.currentKey
-        state.addMentionPick(name, for: key)
-        draft.wrappedValue = Mentions.complete(draft.wrappedValue, with: name)
-        mentionNames = []
-        composerFocused = true
-    }
 }
 
 // MARK: - Reply and attachments
@@ -710,12 +514,12 @@ extension NativeChatView {
     func startReply(to msg: ChatMessage) {
         guard chatReady, !msg.system, let chat = state.current else { return }
         state.replyTarget = ReplyTarget.make(msg, chatKey: state.currentKey ?? chat, chatTitle: chat)
-        composerFocused = true
+        state.focusRequest += 1
     }
 
     func cancelReply() {
         state.replyTarget = nil
-        composerFocused = true
+        state.focusRequest += 1
     }
 
     @ViewBuilder var replyBar: some View {
@@ -748,7 +552,7 @@ extension NativeChatView {
         NSApp.activate()
         panel.begin { result in
             GlassPopover.holdOpen = false
-            composerFocused = true
+            state.focusRequest += 1
             guard result == .OK, !panel.urls.isEmpty else { return }
             guard state.current == chat, state.currentKey == key else {
                 NSSound.beep()
@@ -767,13 +571,17 @@ private struct MessageBubble: View {
     let outgoingGlass: Glass
     let showSender: Bool
     var onReply: () -> Void = {}
+    /// Loads more of a cut message; true loads all of it.
+    var readMore: (Bool) async -> String? = { _ in nil }
 
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// A trailing space or newline would push the time onto its own line, overlapping the last line.
-    private var body_text: String {
+    private var body_text: String { Self.trimmed(msg.text) }
+
+    private static func trimmed(_ text: String) -> String {
         let invisible = CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{200E}\u{200F}\u{2060}\u{FEFF}")
-        return msg.text.trimmingCharacters(in: invisible.union(.whitespacesAndNewlines))
+        return text.trimmingCharacters(in: invisible.union(.whitespacesAndNewlines))
     }
 
     @ViewBuilder private var messageText: some View {
@@ -785,6 +593,19 @@ private struct MessageBubble: View {
             Text(MessageLinks.attributed(body_text))
                 .font(.body)
                 .textSelection(.enabled)
+        }
+    }
+
+    /// Copies the whole message, also the part WhatsApp Web left out.
+    private func copyText() {
+        Task {
+            var text = body_text
+            if msg.truncated {
+                guard let whole = await readMore(true) else { NSSound.beep(); return }
+                text = Self.trimmed(whole)
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
         }
     }
 
@@ -825,15 +646,23 @@ private struct MessageBubble: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .lastTextBaseline, spacing: 8) {
-                        messageText.fixedSize()
-                        meta
+                    if !msg.truncated {
+                        HStack(alignment: .lastTextBaseline, spacing: 8) {
+                            messageText.fixedSize()
+                            meta
+                        }
                     }
                     VStack(alignment: .trailing, spacing: 2) {
                         messageText
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        meta
+                        HStack(alignment: .lastTextBaseline, spacing: 8) {
+                            if msg.truncated {
+                                ReadMoreButton { await readMore(false) }
+                                Spacer(minLength: 0)
+                            }
+                            meta
+                        }
                     }
                 }
             }
@@ -845,6 +674,9 @@ private struct MessageBubble: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(AccessibilityText.message(msg))
             .accessibilityActions {
+                if msg.truncated {
+                    Button("Read more") { Task { if await readMore(false) == nil { NSSound.beep() } } }
+                }
                 if let link = firstLink {
                     Button("Open Link") { NSWorkspace.shared.open(link) }
                     Button("Copy Link") {
@@ -863,10 +695,7 @@ private struct MessageBubble: View {
                     }
                 }
                 if !msg.media && !body_text.isEmpty {
-                    Button("Copy") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(body_text, forType: .string)
-                    }
+                    Button("Copy", action: copyText)
                 }
             }
             .modifier(SwipeToReply(outgoing: msg.outgoing, onReply: onReply))

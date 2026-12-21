@@ -74,7 +74,8 @@ enum BridgeMedia {
   function kindOf(box, hasText) {
     const linkPreview = hasText && !!box.querySelector('a[href^="http"]');
     if (has(box, '[data-icon*="sticker"], [data-testid*="sticker"]') || /sticker|cikartma/.test(labels(box))) return 'sticker';
-    if (has(box, '[data-icon*="audio"], [data-icon*="ptt"], audio')) return 'audio';
+    // Live (2026-12): a voice note is data-testid="ptt_audio_body", with no audio icon or element.
+    if (has(box, '[data-testid="ptt_audio_body"], [data-testid*="audio_body"], [data-icon*="audio"], [data-icon*="ptt"], audio')) return 'audio';
     if (has(box, '[data-icon*="PDF"], [data-icon*="document"], [data-icon^="doc"], [data-testid*="document"]')) return 'document';
     // Live (2026-11): video bubbles are data-testid="video-content" with no data-icon; their icons
     // are <svg><title>ic-videocam-filled</title>.

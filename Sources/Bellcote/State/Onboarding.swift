@@ -58,12 +58,18 @@ enum WhatsNew {
 
     static var items: [Item] {
         [
-            Item(symbol: "circle.lefthalf.filled",
-                 title: String(localized: "Clearer Customization pages", comment: "What's New item title."),
-                 detail: String(localized: "With Reduce Transparency on, page titles stay readable while you scroll.")),
-            Item(symbol: "arrow.up.to.line",
-                 title: String(localized: "Pages open at the top", comment: "What's New item title."),
-                 detail: String(localized: "Switching to another Customization page starts it from the top.")),
+            Item(symbol: "ellipsis.bubble",
+                 title: String(localized: "See who is typing", comment: "What's New item title."),
+                 detail: String(localized: "The chat header and the bubble in the strip show when someone is typing or recording audio.")),
+            Item(symbol: "text.append",
+                 title: String(localized: "Read long messages in full", comment: "What's New item title."),
+                 detail: String(localized: "Read more shows the rest of a long message, and Copy copies all of it.")),
+            Item(symbol: "globe",
+                 title: String(localized: "Works in any system language", comment: "What's New item title."),
+                 detail: String(localized: "Read receipts, unread counts and typing no longer depend on your Mac's or phone's language.")),
+            Item(symbol: "gauge.with.dots.needle.67percent",
+                 title: String(localized: "Smoother and lighter", comment: "What's New item title."),
+                 detail: String(localized: "Scrolling uses about half the CPU, and typing in long chats is faster.")),
         ]
     }
 

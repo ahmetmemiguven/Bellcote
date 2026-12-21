@@ -17,7 +17,7 @@ private let log = Logger(subsystem: AppIdentity.bundleID, category: "deveval")
     /// Scripted popover actions for recording demo videos. The file's text is the argument, passed in
     /// `userInfo` under "cmd" (the file name without `.cmd`) and "arg".
     static let scripted = Notification.Name("BellcoteDevScripted")
-    static let scriptedCommands = ["open-chat", "search", "open-result", "exit-search", "type", "send", "theme", "tint", "access", "welcome"]
+    static let scriptedCommands = ["open-chat", "search", "open-result", "exit-search", "type", "send", "theme", "tint", "access", "welcome", "typing"]
 
     private let dir: URL
     /// Weak, and replaced when the page is torn down and rebuilt (screen-off pause).

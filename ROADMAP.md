@@ -35,7 +35,7 @@ Checked items are implemented in the code today. Notes in *italics* say where th
   2. Icon + Sender / Short Label
   3. Icon Fill & Accent Shift
   4. Pinned Contact Avatar Morph *(built as a stack of the latest 5 senders since the popover was last opened, not pinned contacts; see below)*
-- [ ] **Animation A/B Testing:** Side-by-side prototype evaluation of Mode A (Calm Bounce & Shimmer) vs. Mode B (Fluid & Smooth Slide) to finalize the default feel. *Both characters are built (`Motion`) and can be switched in the Customization window (Appearance) and show in the open popover; Reduce Motion falls back to a crossfade. B is the default until the evaluation picks one.*
+- [x] **Two animation characters:** Mode A (Calm Bounce & Shimmer) and Mode B (Fluid & Smooth Slide) both stay as a user setting (decided 2026-12-21). *Both are built (`Motion`) and can be switched in the Customization window (Appearance) and show in the open popover; Reduce Motion falls back to a crossfade. B is the default.*
 - [x] **Menu bar badge counter:** Resets when the popover opens and counts every new message that arrives while it is closed, including several from the same chat (`BadgeCounter`).
 - [x] **Avatar stack interactions:** Hovering or horizontally scrolling over the stack brings an avatar to the front; clicking it opens the popover on that chat. A repeat sender moves to the top of the stack.
 - [x] **Menu-bar-first notifications:** Notification Center banners only if you turn them on. New messages show in the menu bar, and WhatsApp Web's own notification sound plays through WebAudio while the popover is closed, so WhatsApp never appears in Now Playing.

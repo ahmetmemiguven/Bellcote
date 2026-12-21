@@ -80,11 +80,11 @@ Sources/Bellcote/
   Bridge.swift                    JavaScript injected into WhatsApp Web (Notification shim, chat list, messages, sounds, health checks)
   BridgeMedia.swift               Second injected script (`window.__wbMedia`): media detection, thumbnails, sending, downloads
   Selectors.swift                 Every selector the scripts look for in one table, with live-verified and fallback entries
-  NativeChat.swift                Native message list and composer
+  NativeChat.swift                Native message list, drop and reply handling
   Popover/GlassPopover.swift      Borderless transparent panel under the status item; its content view is the full-surface NSGlassEffectView
   Popover/PopoverController.swift Root view inside the glass: frost backing, top bar, web view, native chat, height updates
   Customization/                  Customization window: SettingsWindowController, SettingsView, PreviewStage, AppearanceSync
-  Views/                          TopBar (+ search field), BubbleStrip, SearchResultsList, ChatHeader, ContentRoot, Motion,
+  Views/                          TopBar (+ search field), BubbleStrip, SearchResultsList, ChatHeader, ChatComposer, ContentRoot, Motion,
                                   MediaViews, MediaDrag, DropOverlay, SendConfirmCard, LoadingStatus, WebChangedBanner, Contrast
   State/                          AppState, Models, Preferences and pure value logic (below)
   DevEval.swift                   Debug-only developer tool (file-driven JS evaluation, popover open/close)
@@ -111,6 +111,8 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 ### Message List Performance
 
 - The message list is a plain `VStack`, not a `LazyVStack` (lazy stacks locked up on height estimates with mixed rows), so every row it holds is laid out and redrawn on every scrolled frame. `RowWindow` keeps that number small: the list draws the newest 80 rows, 40 more each time the user scrolls to the top of what is drawn, and at most 120 once the offset fix for rows added above has run. Past that the newest rows drop out below, far under the screen, and come back before the user scrolls down to them. Back at the bottom the window is cut back to 80. Rows going in or out above the screen keep the scroll offset with the same height correction as loaded older messages (`keepOffset`).
+- The draft is read only in `ChatComposer` (the compose box and the @ list), never in `NativeChatView`, so a key press doesn't build the drawn rows again (`TypingCostTests`).
+- The rows share one `GlassEffectContainer` (spacing 0). With a separate glass layer per bubble, `ScrollBench` in an 80-row demo chat showed 27% CPU and 10–28 frames over 25 ms; with the container, 15% and 0–2.
 - The swipe-to-reply arrow and the hover reply button are built only while they show, and rows that slide under a still pointer during a scroll don't show their button (`ChatScroll.isScrolling`, read in event handlers only, so it redraws nothing).
 - The popover's `NSHostingView` has no sizing options: it is pinned on all sides and the height comes from `ContentHeightKey`, so a layout pass doesn't also measure the ideal size of the whole message list.
 - To measure, build with `./build.sh --bench` (optimized, with the developer tools), open it with `BELLCOTE_DEV_EVAL_DIR` set, and create `scroll-bench.cmd` in that folder (its content may give the number of flicks, default 6). `ScrollBench` writes frame-time percentiles, frames over 25/50 ms and the app's CPU use to `scroll-bench.out.json`.
@@ -118,7 +120,8 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 ### WhatsApp Web Bridge
 
 - `WebController` owns a `WKWebView` that always stays in the popover's view hierarchy (hiding it slows the page down). It has a fixed 420 × (720 − strip) frame and does not follow the popover height, so the page is not re-laid out on every resize. When logged in it is transparent behind the native views; on the login screen it is opaque and shows the QR code.
-- `Bridge.script` is injected at document start. It replaces the browser `Notification` API so every WhatsApp notification is posted to Swift, publishes the chat list and the open chat's messages, and exposes `window.__bellcote` for opening chats, searching and sending. It only writes after the exact chat title is open.
+- `Bridge.script` is injected at document start. It replaces the browser `Notification` API so every WhatsApp notification is posted to Swift, publishes the chat list and the open chat's messages, and exposes `window.__bellcote` for opening chats, searching and sending. It only writes after the exact chat title is open. While the popover is open it also reads who is typing every 500 ms and posts that on its own (`typing`), because the chat list message carries every avatar; `AppState.applyTyping` drops it after 10 s without a repeat.
+- The page is kept in the app's language, Turkish or otherwise English (`PageLanguage`), because the scripts match some of WhatsApp Web's own words in those two only. WhatsApp's language cookies and the request's `Accept-Language` are set before the page is loaded; a script sets its stored language before WhatsApp's own scripts run and puts a changed cookie back at once (the phone's language would replace it). A page that still comes in another language is loaded again, at most once in ten minutes.
 - While the popover is open, the page is told it is visible and focused (`setActive`), so the open chat is marked as read.
 - `BridgeMedia.script` is injected after it and exposes `window.__wbMedia`. All selectors both scripts use are in `Selectors.swift`; when WhatsApp Web changes its markup, that table is the place to look.
 
@@ -159,7 +162,7 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 
 - **Unread count:** the page title (`(3) WhatsApp`) gives the number of unread *chats* (`WebController.unreadCount`). `BadgeCounter` turns it into the number shown in the menu bar: it resets to 0 when the popover opens and then counts every new message that arrives while the popover is closed, including several from the same chat. If the title count drops (read on another device), notification counts are dropped and the title difference is used.
 - **Notification modes:** `MenuBarPresentation.make` maps the mode and the badge count to a title, an accent tint, or an avatar stack. Badge shows the count (99+ cap). Label shows the sender's first name for 6 seconds after a message, then the count. Fill tints the icon with the accent colour. Avatar shows the latest 5 senders since the popover was last opened.
-- **Avatar stack:** each avatar overlaps the previous one by 50% (18 pt avatars, at most 54 pt wide). A sender who writes again moves to the top, even after being pushed out. Avatars without a photo are drawn with initials. Hovering over an avatar or scrolling horizontally brings it to the front; because a menu bar app is usually inactive, mouse moves are read through global and local event monitors as well as a tracking area. Clicking the focused avatar (or the only one) opens the popover on that chat. `AvatarStackLayout` holds the hit-testing and draw-order rules.
+- **Avatar stack:** each avatar overlaps the previous one by 50% (18 pt avatars, at most 54 pt wide). A sender who writes again moves to the top, even after being pushed out. Avatars without a photo are drawn with initials. Hovering over an avatar or scrolling horizontally brings it to the front; because a menu bar app is usually inactive, mouse moves are read through global and local event monitors as well as a tracking area. The monitors run only while two or more avatars show (`updateMoveMonitors`). Clicking the focused avatar (or the only one) opens the popover on that chat. `AvatarStackLayout` holds the hit-testing and draw-order rules.
 
 ### Notifications and Sound
 

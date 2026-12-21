@@ -21,7 +21,7 @@ Bellcote is not made by, affiliated with or endorsed by WhatsApp or Meta.
 | What | Where | Why |
 | --- | --- | --- |
 | The WhatsApp Web session (cookies, local storage, IndexedDB) | `~/Library/WebKit/io.github.ahmetmemiguven.bellcote` and `~/Library/HTTPStorages/io.github.ahmetmemiguven.bellcote` | So you stay signed in. |
-| WebKit's encryption key for that data | Your login keychain (`com.apple.WebKit.WebCrypto.master+io.github.ahmetmemiguven.bellcote`) | Created and used by WebKit to protect the session data. |
+| WebKit's encryption key for that data | Your login keychain (`com.apple.WebKit.WebCrypto.master+io.github.ahmetmemiguven.bellcote`) | Created and used by WebKit to protect the session data. At launch Bellcote checks whether macOS will ask for access to it, to explain that window first; it never keeps the key. |
 | Photos and videos you open | `~/Library/Caches/io.github.ahmetmemiguven.bellcote/Media` | So they open quickly again. At most 1 GB; files unused for 7 days are removed, and the whole cache is wiped when you log out (whenever the sign-in QR code appears). |
 | Files you save | The folder you pick in Customization → Chats & Media (Downloads by default) | Because you asked to save them. They are marked as downloaded from the internet, as Safari's downloads are. |
 | Your settings | `~/Library/Preferences/io.github.ahmetmemiguven.bellcote.plist` | Theme, menu bar mode, shortcut and the last open chat. |

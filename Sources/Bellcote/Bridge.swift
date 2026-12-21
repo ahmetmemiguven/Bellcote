@@ -2,6 +2,20 @@
 /// Swift (no system alert), reports the chat list and the open chat's messages, and runs the
 /// compact layout.
 enum Bridge {
+    /// Reads WhatsApp's "typing…" / "recording audio…" line (EN / TR), with the sender's name before it in
+    /// groups. The whole line must match and end in an ellipsis. Live (2026-12): Turkish WhatsApp shows
+    /// "ses kaydediliyor..." in the chat row while someone records, and nothing in the header. On its own so tests can run it without a page.
+    static let typingParser = #"""
+  function parseTyping(s) {
+    const t = String(s || '').replace(/[\s\u00a0\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').trim();
+    if (t.length > 120) return null;
+    const m = t.match(/^(?:(.+?):? (?:(?:is|are) )?)?(typing|yazıyor|recording audio|ses kayded(?:iyor|iliyor))(?:…|\.\.\.)$/i);
+    if (!m) return null;
+    const kind = /^(?:typing|yazıyor)$/i.test(m[2]) ? 'typing' : 'recording';
+    return { kind: kind, who: (m[1] || '').trim() };
+  }
+"""#
+
     static let script = #"""
 (function () {
   if (window.__bellcote) return;
@@ -141,7 +155,7 @@ enum Bridge {
   function rowUnread(row) {
     const el = qk('rowUnread', row);
     if (!el) return 0;
-    const m = (el.getAttribute('aria-label') || '').match(/\d+/);
+    const m = (el.getAttribute('aria-label') || el.textContent || '').match(/\d+/);
     return m ? parseInt(m[0], 10) : 1;
   }
 
@@ -605,12 +619,16 @@ enum Bridge {
     return true;
   }
 
-  // Emojis are <img alt="😀">; innerText skips them.
+  const isReadMore = (el) => SEL.readMore.some((s) => {
+    try { return el.matches(s); } catch (e) { return false; }
+  });
+  // Emojis are <img alt="😀">; innerText skips them. The "Read more" label isn't part of a text.
   function textOf(el) {
     let out = '';
     const walk = (n) => {
       if (n.nodeType === 3) { out += n.nodeValue; return; }
       if (n.nodeType !== 1) return;
+      if (isReadMore(n)) return;
       if (n.tagName === 'IMG') { out += n.getAttribute('alt') || ''; return; }
       const tag = n.tagName.toLowerCase();
       if (tag === 'svg' || tag === 'title' || tag === 'style' || tag === 'script') return;
@@ -651,10 +669,32 @@ enum Bridge {
   let rowCacheChat = null;
   const ROW_CACHE_MAX = 2000;
 
+  // Long texts the user opened with "Read more": id -> { cut, text, more, box, meta }. WhatsApp cuts the text
+  // again when it empties and refills the row, so the opened text is kept while the page shows the same cut
+  // text. An edit past the cut leaves the cut text as it was: then the text is cut again in the same bubble,
+  // or the "Edited" label appears next to the time. (A second edit of an emptied row isn't noticed.)
+  const opened = new Map();
+  const metaText = (box) => { const m = qk('messageMeta', box); return m ? textOf(m) : ''; };
+  function openedText(id, text, box) {
+    const o = opened.get(id);
+    if (!o || o.meta !== metaText(box)) return null;
+    if (text === o.text) return o;
+    return text === o.cut && o.box.deref() !== box ? o : null;
+  }
+  const readMoreButton = (box) => qak('readMore', box).find((b) => !within(b, 'quotedMessage')) || null;
+  function bodyText(box) {
+    for (const t of qak('messageText', box)) {
+      if (within(t, 'quotedMessage')) continue;
+      const text = textOf(t);
+      if (text) return text;
+    }
+    return '';
+  }
+
   function readMessages(chat) {
     const main = qk('mainPanel');
     if (!main) return [];
-    if (chat !== rowCacheChat) { rowCache.clear(); rowCacheChat = chat; history = []; olderLoaded = false; tailHoldUntil = 0; }
+    if (chat !== rowCacheChat) { rowCache.clear(); opened.clear(); rowCacheChat = chat; history = []; olderLoaded = false; tailHoldUntil = 0; }
     const items = [];
     let index = 0;
     for (const row of qak('messageRow', main)) {
@@ -689,17 +729,17 @@ enum Bridge {
       // WhatsApp adds the author element only in groups.
       const author = qak('messageAuthor', scope).find((a) => !within(a, 'quotedMessage'));
       const sender = author ? textOf(author) : '';
-      let text = '';
-      for (const t of qak('messageText', box)) {
-        if (within(t, 'quotedMessage')) continue;
-        text = textOf(t);
-        if (text) break;
+      let text = bodyText(box);
+      let more = !!(dataId && text && readMoreButton(box));
+      if (more) {
+        const o = openedText(dataId, text, box);
+        if (o) { text = o.text; more = o.more; } else opened.delete(dataId); // edited since
       }
       const quoteBox = qk('quotedMessage', box);
       const quoted = quoteBox && qk('messageText', quoteBox);
       const item = {
         id: id, kind: 'msg', out: out, text: text, placeholder: text ? '' : mediaKind(box),
-        media: !text, time: time, day: day, sender: out ? '' : sender,
+        media: !text, more: more, time: time, day: day, sender: out ? '' : sender,
         quote: quoted ? textOf(quoted) : '', status: status
       };
       try {
@@ -788,6 +828,71 @@ enum Bridge {
     return run;
   }
 
+  const pageRowId = (r) => { const d = r && qk('messageID', r); return d ? d.getAttribute('data-id') : null; };
+  const pageRowIds = (main) => qak('messageRow', main).map(pageRowId).filter(Boolean);
+
+  // Stay in the lock until the newest row is back, so the list keeps it the whole time. WhatsApp brings
+  // the newer rows back in steps, so keep scrolling to the bottom.
+  async function backToBottom(main, sc, same, lastBefore) {
+    sc.scrollTop = sc.scrollHeight;
+    const back = !lastBefore || await waitFor(() => {
+      if (!same() || pageRowIds(main).includes(lastBefore)) return true;
+      sc.scrollTop = sc.scrollHeight;
+      return false;
+    }, 6000);
+    // Slow network, or the newest row was deleted: keep the newer rows after the lock is released.
+    if (!back && same()) tailHoldUntil = Date.now() + TAIL_HOLD_MS;
+  }
+
+  // Presses WhatsApp's "Read more" on a long message: once for the next part, or (all) until the whole text
+  // is there. The row may be emptied (off the page's screen) or, after loadOlder, dropped from the page;
+  // both are brought back by scrolling.
+  function readMore(id, all) {
+    // Taken before waiting for the lock: the chat may change in the meantime.
+    const main = qk('mainPanel');
+    const chat = headerNames()[0] || '';
+    return locked(() => readMoreNow(main, chat, String(id).replace(/#\d+$/, ''), all));
+  }
+  async function readMoreNow(main, chat, id, all) {
+    if (!main) return { status: 'no-chat' };
+    const sc = messageScroller(main);
+    const same = () => qk('mainPanel') === main && (headerNames()[0] || '') === chat;
+    const row = () => qak('messageRow', main).find((r) => pageRowId(r) === id);
+    const box = () => { const r = row(); return r ? qk('messageContainer', r) || qk('messageAlbum', r) : null; };
+    if (!same()) return { status: 'chat-changed' };
+    if (!row() && !history.some((it) => it.id === id)) return { status: 'not-found' };
+    const lastBefore = pageRowIds(main).pop();
+    try {
+      if (sc && !box()) {
+        if (!row()) await waitFor(() => { if (!same() || row()) return true; sc.scrollTop = 0; return false; }, 5000);
+        if (same() && row()) { row().scrollIntoView({ block: 'center' }); await waitFor(() => !same() || box(), 2000); }
+      }
+      if (!same()) return { status: 'chat-changed' };
+      if (!box()) return { status: 'not-found' };
+      let text = bodyText(box());
+      const before = openedText(id, text, box());
+      const cut = before ? before.cut : text;
+      const shown = before ? before.text : text;
+      for (let i = 0; i < 40; i++) {
+        const button = box() && readMoreButton(box());
+        if (!button || (!all && text.length > shown.length)) break;
+        const last = text;
+        fire(button);
+        await waitFor(() => !same() || !box() || !readMoreButton(box()) || bodyText(box()) !== last, 3000);
+        if (!same()) return { status: 'chat-changed' };
+        if (!box()) return { status: 'not-found' };
+        text = bodyText(box());
+        if (text === last && readMoreButton(box())) return { status: 'no-change' };
+      }
+      opened.set(id, { cut: cut, text: text, more: !!readMoreButton(box()), box: new WeakRef(box()), meta: metaText(box()) });
+      publishMessages();
+      return { status: 'ok', text: text };
+    } finally {
+      // Also when nothing was scrolled: the bubble grew, and new messages only render near the bottom.
+      if (sc && same()) await backToBottom(main, sc, same, lastBefore);
+    }
+  }
+
   const loadOlder = () => locked(loadOlderNow);
   async function loadOlderNow() {
     const main = qk('mainPanel');
@@ -797,8 +902,7 @@ enum Bridge {
     const same = () => qk('mainPanel') === main && (headerNames()[0] || '') === chat;
     // The page holds a window of rows: scrolled up, WhatsApp first brings back rows it dropped earlier, so
     // keep scrolling to the top until a row the list hasn't seen appears (not until the count grows).
-    const rowId = (r) => { const d = r && qk('messageID', r); return d ? d.getAttribute('data-id') : null; };
-    const rowIds = () => (qak('messageRow', main) || []).map(rowId).filter(Boolean);
+    const rowIds = () => pageRowIds(main);
     const lastBefore = rowIds().pop();
     publishMessages();
     if (history.length >= ROW_CACHE_MAX) return { status: 'limit' };
@@ -813,16 +917,7 @@ enum Bridge {
     if (grew) await sleep(300); // WhatsApp adds rows in batches
     await fillUncached(main, same);
     publishMessages();
-    // Stay in the lock until the newest row is back, so the list keeps it the whole time. WhatsApp brings
-    // the newer rows back in steps, so keep scrolling to the bottom.
-    sc.scrollTop = sc.scrollHeight;
-    const back = !lastBefore || await waitFor(() => {
-      if (!same() || rowIds().includes(lastBefore)) return true;
-      sc.scrollTop = sc.scrollHeight;
-      return false;
-    }, 6000);
-    // Slow network, or the newest row was deleted: keep the newer rows after the lock is released.
-    if (!back && same()) tailHoldUntil = Date.now() + TAIL_HOLD_MS;
+    await backToBottom(main, sc, same, lastBefore);
     const added = history.filter((it) => it.kind === 'msg' && !known.has(it.id)).length;
     if (added > 0) return { status: 'ok', added: added };
     // Just under the limit the trim can cut every new message (a date divider may survive): that's the limit, not the start.
@@ -1123,7 +1218,53 @@ enum Bridge {
     if (!on) pauseAllMedia(); // also clears the Now Playing entry
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event(on ? 'focus' : 'blur'));
+    watchTyping(on);
     return active;
+  }
+
+  // Who is typing, read only while the popover is open. Sent apart from the chat list: that message carries
+  // every avatar. A fixed interval rather than an observer, so a busy page can't raise the cost.
+\#(typingParser)
+  const TYPING_POLL_MS = 500;
+  const TYPING_REPEAT_MS = 4000; // repeated while someone types; Swift drops it when the repeats stop
+  let typingTimer = null;
+  let lastTyping = '[]';
+  let lastTypingPost = 0;
+  function readTyping() {
+    const found = new Map();
+    const pane = qk('chatPane');
+    // While searching, the pane shows results.
+    const rows = pane && !searching ? qak('chatRow', pane) : [];
+    for (const r of rows) {
+      const line = qk('rowSecondary', r);
+      if (!line || qk('rowLastMessage', line)) continue;
+      const t = parseTyping(textOf(line.firstElementChild || line));
+      const key = t && (rowKey(r) || rowTitle(r));
+      if (key) found.set(key, t);
+    }
+    const header = qk('conversationHeader');
+    const sub = header && qk('headerSubtitle', header);
+    const t = sub && parseTyping(textOf(sub));
+    if (t) {
+      const key = currentKey(rows) || currentTitle(rows);
+      if (key) found.set(key, t);
+    }
+    return Array.from(found, ([key, v]) => ({ key: key, kind: v.kind, who: v.who }));
+  }
+  function publishTyping() {
+    try {
+      const chats = active ? readTyping() : [];
+      const json = JSON.stringify(chats);
+      if (json === lastTyping && (!chats.length || Date.now() - lastTypingPost < TYPING_REPEAT_MS)) return;
+      lastTyping = json;
+      lastTypingPost = Date.now();
+      post({ type: 'typing', chats: chats });
+    } catch (e) {}
+  }
+  function watchTyping(on) {
+    if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+    if (on) typingTimer = setInterval(publishTyping, TYPING_POLL_MS);
+    publishTyping();
   }
 
   // WhatsApp Web's own logout, so the phone drops this device: menu, "Log out", then the dialog's
@@ -1213,6 +1354,8 @@ enum Bridge {
     clearSearch: () => clearSearch(),
 
     loadOlder: () => loadOlder(),
+
+    readMore: (id, all) => readMore(id, all),
 
     logOut: () => logOut()
   };

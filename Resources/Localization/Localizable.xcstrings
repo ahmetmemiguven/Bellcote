@@ -98,6 +98,28 @@
         }
       }
     },
+    "%@: recording audio…" : {
+      "comment" : "Shown while someone records a voice message in a group; the argument is their name, or several people.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ses kaydediyor…"
+          }
+        }
+      }
+    },
+    "%@: typing…" : {
+      "comment" : "Shown while someone types in a group; the argument is their name, or several people.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yazıyor…"
+          }
+        }
+      }
+    },
     "%lld files" : {
       "localizations" : {
         "en" : {
@@ -718,6 +740,16 @@
         }
       }
     },
+    "Bellcote needs access to your WhatsApp session" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote'un WhatsApp oturumuna erişmesi gerekiyor"
+          }
+        }
+      }
+    },
     "Bellcote on GitHub" : {
       "localizations" : {
         "tr" : {
@@ -1050,6 +1082,7 @@
     },
     "Clearer Customization pages" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2736,6 +2769,7 @@
     },
     "Pages open at the top" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3020,6 +3054,47 @@
         }
       }
     },
+    "Read long messages in full" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uzun mesajların tamamını okuyun"
+          }
+        }
+      }
+    },
+    "Read more" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devamını oku"
+          }
+        }
+      }
+    },
+    "Read more shows the rest of a long message, and Copy copies all of it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Devamını oku” uzun mesajın kalanını gösterir, “Kopyala” ise tamamını kopyalar."
+          }
+        }
+      }
+    },
+    "Read receipts, unread counts and typing no longer depend on your Mac's or phone's language." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okundu bilgisi, okunmamış sayıları ve yazıyor göstergesi artık Mac'inizin veya telefonunuzun diline bağlı değil."
+          }
+        }
+      }
+    },
     "Redo" : {
       "comment" : "Edit menu.",
       "localizations" : {
@@ -3240,6 +3315,16 @@
         }
       }
     },
+    "Scrolling uses about half the CPU, and typing in long chats is faster." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydırma işlemciyi yaklaşık yarı yarıya daha az kullanır, uzun sohbetlerde yazmak daha hızlıdır."
+          }
+        }
+      }
+    },
     "Search chats" : {
       "localizations" : {
         "tr" : {
@@ -3286,6 +3371,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aranıyor"
+          }
+        }
+      }
+    },
+    "See who is typing" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kimin yazdığını görün"
           }
         }
       }
@@ -3595,6 +3691,17 @@
         }
       }
     },
+    "Smoother and lighter" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha akıcı ve hafif"
+          }
+        }
+      }
+    },
     "Soft" : {
       "comment" : "Haptic feedback strength.",
       "localizations" : {
@@ -3731,6 +3838,7 @@
       }
     },
     "Switching to another Customization page starts it from the top." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3808,6 +3916,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sohbet değişti, dosyalar gönderilmedi"
+          }
+        }
+      }
+    },
+    "The chat header and the bubble in the strip show when someone is typing or recording audio." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biri yazarken veya ses kaydederken sohbet başlığında ve şeritteki balonunda görünür."
           }
         }
       }
@@ -4468,6 +4586,7 @@
       }
     },
     "With Reduce Transparency on, page titles stay readable while you scroll." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4493,6 +4612,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Her uygulamadan çalışır. Klavyeyle kapatınca önceki uygulamaya dönülür."
+          }
+        }
+      }
+    },
+    "Works in any system language" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her sistem dilinde çalışır"
           }
         }
       }
@@ -4637,6 +4767,16 @@
         }
       }
     },
+    "macOS will now ask for access to “%@”. Bellcote uses this key only to protect your WhatsApp session on this Mac. macOS asks because this copy of Bellcote is signed differently from the one that made the key.\n\nEnter your Mac login password in that window and choose Always Allow. The password goes to macOS; Bellcote never sees it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS şimdi “%@” için erişim izni isteyecek. Bellcote bu anahtarı yalnızca bu Mac'teki WhatsApp oturumunu korumak için kullanır. macOS bunu, Bellcote'un bu kopyası anahtarı oluşturan kopyadan farklı imzalandığı için soruyor.\n\nO pencerede Mac oturum parolanı girip Her Zaman İzin Ver'i seç. Parola macOS'e gider, Bellcote onu görmez."
+          }
+        }
+      }
+    },
     "message box" : {
       "comment" : "A part of WhatsApp Web that Bellcote can't find.",
       "localizations" : {
@@ -4677,6 +4817,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "okundu"
+          }
+        }
+      }
+    },
+    "recording audio…" : {
+      "comment" : "Shown while the other person records a voice message.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ses kaydediyor…"
           }
         }
       }
@@ -4750,6 +4901,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "toplam boyut 200 MB'ı aşıyor"
+          }
+        }
+      }
+    },
+    "typing…" : {
+      "comment" : "Shown while the other person types.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yazıyor…"
           }
         }
       }

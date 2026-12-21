@@ -141,12 +141,36 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     /// Finder or Spotlight, brings up the Customization window, also from the minimized state. With the menu
     /// bar icon hidden, opening the app again is the only way in, so it first says how to bring the icon back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard statusItem != nil else { return false } // still explaining the key access at launch
         if MenuBarIcon.isHidden(iconOnScreen: statusItemVisible, menuBarShown: NSMenu.menuBarVisible()) {
             showHiddenIconAlert()
         } else {
             settingsWindow.present()
         }
         return false
+    }
+
+    /// macOS's own window about the session key can't be given a reason, so Bellcote explains it just before.
+    /// Bellcote then asks for the key itself, before the page exists: the page reads the key many times per
+    /// load, and each read would open a window of its own. "Allow" covers only one read, so if macOS would
+    /// still ask, this is shown once more.
+    private func explainKeyAccessIfNeeded() {
+        #if DEBUG
+        if DemoMode.isOn { return }
+        #endif
+        state.access = access.state // `startAccess` comes later; it touches the popover
+        guard state.accessPolicy.loadsWhatsApp else { return }
+        for _ in 0..<2 {
+            guard let key = SessionKey.nameIfAccessWillBeAsked() else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Bellcote needs access to your WhatsApp session")
+            alert.informativeText = String(localized: "macOS will now ask for access to “\(key)”. Bellcote uses this key only to protect your WhatsApp session on this Mac. macOS asks because this copy of Bellcote is signed differently from the one that made the key.\n\nEnter your Mac login password in that window and choose Always Allow. The password goes to macOS; Bellcote never sees it.")
+            alert.addButton(withTitle: String(localized: "Continue"))
+            alert.addButton(withTitle: String(localized: "Quit Bellcote"))
+            if alert.runModal() == .alertSecondButtonReturn { NSApp.terminate(nil) }
+            SessionKey.askForAccess()
+        }
     }
 
     private func showHiddenIconAlert() {
@@ -182,6 +206,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupMainMenu()
+        explainKeyAccessIfNeeded() // before anything touches the popover: that creates the page
         setupStatusItem()
         _ = updates
 
@@ -281,6 +306,11 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         case "access":
             // open / notStarted / ended, as if the access provider had changed.
             if let new = AccessState(rawValue: arg) { accessChanged(to: new) }
+        case "typing":
+            // Chat titles, one per line, as if someone were typing there; empty clears it.
+            let titles = Set(arg.split(separator: "\n").map(String.init))
+            let keys = state.chats.filter { titles.contains($0.title) }.map(\.key)
+            state.applyTyping(Dictionary(keys.map { ($0, TypingStatus(kind: .typing)) }, uniquingKeysWith: { a, _ in a }))
         case "welcome":
             showWelcome(arg == "whatsNew" ? .whatsNew : .welcome)
         default:
@@ -345,26 +375,6 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
             owner: handler, userInfo: nil))
 
-        // While the app is inactive (usual for a menu bar app) the tracking area sends no mouseMoved, so
-        // global and local monitors read the movement. Focus updates while the pointer is over the
-        // button's window and resets when it leaves.
-        let track: (NSEvent) -> Void = { [weak self, weak button] _ in
-            guard let self, let button, let window = button.window else { return }
-            let mouse = NSEvent.mouseLocation
-            if window.frame.contains(mouse) {
-                let local = button.convert(window.convertPoint(fromScreen: mouse), from: nil)
-                self.hoverInside = true
-                handler.onMove?(local)
-            } else if self.hoverInside {
-                self.hoverInside = false
-                handler.onExit?()
-            }
-        }
-        moveMonitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved, handler: track),
-            NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { track($0); return $0 },
-        ].compactMap { $0 }
-
         scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self, weak button] event in
             guard let self, let button, event.window === button.window,
                   self.currentAvatarCount > 1 else { return event }
@@ -379,6 +389,39 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
                 self.setStackFocus(next)
             }
             return nil
+        }
+    }
+
+    /// While the app is inactive (usual for a menu bar app) the tracking area sends no mouseMoved, so
+    /// global and local monitors read the movement. The global one wakes Bellcote on every mouse move
+    /// anywhere, so both run only while there are avatars to hover over.
+    private func updateMoveMonitors() {
+        let needed = currentAvatarCount > 1
+        guard needed == moveMonitors.isEmpty else { return }
+        if needed {
+            moveMonitors = [
+                NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in self?.trackPointer() },
+                NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] in self?.trackPointer(); return $0 },
+            ].compactMap { $0 }
+        } else {
+            moveMonitors.forEach(NSEvent.removeMonitor)
+            moveMonitors = []
+            hoverInside = false
+            scrollAccumulator = 0
+            stackFocus = nil
+        }
+    }
+
+    /// Focus updates while the pointer is over the button's window and resets when it leaves.
+    private func trackPointer() {
+        guard let button = statusItem.button, let window = button.window else { return }
+        let mouse = NSEvent.mouseLocation
+        if window.frame.contains(mouse) {
+            hoverInside = true
+            hoverHandler?.onMove?(button.convert(window.convertPoint(fromScreen: mouse), from: nil))
+        } else if hoverInside {
+            hoverInside = false
+            hoverHandler?.onExit?()
         }
     }
 
@@ -950,6 +993,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
 
     private func refreshStatusItem() {
         guard let button = statusItem.button else { return }
+        updateMoveMonitors()
         let base = MenuBarPresentation.make(
             mode: state.notificationMode,
             unread: shownUnread,
@@ -1174,9 +1218,11 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     var onMove: ((NSPoint) -> Void)?
     var onExit: (() -> Void)?
 
-    @objc func mouseMoved(with event: NSEvent) {
+    // Not an NSResponder, so the selectors AppKit sends must be spelled out (Swift's default would be `mouseMovedWith:`).
+    @objc(mouseEntered:) func mouseEntered(with event: NSEvent) { mouseMoved(with: event) }
+    @objc(mouseMoved:) func mouseMoved(with event: NSEvent) {
         guard let view else { return }
         onMove?(view.convert(event.locationInWindow, from: nil))
     }
-    @objc func mouseExited(with event: NSEvent) { onExit?() }
+    @objc(mouseExited:) func mouseExited(with event: NSEvent) { onExit?() }
 }

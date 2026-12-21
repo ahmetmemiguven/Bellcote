@@ -35,6 +35,12 @@ import Observation
     var messages: [ChatMessage] = []
     var messagesChat: String?
 
+    /// Who is typing, by chat key. Kept out of `chats` so a change doesn't redraw the menu bar icon.
+    private(set) var typing: [String: TypingStatus] = [:]
+    @ObservationIgnored private var typingExpiry: Task<Void, Never>?
+    /// The bridge repeats the list every 4 s while someone types; without it the page is gone or stuck.
+    nonisolated static let typingLifetime: Duration = .seconds(10)
+
     var webChangedParts: [SelectorHealth.Part] = []
     var webChanged: Bool { !webChangedParts.isEmpty }
     @ObservationIgnored private var health = SelectorHealth()
@@ -287,6 +293,22 @@ import Observation
         setLoggedIn(loggedIn)
     }
 
+    func applyTyping(_ new: [String: TypingStatus], lifetime: Duration = AppState.typingLifetime) {
+        typingExpiry?.cancel()
+        typingExpiry = nil
+        if typing != new { typing = new }
+        guard !new.isEmpty else { return }
+        typingExpiry = Task { [weak self] in
+            try? await Task.sleep(for: lifetime)
+            if !Task.isCancelled { self?.applyTyping([:]) }
+        }
+    }
+
+    /// The open chat's status. The bridge falls back to the title when it can't read the chat's ID.
+    var currentTyping: TypingStatus? {
+        currentKey.flatMap { typing[$0] } ?? current.flatMap { typing[$0] }
+    }
+
     func setLoggedIn(_ loggedIn: Bool) {
         guard self.loggedIn != loggedIn else { return }
         let loggedOut = self.loggedIn && !loggedIn
@@ -296,6 +318,7 @@ import Observation
         if loggedOut && !drafts.isEmpty { drafts = [:] }
         if loggedOut { mentionPicksByChat = [:] }
         if loggedOut { replyTarget = nil }
+        if loggedOut { applyTyping([:]) }
     }
 
     /// The QR screen means the session is gone (logout here, on the phone, or expiry). A plain reload
@@ -308,6 +331,7 @@ import Observation
 
     /// The signed-out account's chats, open chat and messages must not show for the next account.
     private func clearAccountData() {
+        applyTyping([:])
         replyTarget = nil
         pendingChats = nil
         if !chats.isEmpty { chats = [] }

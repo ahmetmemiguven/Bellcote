@@ -39,7 +39,7 @@ swift test                 # run the unit tests
 open Bellcote.app
 ```
 
-`build.sh` signs with your first `Apple Development` certificate if you have one, and falls back to ad-hoc signing. With ad-hoc signing, macOS may ask for Keychain access after every build, because the identity changes each time. To pick a certificate yourself, run `SIGN_IDENTITY="..." ./build.sh`.
+`build.sh` signs with your first `Apple Development` certificate if you have one, and falls back to ad-hoc signing. With ad-hoc signing, macOS may ask for Keychain access after every build, because the identity changes each time; Bellcote explains that window before it appears. To pick a certificate yourself, run `SIGN_IDENTITY="..." ./build.sh`.
 
 A debug build can run JavaScript files against the hidden WhatsApp Web page for live inspection:
 
