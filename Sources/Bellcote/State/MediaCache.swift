@@ -103,6 +103,11 @@ struct MediaCache: Sendable {
         for url in Self.pruneList(entries, now: now, keep: keep) { try? fm.removeItem(at: url) }
     }
 
+    func remove(_ messageID: String) {
+        guard !Self.folderName(for: messageID).isEmpty else { return }
+        try? FileManager.default.removeItem(at: folder(for: messageID))
+    }
+
     func clear() {
         try? FileManager.default.removeItem(at: root)
     }

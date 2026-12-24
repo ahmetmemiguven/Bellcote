@@ -311,6 +311,21 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             let titles = Set(arg.split(separator: "\n").map(String.init))
             let keys = state.chats.filter { titles.contains($0.title) }.map(\.key)
             state.applyTyping(Dictionary(keys.map { ($0, TypingStatus(kind: .typing)) }, uniquingKeysWith: { a, _ in a }))
+        case "click":
+            // "x y" in points from the popover's top left corner: a real click through the window's own hit testing.
+            let p = arg.split(separator: " ").compactMap { Double($0) }
+            guard p.count == 2, let window = web.view.window else { return }
+            // Gestures need a press and release that belong together and don't come at the same moment.
+            let number = Int(ProcessInfo.processInfo.systemUptime * 10) & 0x7fff
+            for (type, delay) in [(NSEvent.EventType.leftMouseDown, 0), (.leftMouseUp, 80)] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delay)) {
+                    guard let event = NSEvent.mouseEvent(
+                        with: type, location: NSPoint(x: p[0], y: window.frame.height - p[1]), modifierFlags: [],
+                        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                        eventNumber: number, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0) else { return }
+                    NSApp.postEvent(event, atStart: false)
+                }
+            }
         case "welcome":
             showWelcome(arg == "whatsNew" ? .whatsNew : .welcome)
         default:

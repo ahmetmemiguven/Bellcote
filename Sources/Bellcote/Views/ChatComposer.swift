@@ -33,67 +33,102 @@ struct ChatComposer: View {
             // Another chat's members must not be offered here while this chat's lookup is pending.
             .onChange(of: state.currentKey) { mentionNames = [] }
             .onChange(of: state.focusRequest) { composerFocused = true }
+            // The text field comes back only after this update.
+            .onChange(of: web.recorder.isActive) { _, active in
+                if !active { DispatchQueue.main.async { composerFocused = true } }
+            }
             // Returning from search rebuilds the view, so a focus request at that moment never reaches onChange.
             .onAppear { DispatchQueue.main.async { composerFocused = true } }
     }
 
     private var composer: some View {
         GlassEffectContainer(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 8) {
-                Button { chooseFiles(false) } label: {
-                    Image(systemName: "photo.on.rectangle")
-                        .font(.system(size: 13, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .help("Add photos or videos")
-                .accessibilityLabel("Add photos or videos")
+            if web.recorder.isActive {
+                VoiceRecorderBar(recorder: web.recorder, onSend: web.sendRecording)
+            } else {
+                textComposer
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 12)
+        .padding(.top, 4)
+        .reportsContentHeight()
+        .disabled(!chatReady)
+    }
 
-                Button { chooseFiles(true) } label: {
-                    Image(systemName: "paperclip")
+    /// With nothing typed the send button records a voice message instead, as in WhatsApp.
+    private var recordsInstead: Bool {
+        !sending && draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var textComposer: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            Button { chooseFiles(false) } label: {
+                Image(systemName: "photo.on.rectangle")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(width: 22, height: 22)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .help("Add photos or videos")
+            .accessibilityLabel("Add photos or videos")
+
+            Button { chooseFiles(true) } label: {
+                Image(systemName: "paperclip")
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 22, height: 22)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .help("Add documents (photos keep their original size)")
+            .accessibilityLabel("Add documents")
+
+            TextField("Type a message", text: draft, axis: .vertical)
+                .textFieldStyle(.plain)
+                .lineLimit(1...5)
+                .focused($composerFocused)
+                .onSubmit(send)
+                .onKeyPress(.upArrow) { moveMention(-1) }
+                .onKeyPress(.downArrow) { moveMention(1) }
+                .onKeyPress(.tab) { pickHighlightedMention() }
+                .onKeyPress(.escape) {
+                    guard mentionsShown else { return .ignored }
+                    mentionDismissedAt = draft.wrappedValue
+                    return .handled
+                }
+                .onKeyPress(.return, phases: .down) { press in
+                    if !press.modifiers.contains(.shift), pickHighlightedMention() == .handled { return .handled }
+                    // The composer keeps focus while the link card is up, so Return confirms the link here.
+                    if !press.modifiers.contains(.shift), media.pendingLink != nil, media.pendingSend == nil {
+                        openPendingLink()
+                        return .handled
+                    }
+                    if press.modifiers.contains(.shift) {
+                        draft.wrappedValue += "\n" // macOS sometimes reports Shift+Return as a plain Return
+                        return .handled
+                    }
+                    send()
+                    return .handled
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
+                .contrastBorder(RoundedRectangle(cornerRadius: 18))
+                .accessibilityLabel(state.current.map { String(localized: "Message to \($0)") }
+                                    ?? String(localized: "Type a message"))
+
+            if recordsInstead {
+                Button { web.startRecording() } label: {
+                    Image(systemName: "mic.fill")
                         .font(.system(size: 14, weight: .semibold))
                         .frame(width: 22, height: 22)
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
-                .help("Add documents (photos keep their original size)")
-                .accessibilityLabel("Add documents")
-
-                TextField("Type a message", text: draft, axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .lineLimit(1...5)
-                    .focused($composerFocused)
-                    .onSubmit(send)
-                    .onKeyPress(.upArrow) { moveMention(-1) }
-                    .onKeyPress(.downArrow) { moveMention(1) }
-                    .onKeyPress(.tab) { pickHighlightedMention() }
-                    .onKeyPress(.escape) {
-                        guard mentionsShown else { return .ignored }
-                        mentionDismissedAt = draft.wrappedValue
-                        return .handled
-                    }
-                    .onKeyPress(.return, phases: .down) { press in
-                        if !press.modifiers.contains(.shift), pickHighlightedMention() == .handled { return .handled }
-                        // The composer keeps focus while the link card is up, so Return confirms the link here.
-                        if !press.modifiers.contains(.shift), media.pendingLink != nil, media.pendingSend == nil {
-                            openPendingLink()
-                            return .handled
-                        }
-                        if press.modifiers.contains(.shift) {
-                            draft.wrappedValue += "\n" // macOS sometimes reports Shift+Return as a plain Return
-                            return .handled
-                        }
-                        send()
-                        return .handled
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
-                    .contrastBorder(RoundedRectangle(cornerRadius: 18))
-                    .accessibilityLabel(state.current.map { String(localized: "Message to \($0)") }
-                                        ?? String(localized: "Type a message"))
-
+                .disabled(media.upload.isSending)
+                .help("Record a voice message")
+                .accessibilityLabel("Record a voice message")
+            } else {
                 Button(action: send) {
                     Image(systemName: sending ? "ellipsis" : "arrow.up")
                         .font(.system(size: 14, weight: .semibold))
@@ -108,11 +143,6 @@ struct ChatComposer: View {
                 .accessibilityLabel(sending ? String(localized: "Sending") : String(localized: "Send"))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 12)
-        .padding(.top, 4)
-        .reportsContentHeight()
-        .disabled(!chatReady)
     }
 
     private var canSend: Bool {

@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote uses the microphone only while you record a voice message."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote mikrofonu yalnızca siz sesli mesaj kaydederken kullanır."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

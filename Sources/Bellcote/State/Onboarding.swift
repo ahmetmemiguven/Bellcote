@@ -8,7 +8,8 @@ enum OnboardingPlan {
     enum Mode: Equatable {
         /// First launch: what Bellcote is, what's new, the permissions and the provider's section.
         case welcome
-        /// A new version: what's new and the provider's section, without asking for permissions again.
+        /// A new version: what's new and the provider's section. Of the permissions, only one that is new in this
+        /// version (`WhatsNew.introducesMicrophone`).
         case whatsNew
     }
 
@@ -56,20 +57,21 @@ enum WhatsNew {
         var id: String { symbol + title }
     }
 
+    /// This version is the first to use the microphone, so people who update see that permission too.
+    /// Set it to false in the next release.
+    static let introducesMicrophone = true
+
     static var items: [Item] {
         [
-            Item(symbol: "ellipsis.bubble",
-                 title: String(localized: "See who is typing", comment: "What's New item title."),
-                 detail: String(localized: "The chat header and the bubble in the strip show when someone is typing or recording audio.")),
-            Item(symbol: "text.append",
-                 title: String(localized: "Read long messages in full", comment: "What's New item title."),
-                 detail: String(localized: "Read more shows the rest of a long message, and Copy copies all of it.")),
-            Item(symbol: "globe",
-                 title: String(localized: "Works in any system language", comment: "What's New item title."),
-                 detail: String(localized: "Read receipts, unread counts and typing no longer depend on your Mac's or phone's language.")),
-            Item(symbol: "gauge.with.dots.needle.67percent",
-                 title: String(localized: "Smoother and lighter", comment: "What's New item title."),
-                 detail: String(localized: "Scrolling uses about half the CPU, and typing in long chats is faster.")),
+            Item(symbol: "mic",
+                 title: String(localized: "Record voice messages", comment: "What's New item title."),
+                 detail: String(localized: "With nothing typed, the send button is a microphone. Pause, go on, delete or send, also as a reply.")),
+            Item(symbol: "play.circle",
+                 title: String(localized: "Listen in the chat", comment: "What's New item title."),
+                 detail: String(localized: "Voice messages play in their bubble. Drag the bar to move, right-click to save.")),
+            Item(symbol: "arrow.clockwise",
+                 title: String(localized: "Recovers on its own", comment: "What's New item title."),
+                 detail: String(localized: "If WhatsApp Web gets stuck while opening on a slow network, Bellcote tries again by itself.")),
         ]
     }
 
@@ -77,6 +79,7 @@ enum WhatsNew {
     static var testNotes: [String] {
         [
             String(localized: "Allow notifications and file access here, then check that a banner appears and a saved photo lands in the folder."),
+            String(localized: "Record a voice message, pause it, go on and send it. Does it play on your phone and in the chat here?"),
             String(localized: "Keep Bellcote running for a day, with sleep and a locked screen in between. Do your chats still show up in the strip?"),
             String(localized: "Turn Bellcote off in System Settings → Menu Bar, then open it again from Applications. Does it tell you how to bring the icon back?"),
             String(localized: "Something wrong? Choose Copy Diagnostic Info from the icon's right-click menu and paste it into your feedback."),

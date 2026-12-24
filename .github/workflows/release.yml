@@ -280,8 +280,9 @@ jobs:
           SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
         run: |
           ZIP="dist/Bellcote-$VERSION.zip"
-          SIGN_UPDATE="$(find .build/artifacts -type f -perm -u+x -path '*/bin/sign_update' -not -path '*old_dsa*' -print -quit)"
-          test -n "$SIGN_UPDATE" || { echo "::error title=sign_update not found::Sparkle's tools were not in .build/artifacts."; exit 1; }
+          # build.sh builds into .build, or into .build-variants/<name> when Extras/ is present.
+          SIGN_UPDATE="$(find .build/artifacts .build-variants/*/artifacts -type f -perm -u+x -path '*/bin/sign_update' -not -path '*old_dsa*' -print -quit 2>/dev/null || true)"
+          test -n "$SIGN_UPDATE" || { echo "::error title=sign_update not found::Sparkle's tools were not in .build or .build-variants."; exit 1; }
           echo "Using $SIGN_UPDATE"
 
           SIGNATURE=""

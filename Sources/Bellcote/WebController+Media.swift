@@ -51,6 +51,7 @@ extension WebController {
         }
         #endif
         media.upload = .sending(count: plan.files.count)
+        await closeLeftoverRecorder()
         // A quote left in the compose box must not stick to the files; if it can't be cleared, nothing is sent.
         var failure: String? = await clearReply() ? nil : "stale-quote"
         for (group, asDocument) in [(plan.media, false), (plan.documents, true)] where !group.isEmpty && failure == nil {
@@ -167,7 +168,7 @@ extension WebController {
         if let demo { return demo.localFile(for: attachment) }
         #endif
         switch attachment.kind {
-        case .photo, .video:
+        case .photo, .video, .audio:
             return await cachedMedia(messageID: messageID, kind: attachment.kind)
         case .document:
             return await downloadDocument(messageID: messageID, name: attachment.fileName)
@@ -176,10 +177,35 @@ extension WebController {
         }
     }
 
+    /// The player for the open chat's voice messages.
+    func makeVoicePlayer() -> VoicePlayer {
+        let voice = VoicePlayer()
+        voice.mayPlay = { [weak self] in self?.recorder.isActive != true }
+        voice.onStart = { [weak self] id in
+            guard let self, let msg = self.state.messages.first(where: { $0.id == id }), !msg.outgoing else { return }
+            Task {
+                let outcome = await self.evaluate(
+                    "return window.__wbMedia ? await window.__wbMedia.voicePlayed(id) : 'no-bridge';", ["id": id])
+                mediaLog.notice("voice: played, page says \(outcome as? String ?? "error", privacy: .public)")
+            }
+        }
+        voice.onAbandon = { [weak self] in
+            Task { _ = await self?.evaluate("return window.__wbMedia ? window.__wbMedia.abandonVoice() : false;", [:]) }
+        }
+        voice.onFailure = { [weak self] id, broken in
+            NSSound.beep()
+            // Otherwise the next try would get the same file from the cache.
+            if broken { MediaCache.shared.remove(id) }
+            self?.media.upload = .failed(Self.fetchFailureMessage(for: .audio))
+        }
+        return voice
+    }
+
     nonisolated static func fetchFailureMessage(for kind: MediaKind) -> String {
         switch kind {
         case .video: return String(localized: "Couldn't download the video")
         case .photo: return String(localized: "Couldn't download the photo")
+        case .audio: return String(localized: "Couldn't load the voice message")
         default: return String(localized: "Couldn't download the file")
         }
     }
@@ -295,11 +321,18 @@ extension WebController {
     }
 
     nonisolated static func cacheFileName(kind: MediaKind, mime: String, date: Date) -> String {
-        let ext = UTType(mimeType: mime)?.preferredFilenameExtension ?? (kind == .video ? "mp4" : "jpeg")
+        // A voice message can be "audio/ogg; codecs=opus"; UTType knows only the part before the ";".
+        let bare = mime.split(separator: ";").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        let (label, fallback) = switch kind {
+        case .video: ("WhatsApp Video", "mp4")
+        case .audio: ("WhatsApp Audio", "ogg")
+        default: ("WhatsApp Image", "jpeg")
+        }
+        let ext = UTType(mimeType: bare)?.preferredFilenameExtension ?? fallback
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return "\(kind == .video ? "WhatsApp Video" : "WhatsApp Image") \(f.string(from: date)).\(ext)"
+        return "\(label) \(f.string(from: date)).\(ext)"
     }
 
     private func finishMediaFetch(_ token: UUID, _ url: URL?) {
@@ -486,6 +519,7 @@ extension WebController {
     /// Logging out reloads the page too, so no other account's media is left. Called from `webView(_:didCommit:)`.
     func resetMediaForNewPage() {
         media.reset()
+        recorder.pageLost() // after the reset, which would clear its message
         downloadTargets = [:]
         finishDocument(nil)
         if let p = pendingMediaFetch { finishMediaFetch(p.token, nil) }

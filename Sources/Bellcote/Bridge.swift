@@ -423,7 +423,7 @@ enum Bridge {
     return 'ok';
   }
 
-  // Live findings (2026-11, Turkish account; English labels unverified): the search box is a
+  // Live findings (2026-11, Turkish account; the search box's English label 2026-12): the search box is a
   // React-controlled <input>; aria-rowcount is unreliable (0 seen with results); contact rows
   // have no [aria-selected]. While the page is hidden (popover closed) rAF doesn't fire and
   // WhatsApp doesn't filter, so search returns 'not-visible'.

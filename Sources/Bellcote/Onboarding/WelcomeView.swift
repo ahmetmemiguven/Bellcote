@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 
 /// The Welcome window's content, in the spirit of a beta app's first screen: what Bellcote is, what's new
-/// in this version, what to test (beta builds only), the menu bar icon, the two permissions, and the access
+/// in this version, what to test (beta builds only), the menu bar icon, the permissions, and the access
 /// provider's section, when it has one. Every permission is optional and can be granted later in
 /// Customization.
 struct WelcomeView: View {
@@ -15,6 +15,7 @@ struct WelcomeView: View {
     let onDone: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var microphone = MicrophoneAccess.current
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,6 +26,9 @@ struct WelcomeView: View {
                         ForEach(WhatsNew.items) { item in
                             WelcomeRow(symbol: item.symbol, title: item.title, detail: item.detail)
                         }
+                    }
+                    if mode == .whatsNew, WhatsNew.introducesMicrophone {
+                        NewMicrophoneCard(access: $microphone)
                     }
                     if showsTestNotes() {
                         WelcomeCard(title: String(localized: "What to Test", comment: "Welcome window section title, beta builds only.")) {
@@ -45,10 +49,12 @@ struct WelcomeView: View {
                             MenuBarIconRow()
                         }
                         WelcomeCard(title: String(localized: "Permissions", comment: "Welcome window section title."),
-                                    footnote: String(localized: "Both are optional. You can change them later in Customization.")) {
+                                    footnote: String(localized: "All are optional. You can change them later in Customization.")) {
                             NotificationPermissionRow(state: state)
                             Divider()
                             FilePermissionRow(state: state)
+                            Divider()
+                            MicrophonePermissionRow(access: $microphone)
                         }
                     }
                     if let providerSection {
@@ -336,6 +342,34 @@ private struct FilePermissionRow: View {
         Task { @MainActor in
             status = await FileAccess.request(folder: state.saveFolder, defaults: .standard)
             asking = false
+        }
+    }
+}
+
+// MARK: - Microphone
+
+/// After an update: the one permission that is new. The note holds only until macOS has asked.
+private struct NewMicrophoneCard: View {
+    @Binding var access: MicrophoneAccess
+
+    var body: some View {
+        WelcomeCard(title: String(localized: "New permission", comment: "What's New window section title."),
+                    footnote: access == .notAsked
+                        ? String(localized: "Optional. Otherwise macOS asks when you first record.") : nil) {
+            MicrophonePermissionRow(access: $access)
+        }
+    }
+}
+
+private struct MicrophonePermissionRow: View {
+    @Binding var access: MicrophoneAccess
+
+    var body: some View {
+        PermissionRow(symbol: "mic",
+                      title: String(localized: "Microphone"),
+                      detail: String(localized: "For recording voice messages. Bellcote listens only while you record, and never uses the camera."),
+                      granted: access == .allowed) {
+            MicrophoneAccessControl(access: $access)
         }
     }
 }

@@ -42,6 +42,16 @@ enum AccessibilityText {
         }
     }
 
+    static func voice(_ phase: VoicePlayer.Phase, length: TimeInterval) -> String {
+        switch phase {
+        case .loading: return String(localized: "Loading", comment: "Accessibility value: a voice message is being fetched.")
+        case .playing: return String(localized: "Playing", comment: "Accessibility value of a voice message.")
+        case .paused: return String(localized: "Paused", comment: "Accessibility value of a voice message.")
+        case .idle:
+            return length > 0 ? Duration.seconds(length).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)) : ""
+        }
+    }
+
     static func message(_ msg: ChatMessage) -> String {
         let text = msg.text.trimmingCharacters(in: .whitespacesAndNewlines)
         var out: String

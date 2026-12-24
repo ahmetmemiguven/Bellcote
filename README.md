@@ -77,12 +77,12 @@ Then scan the QR code once from the popover. See [Installation](#-installation) 
 - **Full-surface Liquid Glass:** the whole popover uses macOS Liquid Glass material, while messages and badges stay legible on any wallpaper.
 - **Dynamic sizing:** the popover sits under the menu bar icon with a fixed column width and a content-aware height.
 - **Pinned and recent bubble strip:** switch between chats with unread badges, or press `+` to morph the strip into a live search field.
-- **Rich messages:** text bubbles, full-resolution photo and video thumbnails, photo albums as a 2×2 grid with a +N count, boxless stickers (animated stickers show as a still frame) and compact file cards, with the first page shown on PDFs. Documents you sent from this Mac open too.
+- **Rich messages:** text bubbles, full-resolution photo and video thumbnails, photo albums as a 2×2 grid with a +N count, boxless stickers (animated stickers show as a still frame), voice messages you can play, seek in and record, and compact file cards, with the first page shown on PDFs. Documents you sent from this Mac open too.
 - **Reply:** swipe a bubble right with two fingers, or use the hover button, the right-click menu or the VoiceOver action. A reply bar above the composer shows the quoted message.
 - **@mentions:** in a group chat, type @ and the start of a name to pick a member from the list above the composer (↑/↓, Return or Tab picks, Esc closes). It goes out as a real WhatsApp mention, so the person is notified; if a name can't be found in the group, nothing is sent and your text stays.
 - **Clickable links:** links in messages and photo captions open in your default browser. The right-click menu and VoiceOver actions also offer Open Link and Copy Link.
 - **Older messages:** scroll to the top, or click **Earlier messages**, to load older messages from WhatsApp. A chat holds up to 2,000 rows and says when it goes no further back.
-- **Automatic recovery:** a load that failed or stalled while offline is retried when the network comes back or the Mac wakes. If WebKit's page process stops, WhatsApp Web reloads on its own (Retry appears only if it keeps stopping). Under memory pressure Bellcote frees WebKit's cache and decoded avatars and keeps you signed in.
+- **Automatic recovery:** a load that failed or stalled while offline is retried when the network comes back or the Mac wakes; on a network that is only slow, it is retried with growing pauses. If WebKit's page process stops, WhatsApp Web reloads on its own (Retry appears only if it keeps stopping). Under memory pressure Bellcote frees WebKit's cache and decoded avatars and keeps you signed in.
 - **Pause while away:** when the screen has been locked, the display asleep or another user in front for a minute, Bellcote closes the hidden WhatsApp Web page, so it uses almost no memory or CPU. It comes back in the background when you return, still signed in and without a QR code, and messages that arrived meanwhile don't set off banners, haptics or sounds. Nothing pauses while a send, upload, download or logout is in flight. On by default; turn it off in Customization → Account & System.
 
 ### Media and sending
@@ -121,7 +121,7 @@ While it is open, Bellcote also shows in the Dock and gets its app menus. Every 
 
 - **Appearance:** theme, Liquid Glass density and tint, outgoing bubble color, animation style A or B.
 - **Notifications:** menu bar icon mode, the message preview next to the icon (on or off, 3–12 seconds), optional Notification Center banners and trackpad haptics.
-- **Chats & Media:** strip order, unread badge, media viewer, send confirmation, save folder.
+- **Chats & Media:** strip order, unread badge, media viewer, send confirmation, microphone access for voice messages, save folder.
 - **Keyboard:** the global shortcut.
 - **Account & System:** Log Out of WhatsApp, launch at login, pausing while the screen is off or locked, loading percentage, updates.
 - **How to Use:** a short illustrated guide to every part of the app.

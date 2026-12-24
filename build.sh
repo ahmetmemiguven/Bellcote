@@ -44,11 +44,13 @@ export BELLCOTE_NO_SPARKLE="$NO_SPARKLE" BELLCOTE_NO_DONATION="${BELLCOTE_NO_DON
 # Package.swift reads these switches (and whether Extras/Sources exists), so every combination other
 # than the plain build gets its own scratch path.
 VARIANT=""
+SCRATCH=".build"
 [[ "$NO_SPARKLE" == 1 ]] && VARIANT+="-nosparkle"
 [[ "$BELLCOTE_NO_DONATION" == 1 ]] && VARIANT+="-nodonation"
 [[ -d Extras/Sources ]] && VARIANT+="-extras"
 if [[ -n "$VARIANT" ]]; then
-    CONF+=(--scratch-path ".build-variants/${VARIANT#-}")
+    SCRATCH=".build-variants/${VARIANT#-}"
+    CONF+=(--scratch-path "$SCRATCH")
 fi
 # The shared manifest cache is keyed by the manifest's text, not by whether Extras/Sources exists, so a
 # build after adding or removing that folder would reuse a stale manifest. Keep it inside the scratch path.
@@ -82,7 +84,7 @@ done
 if [[ "$NO_SPARKLE" != 1 ]]; then
     SPARKLE_SRC="$BIN_DIR/Sparkle.framework"
     if [[ ! -d "$SPARKLE_SRC" ]]; then
-        SPARKLE_SRC="$(find .build/artifacts -type d -path '*macos-arm64_x86_64/Sparkle.framework' -print -quit 2>/dev/null || true)"
+        SPARKLE_SRC="$(find "$SCRATCH/artifacts" -type d -path '*macos-arm64_x86_64/Sparkle.framework' -print -quit 2>/dev/null || true)"
     fi
     [[ -d "$SPARKLE_SRC" ]] || { echo "❌ Sparkle.framework not found (did swift build download the package?)" >&2; exit 1; }
     mkdir -p "$APP/Contents/Frameworks"
@@ -110,8 +112,10 @@ fi
 
 # xcstringstool writes nothing for a language without translations or plurals (English),
 # so create every .lproj directory so the bundle still lists the language.
-xcrun xcstringstool compile Resources/Localization/Localizable.xcstrings \
-    --output-directory "$APP/Contents/Resources"
+for catalog in Localizable InfoPlist; do
+    xcrun xcstringstool compile "Resources/Localization/$catalog.xcstrings" \
+        --output-directory "$APP/Contents/Resources"
+done
 LOCALIZATIONS_ENTRY=""
 for lang in "${LANGUAGES[@]}"; do
     mkdir -p "$APP/Contents/Resources/$lang.lproj"
@@ -158,6 +162,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key>    <string>26.0</string>
     <key>LSUIElement</key>               <true/>
     <key>NSHighResolutionCapable</key>   <true/>
+    <key>NSMicrophoneUsageDescription</key><string>Bellcote uses the microphone only while you record a voice message.</string>
 ${SU_ENTRIES}
 </dict>
 </plist>
@@ -185,7 +190,7 @@ if [[ "$NO_SPARKLE" != 1 ]]; then
     sign "$SPARKLE_VER/Updater.app"
     sign "$SPARKLE_FW"
 fi
-sign "$APP"
+sign --entitlements Resources/Bellcote.entitlements "$APP"
 
 if [[ "$INSTALL" == 1 ]]; then
     pkill -x Bellcote 2>/dev/null || true

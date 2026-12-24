@@ -359,6 +359,7 @@ private struct NotificationsPane: View {
 
 private struct ChatsMediaPane: View {
     @Bindable var state: AppState
+    @State private var microphone = MicrophoneAccess.current
 
     private var folderMissing: Bool {
         guard let path = state.saveFolderPath else { return false }
@@ -402,6 +403,15 @@ private struct ChatsMediaPane: View {
                             ? String(localized: "Photos, videos and files dropped on the popover first appear on a confirmation card showing the recipient, thumbnails and sizes. Nothing goes to WhatsApp until you press Send (↩).")
                             : String(localized: "Dropped files are sent to the open chat right away, without asking.")) {
                 Toggle("Show a confirmation card before sending", isOn: $state.confirmBeforeSending)
+            }
+
+            PaneSection(title: String(localized: "Voice messages"),
+                        footnote: String(localized: "With nothing typed, the send button records a voice message. Bellcote listens only while you record; closing the popover pauses the recording.")) {
+                HStack(spacing: 10) {
+                    Label("Microphone", systemImage: "mic")
+                    Spacer(minLength: 8)
+                    MicrophoneAccessControl(access: $microphone)
+                }
             }
 
             PaneSection(title: String(localized: "Save folder"),
@@ -570,7 +580,7 @@ private struct AccountPane: View {
             }
 
             PaneSection(title: String(localized: "Loading indicator"),
-                        footnote: String(localized: "While WhatsApp Web opens, the top bar shows the stage (Signing in, Signed in, Loading chats). If the connection stalls, a Try again button appears.")) {
+                        footnote: String(localized: "While WhatsApp Web opens, the top bar shows the stage (Signing in, Signed in, Loading chats). If the connection stalls, Bellcote tries again on its own and a Try again button appears.")) {
                 Toggle("Show percentage", isOn: $state.showsLoadingPercent)
             }
 

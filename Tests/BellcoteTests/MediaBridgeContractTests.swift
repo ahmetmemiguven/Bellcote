@@ -341,6 +341,109 @@ struct MediaBridgeContractTests {
         #expect(ctx.evaluateScript("drawn.length")?.toInt32() == 1)
     }
 
+    /// A page with one voice message: pressing Play calls play() on an <audio> that isn't on the page.
+    private func voicePage(_ ctx: JSContext) {
+        ctx.evaluateScript("""
+            var played = 0, events = [], presses = 0;
+            var setTimeout = function (f) { f(); };
+            function HTMLMediaElement() {}
+            HTMLMediaElement.prototype.play = function () { played++; return Promise.resolve(); };
+            var realPlay = HTMLMediaElement.prototype.play;
+            var audio = new HTMLMediaElement();
+            audio.tagName = 'AUDIO'; audio.src = 'blob:voice';
+            audio.dispatchEvent = function (e) { events.push(e.type); return true; };
+            var chime = new HTMLMediaElement();
+            chime.tagName = 'AUDIO'; chime.src = 'https://static.whatsapp.net/chime.mp3';
+            function Event(type) { this.type = type; }
+            function MouseEvent(type) { this.type = type; }
+            var CSS = { escape: function (s) { return s; } };
+            var button = { closest: function () { return null; }, dispatchEvent: function (e) {
+              if (e.type === 'click') { presses++; chime.play(); audio.play(); }
+              return true;
+            } };
+            var row = { querySelectorAll: function (sel) { return sel.indexOf('audio_body') >= 0 ? [button] : []; },
+                        querySelector: function () { return button; } };
+            var msg = { closest: function () { return row; } };
+            var document = { querySelector: function (sel) { return sel.indexOf('gone') >= 0 ? null : msg; } };
+            var fetched = [];
+            function fetch(url) { fetched.push(url); return Promise.resolve({ blob: function () {
+              return Promise.resolve({ size: 2718, type: 'audio/ogg' }); } }); }
+            var out = 'waiting';
+            function run(p) { out = 'waiting'; p.then(function (v) { out = v; }, function (e) { out = 'error ' + e; }); }
+            """)
+    }
+
+    @Test func aVoiceMessageIsReadWithoutPlayingOnThePage() throws {
+        let ctx = try loadedContext()
+        voicePage(ctx)
+        ctx.evaluateScript("run(window.__wbMedia.fetchMedia('m1', 'audio', ''))")
+        #expect(ctx.exception == nil, "\(String(describing: ctx.exception))")
+        #expect(ctx.evaluateScript("out.ok + ' ' + out.size + ' ' + out.type")?.toString() == "blob 2718 audio/ogg")
+        #expect(ctx.evaluateScript("fetched.join()")?.toString() == "blob:voice")
+        // Only WhatsApp's own chime really played, nothing told the sender "played", and play() is back.
+        #expect(ctx.evaluateScript("played")?.toInt32() == 1)
+        #expect(ctx.evaluateScript("events.length")?.toInt32() == 0)
+        #expect(ctx.evaluateScript("HTMLMediaElement.prototype.play === realPlay")?.toBool() == true)
+        ctx.evaluateScript("run(window.__wbMedia.voicePlayed('m1'))")
+        #expect(ctx.evaluateScript("out")?.toString() == "ok")
+        #expect(ctx.evaluateScript("events.join()")?.toString() == "playing")
+        ctx.evaluateScript("run(window.__wbMedia.fetchMedia('gone', 'audio', ''))")
+        #expect(ctx.evaluateScript("out")?.toString() == "no-message")
+    }
+
+    /// WhatsApp withdraws the blob: URL when the row leaves the viewport; the second try gets a new one.
+    @Test func aVoiceMessageWhoseAddressWasWithdrawnIsReadAgain() throws {
+        let ctx = try loadedContext()
+        voicePage(ctx)
+        ctx.evaluateScript("""
+            var good = fetch, tries = 0;
+            fetch = function (url) { tries++; return tries === 1 ? Promise.reject(new Error('gone')) : good(url); };
+            run(window.__wbMedia.fetchMedia('m1', 'audio', ''));
+            """)
+        #expect(ctx.exception == nil, "\(String(describing: ctx.exception))")
+        #expect(ctx.evaluateScript("out.ok + ' ' + tries + ' ' + presses")?.toString() == "blob 2 2")
+        // Not for ever.
+        ctx.evaluateScript("tries = 0; fetch = function () { tries++; return Promise.reject(new Error('gone')); };")
+        ctx.evaluateScript("run(window.__wbMedia.fetchMedia('m1', 'audio', ''))")
+        #expect(ctx.evaluateScript("out + ' ' + tries")?.toString() == "fetch-failed 2")
+    }
+
+    /// A message whose file never arrives must not keep the next one waiting.
+    @Test func anAbandonedVoiceMessageStopsWaiting() throws {
+        let ctx = try loadedContext()
+        voicePage(ctx)
+        ctx.evaluateScript("""
+            audio.src = '';
+            var ticks = 0;
+            setTimeout = function (f) { ticks++; if (ticks === 3) window.__wbMedia.abandonVoice(); f(); };
+            run(window.__wbMedia.fetchMedia('m1', 'audio', ''));
+            """)
+        #expect(ctx.exception == nil, "\(String(describing: ctx.exception))")
+        #expect(ctx.evaluateScript("out")?.toString() == "abandoned")
+        #expect((ctx.evaluateScript("ticks")?.toInt32() ?? 99) < 6)
+    }
+
+    @Test func theVoiceLengthComesFromTheSeekBar() throws {
+        let ctx = try loadedContext()
+        ctx.evaluateScript("""
+            function length(text, max) {
+              var bar = { closest: function () { return null; },
+                          getAttribute: function (k) { return k === 'aria-valuetext' ? text : k === 'aria-valuemax' ? max : null; } };
+              var body = { closest: function () { return null; } };
+              var box = { matches: function () { return false; }, querySelector: function () { return null; },
+                          querySelectorAll: function (sel) {
+                            return sel === '[role="slider"]' ? [bar] : sel.indexOf('ptt_audio_body') >= 0 ? [body] : []; } };
+              var d = window.__wbMedia.describe(box, false);
+              return d.mediaKind + ' ' + d.duration;
+            }
+            """)
+        #expect(ctx.evaluateScript("length('0:00/0:07', '7')")?.toString() == "audio 7")
+        #expect(ctx.evaluateScript("length('0:03/12:30', '750')")?.toString() == "audio 750")
+        #expect(ctx.evaluateScript("length('0:00/1:02:03', null)")?.toString() == "audio 3723")
+        #expect(ctx.evaluateScript("length(null, '9')")?.toString() == "audio 9")
+        #expect(ctx.evaluateScript("length(null, null)")?.toString() == "audio 0")
+    }
+
     /// `mediaKind()` in `Bridge.script` returns exactly the `MediaPlaceholder` raw values, so a
     /// token renamed on one side fails here instead of falling back to "Message" at run time.
     @Test func mediaKindTokensMatchMediaPlaceholder() throws {

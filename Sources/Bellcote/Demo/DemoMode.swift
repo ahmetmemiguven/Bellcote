@@ -154,6 +154,48 @@ enum DemoMode {
         if state.messagesChat == chat.title { state.messages = conversations[chat.jid] ?? [] }
     }
 
+    // MARK: Recording: nothing is heard, only the time runs
+
+    private var recordTimer: Timer?
+    private var recorded = 0
+
+    func stopRecording() {
+        recordTimer?.invalidate()
+        recordTimer = nil
+    }
+
+    func recorderPage(report: @escaping @MainActor (String, Int) -> Void) -> VoiceRecorderPage {
+        func run() {
+            stopRecording()
+            recordTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.recorded += 1
+                    report("recording", self.recorded)
+                }
+            }
+        }
+        return VoiceRecorderPage(
+            start: { [weak self] _ in self?.recorded = 0; run(); return "ok" },
+            pause: { [weak self] in self?.stopRecording(); return "ok" },
+            resume: { run(); return "ok" },
+            send: { [weak self] title, replyTo in
+                guard let self, let chat = self.chats.first(where: { $0.title == title }) else { return "wrong-chat" }
+                self.stopRecording()
+                self.sentCount += 1
+                let quoted = replyTo.flatMap { id in self.conversations[chat.jid]?.first { $0.id == id } }
+                self.conversations[chat.jid, default: []].append(
+                    ChatMessage(id: "demo-sent-\(self.sentCount)", system: false, outgoing: true,
+                                text: MediaPlaceholder.audio.label, media: true, time: Self.clock.string(from: .now),
+                                sender: "", quote: quoted.map(ReplyTarget.excerpt(of:)) ?? "", status: "sent",
+                                attachment: MessageMedia(kind: .audio, duration: TimeInterval(self.recorded)),
+                                day: Self.today))
+                if self.state.messagesChat == chat.title { self.state.messages = self.conversations[chat.jid] ?? [] }
+                return "ok"
+            },
+            cancel: { [weak self] in self?.stopRecording() })
+    }
+
     func search(_ query: String) -> SearchResponse {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let results = chats
@@ -164,9 +206,24 @@ enum DemoMode {
 
     /// Photos open from the bundled images (or the dropped file); the sample PDF and sticker have no file.
     func localFile(for attachment: MessageMedia) -> URL? {
+        if attachment.kind == .audio { return Self.tone(seconds: attachment.duration) }
         guard attachment.kind == .photo, !attachment.thumbKey.isEmpty else { return nil }
         return Bundle.main.url(forResource: attachment.thumbKey, withExtension: "jpg", subdirectory: "Demo")
             ?? sentFiles[attachment.thumbKey]
+    }
+
+    /// The sample voice message: a quiet tone, written as a WAV file.
+    private static func tone(seconds: TimeInterval) -> URL? {
+        let rate = 16_000
+        let count = Int(seconds * Double(rate))
+        var data = Data()
+        func put<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+        data.append(Data("RIFF".utf8)); put(UInt32(36 + count * 2)); data.append(Data("WAVEfmt ".utf8))
+        put(UInt32(16)); put(UInt16(1)); put(UInt16(1)); put(UInt32(rate)); put(UInt32(rate * 2)); put(UInt16(2)); put(UInt16(16))
+        data.append(Data("data".utf8)); put(UInt32(count * 2))
+        for i in 0..<count { put(Int16(sin(Double(i) / Double(rate) * 2 * .pi * 330) * 2500)) }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bellcote-demo-voice.wav")
+        return (try? data.write(to: url)) == nil ? nil : url
     }
 
     private func show(_ chat: ChatSummary) {
@@ -261,6 +318,7 @@ enum DemoMode {
             "demo-sam@c.us": [
                 text("s1", out: meetingTonight, "17:40"),
                 text("s2", in: onMyWay, "17:42"),
+                attachment("s3", .audio, "17:44", from: "", MessageMedia(kind: .audio, duration: 7)),
             ],
             "demo-zoe@c.us": [
                 text("z1", in: nicePhotos, "20:15"),

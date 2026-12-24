@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- Voice messages play in the chat: the bubble has a play button, a bar to move in and the length. The sender sees them as played, as with WhatsApp itself. Right-click to save one. Closing the popover pauses it.
+- Record and send voice messages: with nothing typed, the send button is a microphone. While recording you can pause, go on, delete or send, also as a reply. Closing the popover pauses the recording; opening another chat deletes it. macOS asks for the microphone the first time.
+- The microphone permission is in the Welcome window, in What's New after this update, and in Customization → Chats & Media. How to Use explains recording.
+- When WhatsApp Web gets stuck while opening on a slow network, Bellcote tries again on its own, first after a few seconds and then with longer pauses. Before, it did so only when the connection came back or the Mac woke.
+
+### Changed
+
+- The built-in updater (Sparkle) is now version 2.11.0, which includes security fixes.
+
+### Fixed
+
+- When Bellcote was opened on a very slow or dropping network, it could stay on "Signing in…" even after the network was fine again, and only quitting and reopening helped. "Try again", and the automatic retry when the network comes back, now start WhatsApp Web afresh; you stay signed in.
+
 ## [1.0.4] - 2026-12-21
 
 ### Added
@@ -162,7 +179,8 @@ Version 1.0.0 was never published on its own; everything below first shipped in 
 
 - The unused notification delegate and reply bridge, along with docs that still described them.
 
-[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.1.0
 [1.0.4]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.4
 [1.0.3]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.3
 [1.0.2]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.2

@@ -19,6 +19,9 @@ struct LoadingProgress: Equatable {
     private(set) var lastAdvance: Date
     private var startupText = ""
     private var startupBarSeen = false
+    /// WebKit finished the page with all its scripts; until then its fraction is still worth watching.
+    private var pageLoaded = false
+    private var pageFraction = 0.0
 
     init(now: Date = .now) {
         lastAdvance = now
@@ -29,11 +32,19 @@ struct LoadingProgress: Equatable {
         percent = nil
         startupText = ""
         startupBarSeen = false
+        pageLoaded = false
+        pageFraction = 0
         lastAdvance = now
     }
 
     mutating func pageProgress(_ fraction: Double, at now: Date = .now) {
-        guard stage == .connecting || stage == .page, fraction.isFinite else { return }
+        guard fraction.isFinite else { return }
+        // The startup screen shows before WhatsApp's scripts are all there; on a slow network they are still arriving.
+        if fraction > pageFraction {
+            pageFraction = fraction
+            if !pageLoaded, stage == .startup || stage == .chats { lastAdvance = now }
+        }
+        guard stage == .connecting || stage == .page else { return }
         let value = Self.clamp(Int((fraction * 100).rounded()))
         // WebKit reports ~10% as soon as the request is sent; that doesn't mean a response arrived.
         guard value > 10 else { return }
@@ -45,6 +56,7 @@ struct LoadingProgress: Equatable {
     }
 
     mutating func pageFinished(at now: Date = .now) {
+        pageLoaded = true
         guard stage == .connecting || stage == .page else { return }
         stage = .startup
         percent = nil
@@ -78,11 +90,12 @@ struct LoadingProgress: Equatable {
         }
     }
 
-    /// unverified: the second screen's text was never read live, so a text change is checked too.
+    /// The texts are in WhatsApp Web's own script (2026-12): "Loading your chats", or "Downloading messages: N%"
+    /// and then "Organizing messages". A text change is checked too, in case they are reworded.
     static func isChatsScreen(_ text: String) -> Bool {
         let t = text.lowercased(with: Locale(identifier: "tr_TR"))
         let subject = ["sohbet", "mesaj", "chat", "message"].contains { t.contains($0) } // l10n:dom
-        let loading = ["yüklen", "yüklü", "indiril", "eşitlen", "senkron", "loading", "download", "sync"] // l10n:dom
+        let loading = ["yüklen", "yüklü", "indiril", "eşitlen", "senkron", "loading", "download", "sync", "organiz"] // l10n:dom
             .contains { t.contains($0) }
         return subject && loading
     }
@@ -95,6 +108,13 @@ struct LoadingProgress: Equatable {
 
     func isStalled(at now: Date = .now) -> Bool {
         stage == .failed || now.timeIntervalSince(lastAdvance) >= Self.stallAfter
+    }
+
+    /// Stalled, and starting over can't lose anything. Once the page is loaded, WhatsApp on its chats screen may
+    /// be busy with a long first sync without showing progress; a reload would start that again. The text alone
+    /// doesn't prove that: a page whose scripts never arrived says "Your messages are downloading" too (live, 2026-12).
+    func mayRestart(at now: Date = .now) -> Bool {
+        isStalled(at: now) && (stage != .chats || !pageLoaded)
     }
 
     var label: String {

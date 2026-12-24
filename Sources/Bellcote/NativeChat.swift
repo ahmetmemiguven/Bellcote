@@ -118,7 +118,14 @@ struct NativeChatView: View {
                                                   outgoingGlass: state.outgoingBubbleTint.glass(glassTint: state.glassTint),
                                                   showSender: row.showSender,
                                                   onReply: { startReply(to: msg) },
-                                                  readMore: { [web] all in await web.readMore(msg, all: all) })
+                                                  readMore: { [web] all in await web.readMore(msg, all: all) },
+                                                  voice: msg.attachment?.kind == .audio ? web.voice : nil,
+                                                  loadFile: { [web] in
+                                                      guard let attachment = msg.attachment else { return nil }
+                                                      return await web.localFile(for: msg.id, attachment: attachment)
+                                                  },
+                                                  saveTitle: SaveFolder.menuTitle(for: state.saveFolder),
+                                                  onAction: { web.perform($0, on: msg) })
                                 }
                             }
                         }
@@ -222,7 +229,10 @@ struct NativeChatView: View {
                 older.show(state.messagesChat)
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
-            .onDisappear { ChatScroll.isScrolling = false }
+            .onDisappear {
+                ChatScroll.isScrolling = false
+                web.voice.pause() // the search results take the place of its pause button
+            }
             .onAppear {
                 ChatScroll.isScrolling = false
                 window = RowWindow()
@@ -424,6 +434,8 @@ struct NativeChatView: View {
         guard !media.draggingOut,
               !urls.contains(where: { $0.standardizedFileURL.path.hasPrefix(cache) }) else { return false }
         guard chatReady, let chat = state.current else { return false }
+        // The recorder is in the place where WhatsApp takes files.
+        if web.recorder.isActive { NSSound.beep(); return false }
         if case .sending = media.upload { NSSound.beep(); return false }
         let earlier = media.pendingSend.flatMap { $0.isStale(current: chat, currentKey: state.currentKey) ? nil : $0 }
         let plan = DropPlan.make((earlier?.plan.files ?? []) + urls,
@@ -495,6 +507,7 @@ struct NativeChatView: View {
 
     private func confirmPendingSend(_ pending: PendingSend) {
         guard media.pendingSend?.id == pending.id else { return }
+        if web.recorder.isActive { NSSound.beep(); return } // the card stays for after the recording
         media.pendingSend = nil
         guard chatReady, !pending.isStale(current: state.current, currentKey: state.currentKey) else {
             NSSound.beep()
@@ -573,6 +586,11 @@ private struct MessageBubble: View {
     var onReply: () -> Void = {}
     /// Loads more of a cut message; true loads all of it.
     var readMore: (Bool) async -> String? = { _ in nil }
+    /// Set for a voice message.
+    var voice: VoicePlayer? = nil
+    var loadFile: @MainActor () async -> URL? = { nil }
+    var saveTitle = ""
+    var onAction: (FileAction) -> Void = { _ in }
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -585,7 +603,9 @@ private struct MessageBubble: View {
     }
 
     @ViewBuilder private var messageText: some View {
-        if msg.media {
+        if let voice {
+            VoiceMessageView(id: msg.id, length: msg.attachment?.duration ?? 0, player: voice, load: loadFile)
+        } else if msg.media {
             Label(msg.attachment?.label ?? body_text, systemImage: msg.attachment?.symbol ?? "paperclip")
                 .font(.body)
                 .foregroundStyle(.secondary)
@@ -673,7 +693,15 @@ private struct MessageBubble: View {
             .contrastBorder(RoundedRectangle(cornerRadius: 16))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(AccessibilityText.message(msg))
+            .accessibilityValue(voice.map { AccessibilityText.voice($0.phase(of: msg.id), length: msg.attachment?.duration ?? 0) } ?? "")
             .accessibilityActions {
+                if let voice {
+                    Button(voice.phase(of: msg.id) == .playing ? "Pause" : "Play voice message") {
+                        voice.toggle(msg.id, load: loadFile)
+                    }
+                    Button(saveTitle) { onAction(.save) }
+                    Button("Show in Finder") { onAction(.reveal) }
+                }
                 if msg.truncated {
                     Button("Read more") { Task { if await readMore(false) == nil { NSSound.beep() } } }
                 }
@@ -687,6 +715,12 @@ private struct MessageBubble: View {
             }
             .contextMenu {
                 Button("Reply", action: onReply)
+                if voice != nil {
+                    Divider()
+                    Button(saveTitle) { onAction(.save) }
+                    Button("Save As…") { onAction(.saveAs) }
+                    Button("Show in Finder") { onAction(.reveal) }
+                }
                 if let link = firstLink {
                     Button("Open Link") { NSWorkspace.shared.open(link) }
                     Button("Copy Link") {

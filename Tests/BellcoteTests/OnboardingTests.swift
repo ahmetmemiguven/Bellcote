@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import Bellcote
@@ -50,6 +51,13 @@ struct OnboardingTests {
         let missing = folder.appendingPathComponent(UUID().uuidString)
         #expect(await FileAccess.request(folder: missing, defaults: defaults) == .denied)
         #expect(FileAccess.status(defaults: defaults, sandboxed: false) == .denied)
+    }
+
+    @Test func microphoneAccessFollowsTheSystemsAnswer() {
+        #expect(MicrophoneAccess(.notDetermined) == .notAsked)
+        #expect(MicrophoneAccess(.authorized) == .allowed)
+        #expect(MicrophoneAccess(.denied) == .denied)
+        #expect(MicrophoneAccess(.restricted) == .denied)
     }
 
     @Test func whatsNewHasItemsAndTestNotes() {

@@ -5,6 +5,8 @@ import Network
 @MainActor final class ConnectivityWatcher {
     private let monitor = NWPathMonitor()
     private var wasOnline: Bool?
+    /// True until the first report says otherwise.
+    var isOnline: Bool { wasOnline ?? true }
     private var wakeObserver: NSObjectProtocol?
 
     init(onReconnect: @escaping @MainActor () -> Void) {

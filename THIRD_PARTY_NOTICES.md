@@ -2,7 +2,7 @@
 
 Bellcote ships with the following third-party software. Its license is reproduced below as it requires.
 
-## Sparkle 2.10.1
+## Sparkle 2.11.0
 
 https://github.com/sparkle-project/Sparkle
 

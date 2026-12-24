@@ -30,6 +30,10 @@ Bellcote is not made by, affiliated with or endorsed by WhatsApp or Meta.
 
 If macOS writes a crash report for Bellcote, it stays in `~/Library/Logs/DiagnosticReports` like any other app's. Bellcote never uploads it. **Copy Diagnostic Info** in the menu bar icon's right-click menu only copies a short summary (versions, memory use, crash report names) to your clipboard, for you to paste into a bug report if you want.
 
+## Microphone
+
+Bellcote uses the microphone only while you record a voice message, and macOS asks for your permission the first time, or earlier if you choose **Allow Microphone** in the Welcome window or in Customization → Chats & Media. WhatsApp Web, inside Bellcote, records the message and sends it to the chat you have open, as it would in Safari. Bellcote keeps no copy. Closing the popover pauses the recording and turns the microphone off. The camera is never used.
+
 ## What Bellcote sends over the network
 
 1. **WhatsApp Web.** The hidden WebKit view connects to WhatsApp's servers (`web.whatsapp.com` and WhatsApp's media servers), as Safari would.

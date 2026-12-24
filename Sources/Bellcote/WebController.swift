@@ -58,6 +58,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     private var memoryWatcher: MemoryPressureWatcher?
     private var connectivityWatcher: ConnectivityWatcher?
     private var reconnectPolicy = ReconnectPolicy()
+    private(set) lazy var voice = makeVoicePlayer()
+    private(set) lazy var recorder = makeVoiceRecorder()
 
     init(state: AppState) {
         self.state = state
@@ -75,7 +77,11 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                 ensureChatOpen()
             }
             if isVisible != oldValue { setPageActive(isVisible) }
-            if !isVisible { state.applyTyping([:]) }
+            if !isVisible {
+                state.applyTyping([:])
+                voice.pause() // no control for it while the popover is closed
+                Task { await recorder.pause() } // the microphone never listens behind a closed popover
+            }
             if isVisible && !oldValue {
                 // Opening the popover proves the user is here, whatever notifications were missed.
                 pausePolicy.userIsPresent()
@@ -197,6 +203,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
 
         view.addSubview(webView)
         self.webView = webView
+        updateRetryTimer()
         updatePageZoom()
         state.loading.begin()
         loadHome(in: webView)
@@ -247,13 +254,21 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     var hasWorkInFlight: Bool {
         !mediaFetches.isEmpty || pendingFileAction != nil || pendingMediaFetch != nil
             || !downloadTargets.isEmpty || !documentFetches.isIdle || state.loggingOut || sendsInFlight > 0
-            || media.upload.isSending
+            || media.upload.isSending || recorder.isActive
     }
 
     /// Tears the page down so its WebContent process exits. The chat list, login state and menu bar keep
     /// their last values until the page is back.
     func pausePage() {
         guard !isPaused, let webView else { return }
+        tearDown(webView)
+        isPaused = true
+        updateNeedsWindow()
+        log.notice("pause: page torn down")
+    }
+
+    /// Lets go of the web view and leaves its page, so its WebContent process exits.
+    private func tearDown(_ webView: WKWebView) {
         titleObservation?.invalidate()
         titleObservation = nil
         progressObservation?.invalidate()
@@ -261,15 +276,14 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "bellcote")
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
-        let pendingSend = media.pendingSend // a confirmation card waiting for the user survives the pause
+        let pendingSend = media.pendingSend // a confirmation card waiting for the user survives
         resetMediaForNewPage()
         media.pendingSend = pendingSend
         webView.load(URLRequest(url: URL(string: "about:blank")!))
         webView.removeFromSuperview()
         self.webView = nil
-        isPaused = true
-        updateNeedsWindow()
-        log.notice("pause: page torn down")
+        pageCameUp = false
+        signedInOnPage = false
     }
 
     /// Pauses or resumes as the policy says; while away and not yet paused, checks again when the grace
@@ -415,6 +429,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     }
 
     private func sendSteps(_ text: String, to title: String, replyTo: String?, mentions: [String]) async -> String {
+        await closeLeftoverRecorder()
         if let replyTo {
             let quoted = await runJS(
                 "return window.__wbMedia ? await window.__wbMedia.reply(title, id) : 'no-bridge';",
@@ -519,6 +534,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             state.lockDown()
             media.pendingSend = nil
             media.pendingLink = nil
+            voice.stop()
+            Task { await recorder.cancel() }
         }
         setPageActive(isVisible)
         // The page's own sounds count as alerts.
@@ -526,6 +543,61 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         guard policy.loadsWhatsApp, homeHeldBack, let webView else { return }
         state.loading.begin()
         loadHome(in: webView)
+    }
+
+    /// The current page showed the chat list or the QR code, so WhatsApp's scripts are running.
+    private var pageCameUp = false {
+        didSet {
+            if pageCameUp { reconnectPolicy.pageCameUp() }
+            updateRetryTimer()
+        }
+    }
+
+    /// Runs only while there is a page that hasn't come up yet.
+    private var retryTimer: Timer?
+
+    private func updateRetryTimer() {
+        guard webView != nil, !pageCameUp else {
+            retryTimer?.invalidate()
+            retryTimer = nil
+            return
+        }
+        guard retryTimer == nil else { return }
+        let timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.retryIfStalled() }
+        }
+        timer.tolerance = 1
+        retryTimer = timer
+    }
+
+    /// The network may only be slow, so nothing reports that it is back: try again with growing pauses.
+    private func retryIfStalled() {
+        let mayRestart = !isPaused && !homeHeldBack && !clearingSession && !state.loggingOut && !state.showsQR
+            && !signedInOnPage && state.loading.mayRestart()
+        guard reconnectPolicy.shouldRetry(stalled: mayRestart, online: connectivityWatcher?.isOnline ?? true,
+                                          now: .now) else { return }
+        log.notice("stalled: automatic retry \(self.reconnectPolicy.retries, privacy: .public)")
+        reload()
+    }
+
+    /// The current page showed the signed-in screen, even with an empty chat list. WhatsApp runs then and
+    /// reconnects by itself, so an automatic retry would only disturb it.
+    private var signedInOnPage = false
+
+    nonisolated static func showsSignedIn(_ dict: [String: Any]) -> Bool {
+        switch gateEvent(dict) {
+        case .state(let loggedIn, _), .login(let loggedIn, _): return loggedIn
+        default: return false
+        }
+    }
+
+    /// Whether a bridge message proves that WhatsApp Web started.
+    nonisolated static func showsPageCameUp(_ dict: [String: Any]) -> Bool {
+        switch gateEvent(dict) {
+        case .state(let loggedIn, let chatCount): return loggedIn && chatCount > 0
+        case .login(_, let qr): return qr
+        default: return false
+        }
     }
 
     func reload() {
@@ -536,6 +608,18 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         guard let webView else { resumePage(); return }
         guard !clearingSession else { return } // it loads the page itself when done
         state.resetHealth()
+        // On a dropping network WebKit keeps the scripts that broke off as failed in the WebContent process's
+        // memory cache, and hands those failures to every later load in that process, even one that ignores
+        // the cache. WhatsApp Web then never starts (measured 2026-12), so a page that didn't come up gets a
+        // new web view and process. The session is in the data store and stays.
+        guard pageCameUp else {
+            log.notice("reload: the page never came up, rebuilding the web view")
+            tearDown(webView)
+            makeWebView()
+            return
+        }
+        pageCameUp = false
+        signedInOnPage = false
         state.loading.begin()
         // Not `webView.reload()`: that can repeat a request WhatsApp made itself, without our language.
         loadHome(in: webView)
@@ -591,6 +675,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             await clearLocalSession()
         }
         UserDefaults.standard.removeObject(forKey: "lastChat")
+        voice.stop()
         clearMediaCache()
         return outcome
     }
@@ -636,6 +721,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         guard state.accessPolicy.allowsChatActions else { completion?(false); return }
         #if DEBUG
         if let demo {
+            voice.stop()
+            if dropRecording(unlessFor: title, key: key) { demo.stopRecording() }
             let ok = demo.open(title: title, key: key)
             if ok { focus() } else if completion == nil { NSSound.beep() }
             completion?(ok)
@@ -644,8 +731,11 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         #endif
         guard let webView else { completion?(false); return }
         webView.callAsyncJavaScript(
-            "return window.__bellcote ? await window.__bellcote.openKey(key, title) : 'no-bridge';",
-            arguments: ["title": title, "key": key], in: nil, in: .page
+            """
+            if (drop && window.__wbMedia) await window.__wbMedia.voiceCancel();
+            return window.__bellcote ? await window.__bellcote.openKey(key, title) : 'no-bridge';
+            """,
+            arguments: ["title": title, "key": key, "drop": dropRecording(unlessFor: title, key: key)], in: nil, in: .page
         ) { [weak self] result in
             DispatchQueue.main.async {
                 guard let self = self else { return }
@@ -693,8 +783,11 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         #endif
         guard let webView else { completion(false); return }
         webView.callAsyncJavaScript(
-            "return window.__bellcote ? await window.__bellcote.openSearchResult(title) : 'no-bridge';",
-            arguments: ["title": title], in: nil, in: .page
+            """
+            if (drop && window.__wbMedia) await window.__wbMedia.voiceCancel();
+            return window.__bellcote ? await window.__bellcote.openSearchResult(title) : 'no-bridge';
+            """,
+            arguments: ["title": title, "drop": dropRecording(unlessFor: title, key: nil)], in: nil, in: .page
         ) { result in
             var outcome = "error"
             if case .success(let value) = result, let s = value as? String { outcome = s }
@@ -774,6 +867,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             return
         }
         guard let dict = message.body as? [String: Any] else { return }
+        if Self.showsPageCameUp(dict) { pageCameUp = true }
+        if Self.showsSignedIn(dict) { signedInOnPage = true }
         if let event = Self.gateEvent(dict) {
             let admitted = resumeGate.admit(event)
             if resumeGate.openedOnLastAdmit { gateOpened() }
@@ -812,6 +907,10 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         if dict["type"] as? String == "typing" {
             // One sent just before the popover closed can arrive after it.
             state.applyTyping(isVisible ? TypingStatus.parse(dict) : [:])
+            return
+        }
+        if dict["type"] as? String == "voiceRecording" {
+            recorder.report(dict["state"] as? String ?? "", seconds: (dict["seconds"] as? NSNumber)?.intValue ?? 0)
             return
         }
         if dict["type"] as? String == "health" {
@@ -857,7 +956,10 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         }
         let chat = (dict["chat"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let sameChat = state.messagesChat == chat
-        if state.messagesChat != chat { state.messagesChat = chat }
+        if state.messagesChat != chat {
+            state.messagesChat = chat
+            voice.stop() // its bubble, with the pause button, is gone
+        }
         if state.messages != items {
             if sameChat, HapticSchedule.gainedIncoming(previous: state.messages, current: items) {
                 onIncomingInOpenChat?()
@@ -931,8 +1033,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// The network came back or the Mac woke: retry a load that failed or stalled meanwhile.
     private func retryAfterReconnect() {
         guard !isPaused else { return }
-        // The chat list is kept through a pause, so it doesn't prove the rebuilt page signed in.
-        guard reconnectPolicy.shouldReload(hasChats: !state.chats.isEmpty && !resumeGate.isClosed, showsQR: state.showsQR,
+        // The chat list is kept through a pause or a reload, so it doesn't prove the new page signed in.
+        guard reconnectPolicy.shouldReload(hasChats: pageCameUp && !resumeGate.isClosed, showsQR: state.showsQR,
                                            stalled: state.loading.isStalled(), now: .now) else { return }
         log.notice("reconnect: reloading WhatsApp Web")
         reload()
@@ -1003,6 +1105,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        pageCameUp = false
+        signedInOnPage = false
         state.resetHealth()
         resetMediaForNewPage()
     }

@@ -22,17 +22,20 @@ struct MessageMedia: Equatable {
     let thumbKey: String
     var albumThumbs: [String] = []
     var albumCount: Int = 0
+    /// Length of a voice message in seconds, as WhatsApp shows it; 0 when unknown.
+    var duration: TimeInterval = 0
 
     var isAlbum: Bool { albumCount > 1 && !albumThumbs.isEmpty }
 
     init(kind: MediaKind, fileName: String = "", fileSize: String = "", thumbKey: String = "",
-         albumThumbs: [String] = [], albumCount: Int = 0) {
+         albumThumbs: [String] = [], albumCount: Int = 0, duration: TimeInterval = 0) {
         self.kind = kind
         self.fileName = fileName
         self.fileSize = fileSize
         self.thumbKey = thumbKey
         self.albumThumbs = albumThumbs
         self.albumCount = albumCount
+        self.duration = duration
     }
 
     func albumCell(_ index: Int) -> MessageMedia {
@@ -46,7 +49,8 @@ struct MessageMedia: Equatable {
                             fileSize: (d["fileSize"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
                             thumbKey: d["thumb"] as? String ?? "",
                             albumThumbs: d["albumThumbs"] as? [String] ?? [],
-                            albumCount: (d["albumCount"] as? NSNumber)?.intValue ?? 0)
+                            albumCount: (d["albumCount"] as? NSNumber)?.intValue ?? 0,
+                            duration: max(0, (d["duration"] as? NSNumber)?.doubleValue ?? 0))
     }
 
     var typeLabel: String { Self.typeLabel(for: fileName) }

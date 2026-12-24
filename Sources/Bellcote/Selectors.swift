@@ -4,8 +4,8 @@ import Foundation
 /// Web changes its markup without notice; this is the place to look when something breaks.
 /// Selectors are tried in order: the first is the main one, the rest are known fallbacks. In the script
 /// `qk(key)` returns the first match, `qak(key)` all matches of the first selector that finds any.
-/// "Live" means seen on a Turkish account in 2026-11; English labels and fallbacks marked "unverified"
-/// were not tried on the live page. Attribute reads, the compact-view CSS (`fitCSS`) and word lists
+/// "Live" means seen on the signed-in page: in Turkish in 2026-11, in English in 2026-12. "Script" means read
+/// in WhatsApp Web's own scripts, not seen on screen. Attribute reads, the compact-view CSS (`fitCSS`) and word lists
 /// are intentionally left out.
 struct SelectorEntry: Equatable {
     let key: String
@@ -27,14 +27,14 @@ enum Selectors {
                       candidates: ["[data-ref]", "canvas[aria-label]"]),
         SelectorEntry(key: "startupProgress",
                       purpose: "Progress bar on the startup screen; percent is read from value/max or aria-valuenow.",
-                      // unverified: the startup screen is too brief to catch live
+                      // Live (2026-12): a <progress> with max 100.
                       candidates: ["progress", "[role=\"progressbar\"]"]),
 
         // MARK: Chat list
         SelectorEntry(key: "chatPane",
                       purpose: "Scroll box of the chat list; shows the results while searching.",
                       candidates: ["#pane-side",
-                                   // unverified: the list grid's label (TR / EN)
+                                   // The list grid's label. Live (2026-12): "Chat list".
                                    "[role=\"grid\"][aria-label=\"Sohbet listesi\"]", // l10n:dom
                                    "[role=\"grid\"][aria-label=\"Chat list\"]"]),
         SelectorEntry(key: "chatRow",
@@ -88,7 +88,7 @@ enum Selectors {
         SelectorEntry(key: "messageContainer",
                       purpose: "Message bubble; without it the row is a system row.",
                       candidates: ["[data-testid=\"msg-container\"]",
-                                   // unverified: bubble classes of older versions
+                                   // Bubble classes of older versions; not on the live page any more (2026-12)
                                    ".message-in, .message-out"]),
         SelectorEntry(key: "messageAlbum",
                       purpose: "Album (photos sent in a row, in one bubble). The older shape has no msg-container; the newer media-album sits inside one.",
@@ -111,7 +111,7 @@ enum Selectors {
         SelectorEntry(key: "messageText",
                       purpose: "Text of the message.",
                       candidates: ["[data-testid=\"selectable-text\"]",
-                                   // unverified: text class of older versions
+                                   // Older text class; still on the live page (2026-12)
                                    "span.selectable-text"]),
         SelectorEntry(key: "readMore",
                       purpose: "\"Read more\" button after a long text, which the page cuts (~770 characters, then ~3000 more per click). From WhatsApp Web's own script (2026-12), not seen live.",
@@ -187,17 +187,17 @@ enum Selectors {
         SelectorEntry(key: "menuButton",
                       purpose: "Button above the chat list that opens the menu holding \"Log out\" (TR / EN).",
                       candidates: ["button[aria-label=\"Men\u{00FC}\"]", // l10n:dom
-                                   // unverified: English label
+                                   // Live (2026-12)
                                    "button[aria-label=\"Menu\"]",
                                    "[role=\"button\"][aria-label=\"Menu\"]"]),
         SelectorEntry(key: "menuItem",
                       purpose: "An item of the open menu; \"Log out\" is found by its text.",
                       candidates: ["[role=\"menuitem\"]"]),
         SelectorEntry(key: "dialog",
-                      purpose: "Confirmation dialog after \"Log out\" (unverified: not opened live).",
+                      purpose: "Confirmation dialog after \"Log out\". Script (2026-12): both of its versions are role=dialog, titled \"Log out?\".",
                       candidates: ["[role=\"dialog\"], [data-animate-modal-popup]"]),
         SelectorEntry(key: "dialogButton",
-                      purpose: "Buttons inside the confirmation dialog; the confirm button is found by its text.",
+                      purpose: "Buttons inside the confirmation dialog; the confirm button is found by its text. Script (2026-12): Log out, Cancel and sometimes Lock app.",
                       candidates: ["button, [role=\"button\"]"]),
     ]
 

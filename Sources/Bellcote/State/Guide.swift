@@ -84,6 +84,7 @@ enum GuideTopic: String, CaseIterable, Identifiable {
                 String(localized: "Type in the box at the bottom and press Return to send. A draft stays with its chat while you switch."),
                 String(localized: "To reply, swipe a bubble to the right with two fingers, or use its hover button or right-click menu."),
                 String(localized: "The quoted message shows above the box. Esc cancels the reply."),
+                String(localized: "With nothing typed, the send button is a microphone. Click it to record a voice message, then pause, delete or send it."),
             ]
         case .media:
             return [

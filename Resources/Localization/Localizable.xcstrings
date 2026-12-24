@@ -517,12 +517,32 @@
         }
       }
     },
+    "All are optional. You can change them later in Customization." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hepsi isteğe bağlı. Daha sonra Özelleştirme penceresinden değiştirebilirsiniz."
+          }
+        }
+      }
+    },
     "Allow Access" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erişime İzin Ver"
+          }
+        }
+      }
+    },
+    "Allow Microphone" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofona İzin Ver"
           }
         }
       }
@@ -839,6 +859,7 @@
       }
     },
     "Both are optional. You can change them later in Customization." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -1348,6 +1369,16 @@
         }
       }
     },
+    "Couldn't load the voice message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesaj yüklenemedi"
+          }
+        }
+      }
+    },
     "Couldn't read the chat list" : {
       "localizations" : {
         "tr" : {
@@ -1846,6 +1877,16 @@
         }
       }
     },
+    "If WhatsApp Web gets stuck while opening on a slow network, Bellcote tries again by itself." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp Web yavaş bir ağda açılırken takılırsa Bellcote kendiliğinden yeniden dener."
+          }
+        }
+      }
+    },
     "In the popover" : {
       "localizations" : {
         "tr" : {
@@ -1973,7 +2014,19 @@
         }
       }
     },
+    "Listen in the chat" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbette dinleyin"
+          }
+        }
+      }
+    },
     "Loading" : {
+      "comment" : "Accessibility value: a voice message is being fetched.",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2329,6 +2382,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yeni mesaj: %@"
+          }
+        }
+      }
+    },
+    "New permission" : {
+      "comment" : "What's New window section title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni izin"
           }
         }
       }
@@ -2757,6 +2821,16 @@
         }
       }
     },
+    "Optional. Otherwise macOS asks when you first record." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsteğe bağlı. Şimdi izin vermezseniz macOS ilk kaydınızda sorar."
+          }
+        }
+      }
+    },
     "Outgoing bubble color" : {
       "localizations" : {
         "tr" : {
@@ -2800,12 +2874,33 @@
         }
       }
     },
+    "Pause" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklat"
+          }
+        }
+      }
+    },
     "Pause WhatsApp while the screen is off or locked" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekran kapalıyken veya kilitliyken WhatsApp'ı duraklat"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "comment" : "Accessibility value of a voice message.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklatıldı"
           }
         }
       }
@@ -2972,6 +3067,27 @@
         }
       }
     },
+    "Play voice message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesajı oynat"
+          }
+        }
+      }
+    },
+    "Playing" : {
+      "comment" : "Accessibility value of a voice message.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatılıyor"
+          }
+        }
+      }
+    },
     "Plays the selected pattern while your finger is on the trackpad" : {
       "localizations" : {
         "tr" : {
@@ -3056,6 +3172,7 @@
     },
     "Read long messages in full" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3076,6 +3193,7 @@
       }
     },
     "Read more shows the rest of a long message, and Copy copies all of it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3086,6 +3204,7 @@
       }
     },
     "Read receipts, unread counts and typing no longer depend on your Mac's or phone's language." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3316,6 +3435,7 @@
       }
     },
     "Scrolling uses about half the CPU, and typing in long chats is faster." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3377,6 +3497,7 @@
     },
     "See who is typing" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3693,6 +3814,7 @@
     },
     "Smoother and lighter" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3921,6 +4043,7 @@
       }
     },
     "The chat header and the bubble in the strip show when someone is typing or recording audio." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4029,6 +4152,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menü çubuğu simgesi"
+          }
+        }
+      }
+    },
+    "The microphone is allowed." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofona izin verildi."
+          }
+        }
+      }
+    },
+    "The microphone is turned off for Bellcote in System Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon, Sistem Ayarları'nda Bellcote için kapalı."
           }
         }
       }
@@ -4369,6 +4512,26 @@
         }
       }
     },
+    "Voice messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesajlar"
+          }
+        }
+      }
+    },
+    "Voice messages play in their bubble. Drag the bar to move, right-click to save." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesajlar kendi balonunda oynatılır. İlerlemek için çubuğu sürükleyin, kaydetmek için sağ tıklayın."
+          }
+        }
+      }
+    },
     "Website" : {
       "localizations" : {
         "tr" : {
@@ -4544,12 +4707,12 @@
         }
       }
     },
-    "While WhatsApp Web opens, the top bar shows the stage (Signing in, Signed in, Loading chats). If the connection stalls, a Try again button appears." : {
+    "While WhatsApp Web opens, the top bar shows the stage (Signing in, Signed in, Loading chats). If the connection stalls, Bellcote tries again on its own and a Try again button appears." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhatsApp Web açılırken üst çubukta aşama yazılır (Giriş yapılıyor, Giriş başarılı, Sohbetler yükleniyor). Bağlantı takılırsa Yeniden dene düğmesi çıkar."
+            "value" : "WhatsApp Web açılırken üst çubukta aşama yazılır (Giriş yapılıyor, Giriş başarılı, Sohbetler yükleniyor). Bağlantı takılırsa Bellcote kendiliğinden yeniden dener ve Yeniden dene düğmesi çıkar."
           }
         }
       }
@@ -4581,6 +4744,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cam tonu seçiliyken yukarıdaki tonu izler; ton yoksa sistem vurgu rengini kullanır."
+          }
+        }
+      }
+    },
+    "With nothing typed, the send button is a microphone. Click it to record a voice message, then pause, delete or send it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutu boşken gönder düğmesi mikrofona dönüşür. Sesli mesaj kaydetmek için tıklayın; ardından duraklatın, silin veya gönderin."
+          }
+        }
+      }
+    },
+    "With nothing typed, the send button is a microphone. Pause, go on, delete or send, also as a reply." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutu boşken gönder düğmesi mikrofona dönüşür. Duraklatın, devam edin, silin veya gönderin; yanıt olarak da gönderebilirsiniz."
+          }
+        }
+      }
+    },
+    "With nothing typed, the send button records a voice message. Bellcote listens only while you record; closing the popover pauses the recording." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kutu boşken gönder düğmesi sesli mesaj kaydeder. Bellcote yalnızca siz kayıt yaparken dinler; açılır pencereyi kapatmak kaydı duraklatır."
           }
         }
       }
@@ -4618,6 +4811,7 @@
     },
     "Works in any system language" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4767,6 +4961,16 @@
         }
       }
     },
+    "For recording voice messages. Bellcote listens only while you record, and never uses the camera." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesaj kaydetmek için. Bellcote yalnızca siz kayıt yaparken dinler, kamerayı hiçbir zaman kullanmaz."
+          }
+        }
+      }
+    },
     "macOS will now ask for access to “%@”. Bellcote uses this key only to protect your WhatsApp session on this Mac. macOS asks because this copy of Bellcote is signed differently from the one that made the key.\n\nEnter your Mac login password in that window and choose Always Allow. The password goes to macOS; Bellcote never sees it." : {
       "localizations" : {
         "tr" : {
@@ -4795,6 +4999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mesajlar"
+          }
+        }
+      }
+    },
+    "Microphone" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon"
           }
         }
       }
@@ -4828,6 +5042,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ses kaydediyor…"
+          }
+        }
+      }
+    },
+    "Recovers on its own" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendiliğinden toparlanır"
           }
         }
       }
@@ -4912,6 +5137,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "yazıyor…"
+          }
+        }
+      }
+    },
+    "Bellcote may not use the microphone · allow it in System Settings → Privacy & Security → Microphone" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bellcote mikrofonu kullanamıyor · Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon bölümünden izin verin"
+          }
+        }
+      }
+    },
+    "Couldn't start recording" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıt başlatılamadı"
+          }
+        }
+      }
+    },
+    "The recording stopped and wasn't sent" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıt durdu ve gönderilmedi"
+          }
+        }
+      }
+    },
+    "Couldn't send the voice message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesaj gönderilemedi"
+          }
+        }
+      }
+    },
+    "Record a voice message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesaj kaydet"
+          }
+        }
+      }
+    },
+    "Record a voice message, pause it, go on and send it. Does it play on your phone and in the chat here?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sesli mesaj kaydedin, duraklatın, devam edip gönderin. Telefonunuzda ve buradaki sohbette oynatılıyor mu?"
+          }
+        }
+      }
+    },
+    "Record voice messages" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesaj kaydedin"
+          }
+        }
+      }
+    },
+    "Delete recording" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydı sil"
+          }
+        }
+      }
+    },
+    "Pause recording" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydı duraklat"
+          }
+        }
+      }
+    },
+    "Resume recording" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayda devam et"
+          }
+        }
+      }
+    },
+    "Send voice message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesajı gönder"
+          }
+        }
+      }
+    },
+    "Send voice message (⌘↩)" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesli mesajı gönder (⌘↩)"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "comment" : "A voice message is being recorded.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydediliyor"
           }
         }
       }

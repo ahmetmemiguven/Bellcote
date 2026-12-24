@@ -19,6 +19,45 @@ struct LoadingProgressTests {
         #expect(p.isStalled(at: at(LoadingProgress.stallAfter)))
     }
 
+    @Test func onlyAStalledLoadBeforeTheChatsScreenMayRestart() {
+        var p = LoadingProgress(now: t0)
+        #expect(!p.mayRestart(at: at(5)))
+        #expect(p.mayRestart(at: at(20)))
+        p.pageFinished(at: at(21))
+        #expect(p.mayRestart(at: at(41)))
+        // A long first sync shows no progress for a while; a restart would begin it again.
+        p.startupUpdate(percent: nil, text: "Organizing messages", at: at(42))
+        #expect(p.stage == .chats)
+        #expect(!p.mayRestart(at: at(600)))
+        p.fail(at: at(601))
+        #expect(p.mayRestart(at: at(601)))
+    }
+
+    /// Live (2026-12): eight scripts never arrived, WebKit never finished the page, and it said "Mesajlarınız indiriliyor".
+    @Test func aPageWhoseScriptsNeverArrivedMayRestartWhateverItSays() {
+        var p = LoadingProgress(now: t0)
+        p.pageProgress(0.3, at: at(1))
+        p.startupUpdate(percent: 0, text: "Mesajlarınız indiriliyor.", at: at(3)) // l10n:dom
+        #expect(p.stage == .chats)
+        #expect(p.mayRestart(at: at(23)))
+        // Bytes that still arrive are progress, so a slow download isn't cut off.
+        p.pageProgress(0.5, at: at(20))
+        #expect(!p.isStalled(at: at(39)))
+        p.pageProgress(0.5, at: at(35))
+        #expect(p.mayRestart(at: at(40)))
+        p.pageFinished(at: at(41))
+        #expect(!p.mayRestart(at: at(600)))
+    }
+
+    @Test func whatsAppsOwnSyncTextsAreTheChatsScreen() {
+        for text in ["Loading your chats", "Loading your chats [42%]", "Downloading messages: 7%", "Organizing messages",
+                     "Your messages are downloading"] {
+            #expect(LoadingProgress.isChatsScreen(text), "\(text)")
+        }
+        #expect(!LoadingProgress.isChatsScreen("WhatsApp"))
+        #expect(!LoadingProgress.isChatsScreen("Connecting…"))
+    }
+
     @Test func pageProgressAdvancesOnlyWhenItGrows() {
         var p = LoadingProgress(now: t0)
         p.pageProgress(0.1, at: at(1)) // WebKit's first 10% is not progress

@@ -302,6 +302,16 @@ enum BridgeMedia {
              albumThumbs: thumbs, albumCount: count };
   }
 
+  // Live (2026-12): the voice note's seek bar is a role="slider" whose aria-valuetext is "0:00/0:07" and whose
+  // aria-valuemax is the length in whole seconds.
+  function voiceLength(box) {
+    const bar = firstOutside(box, '[role="slider"]');
+    if (!bar) return 0;
+    const m = /\/\s*(?:(\d+):)?(\d+):(\d{2})\s*$/.exec(bar.getAttribute('aria-valuetext') || '');
+    if (m) return (+m[1] || 0) * 3600 + (+m[2]) * 60 + (+m[3]);
+    return parseFloat(bar.getAttribute('aria-valuemax')) || 0;
+  }
+
   function describe(box, hasText) {
     const album = albumOf(box);
     if (album) return describeAlbum(album);
@@ -318,6 +328,8 @@ enum BridgeMedia {
       if (!img && kind === 'sticker') img = Array.from(box.querySelectorAll('img')).find(outsideQuote) || null;
       out.thumb = img ? thumbFor(img, kind) : (kind === 'sticker' ? lottieThumb(box) : '');
       if (kind === 'sticker' && !out.thumb) downloadSticker(box);
+    } else if (kind === 'audio') {
+      out.duration = voiceLength(box);
     }
     return out;
   }
@@ -796,6 +808,268 @@ enum BridgeMedia {
     }
   }
 
+  // Voice messages: WhatsApp plays one through an <audio> that is never on the page. Pressing its Play button is
+  // the only way to that element, so play() is caught for that moment: the page stays silent and the file is
+  // read from the element's blob: URL. WhatsApp tells the sender "played" when the element reports "playing",
+  // which it doesn't here; voicePlayed() passes that on once Bellcote really plays the message.
+  let voiceTail = Promise.resolve();
+  let voiceRound = 0; // goes up when the app no longer wants the message being fetched
+  function voiceAudio(id) {
+    const run = voiceTail.then(() => catchVoice(id));
+    voiceTail = run.then(() => {}, () => {});
+    return run;
+  }
+  async function catchVoice(id) {
+    const clean = String(id || '').replace(/#\d+$/, '');
+    const row = () => {
+      let el = null;
+      try { el = clean ? document.querySelector('#main [data-id="' + CSS.escape(clean) + '"]') : null; } catch (e) {}
+      return el ? (el.closest('[role="row"]') || el) : null;
+    };
+    if (!row()) return 'no-message';
+    const round = voiceRound;
+    // Also when the chat was closed: its audio never gets an address any more.
+    const over = () => voiceRound !== round || !row();
+    const find = (sel) => { const r = row(); return r ? firstOutside(r, sel) : null; };
+    // Not downloaded yet: a download button takes the place of Play.
+    const pending = () => find('[data-testid="media-state-download"], [data-icon="media-download"]');
+    const p = pending();
+    if (p) {
+      press(p.closest('button, [role="button"]') || p);
+      await waitFor(() => over() || !pending(), 60000);
+      if (over()) return 'abandoned';
+    }
+    const button = find('[data-testid="ptt_audio_body"] button, [data-testid*="audio_body"] button');
+    if (!button) return 'no-play-button';
+    let audio = null;
+    const proto = HTMLMediaElement.prototype, real = proto.play;
+    const src = (el) => el.currentSrc || el.src || '';
+    const hook = function () {
+      // WhatsApp's own sounds (a message arriving just now) have a normal URL and play as usual.
+      if (audio || this.tagName !== 'AUDIO' || (src(this) && !/^blob:/.test(src(this)))) return real.apply(this, arguments);
+      audio = this;
+      return Promise.resolve();
+    };
+    proto.play = hook;
+    try {
+      press(button);
+      await waitFor(() => audio, 1500); // the click calls play() at once
+    } finally {
+      if (proto.play === hook) proto.play = real;
+    }
+    if (!audio) return 'no-audio';
+    // The address arrives once the file is downloaded.
+    await waitFor(() => over() || /^blob:/.test(src(audio)), 60000);
+    return /^blob:/.test(src(audio)) ? { audio: audio, src: src(audio) } : (over() ? 'abandoned' : 'no-src');
+  }
+  async function fetchVoice(id) {
+    const voice = await voiceAudio(id);
+    if (typeof voice === 'string') return voice;
+    try {
+      const blob = await (await fetch(voice.src)).blob();
+      if (!blob.size) return 'empty';
+      const token = 'h' + Math.random().toString(36).slice(2, 10);
+      held.set(token, blob);
+      return { ok: 'blob', token: token, size: blob.size, type: blob.type || '' };
+    } catch (e) { return 'fetch-failed'; }
+  }
+  // Live (2026-12): when a row leaves the viewport, WhatsApp empties it and withdraws its audio's blob: URL. If
+  // that happens in between, show the row again and try once more.
+  async function voiceShown(id, fn) {
+    let result = await withRowShown(id, () => fn(id));
+    if (typeof result === 'string' && /^(fetch-failed|no-play-button|no-audio|no-src)$/.test(result)) {
+      await sleep(400);
+      result = await withRowShown(id, () => fn(id));
+    }
+    return result;
+  }
+  async function voicePlayed(id) {
+    const voice = await voiceAudio(id);
+    if (typeof voice === 'string') return voice;
+    voice.audio.dispatchEvent(new Event('playing'));
+    return 'ok';
+  }
+
+  // Recording a voice message with WhatsApp's own recorder, which takes the compose box's place. Live (2026-12):
+  // its buttons carry no data-testid, although WhatsApp Web's script names one, but the icon's name is in
+  // <svg><title> in any language. From the script: it throws away anything under a second, and keeps a paused
+  // recording in its chat when another one opens. Whether it is listening is read from the microphone's own
+  // track, which it stops on every pause.
+  const voiceParts = {
+    start: ['ptt-ready-btn', /^(?:wds-)?ic-mic(?:-filled)?$/],
+    cancel: ['ptt-cancel-btn', /^(?:wds-)?ic-delete(?:-filled)?$/],
+    toggle: ['ptt-pause-and-resume-recording-button', /^(?:wds-)?ic-(?:pause|keyboard-voice)(?:-filled)?$/],
+    send: ['ptt-send-btn', /^(?:wds-)?ic-send(?:-filled)?$/],
+  };
+  function voicePart(name) {
+    const [id, icon] = voiceParts[name];
+    const named = Array.from(document.querySelectorAll('#main footer [data-testid="' + id + '"]')).find(visible);
+    if (named) return named;
+    for (const title of document.querySelectorAll('#main footer svg title')) {
+      const button = icon.test((title.textContent || '').trim()) && title.closest('button, [role="button"]');
+      if (button && visible(button)) return button;
+    }
+    return null;
+  }
+  // For the log when something isn't found.
+  const footerIcons = () =>
+    Array.from(document.querySelectorAll('#main footer svg title')).map((t) => t.textContent).join(',');
+  const recorderOpen = () => !!voicePart('cancel');
+  const mics = new Set(); // every stream handed out and not stopped by us yet
+  let micWanted = false;  // a stream that arrives while this is false is stopped at once
+  let micCalls = 0, micPending = 0;
+  const live = (stream) => stream.getTracks().some((t) => t.readyState === 'live');
+  const listening = () => Array.from(mics).some(live);
+  const silence = (stream) => stream.getTracks().forEach((t) => t.stop());
+  function releaseMic() {
+    micWanted = false;
+    mics.forEach(silence);
+    mics.clear();
+  }
+  let recordRound = 0; // goes up on every start and cancel
+  let recordStart = Promise.resolve();
+  let recordSwitch = Promise.resolve(); // pausing and going on, one after the other
+  let recordTimer = null;
+  function catchMic() {
+    const devices = navigator.mediaDevices;
+    if (!devices || !devices.getUserMedia) return false;
+    if (devices.__wbCaught) return true;
+    const real = devices.getUserMedia;
+    devices.getUserMedia = function () {
+      micCalls++;
+      micPending++;
+      return real.apply(devices, arguments).then((stream) => {
+        micPending--;
+        // Too late: hand it over silent, so WhatsApp opens its recorder as usual and it can be closed.
+        if (micWanted) mics.add(stream); else silence(stream);
+        return stream;
+      }, (e) => { micPending--; throw e; });
+    };
+    devices.__wbCaught = true;
+    return true;
+  }
+  function recordedSeconds() {
+    const timer = Array.from(document.querySelectorAll('#main [role="timer"]')).find(visible);
+    const parts = String((timer && timer.textContent) || '').trim().split(':').map((p) => parseInt(p, 10));
+    return parts.length > 1 && parts.every((p) => p >= 0) ? parts.reduce((sum, p) => sum * 60 + p, 0) : null;
+  }
+  function watchRecorder(on) {
+    if (recordTimer) { clearInterval(recordTimer); recordTimer = null; }
+    if (!on) return;
+    let last = '', seconds = 0, missing = 0;
+    recordTimer = setInterval(() => {
+      // One look can fall into a redraw.
+      missing = recorderOpen() ? 0 : missing + 1;
+      if (missing === 1) return;
+      const state = missing ? 'gone' : (listening() ? 'recording' : 'paused');
+      const now = recordedSeconds();
+      if (now !== null) seconds = now;
+      if (state + seconds !== last) {
+        last = state + seconds;
+        post({ type: 'voiceRecording', state: state, seconds: seconds });
+      }
+      if (missing) { watchRecorder(false); releaseMic(); }
+    }, 200);
+  }
+  // `opening`: a start was pressed, so the recorder may still be about to appear.
+  async function closeRecorder(opening) {
+    watchRecorder(false);
+    releaseMic(); // first: whatever the page does, nothing may go on listening
+    if (micPending) { opening = true; await waitFor(() => !micPending, 10000); }
+    if (opening) await waitFor(recorderOpen, 1500);
+    const x = voicePart('cancel');
+    if (x) press(x);
+    return !!(await waitFor(() => !recorderOpen(), 1500));
+  }
+  function voiceStart(title) {
+    const round = ++recordRound;
+    const run = recordStart.then(() => startRecorder(title, round));
+    recordStart = run.then(() => {}, () => {});
+    return run;
+  }
+  async function startRecorder(title, round) {
+    const over = () => recordRound !== round;
+    if (over()) return 'cancelled';
+    if (!matches(title)) return 'wrong-chat';
+    if (!catchMic()) return 'no-microphone';
+    if (recorderOpen() && !(await closeRecorder(false))) return 'recorder-busy';
+    const button = await waitFor(() => over() || voicePart('start'), 3000);
+    if (over()) return 'cancelled';
+    if (!button) return 'no-mic-button icons=' + footerIcons();
+    // WhatsApp starts on mousedown and again on click. A second start would open a second microphone, so click
+    // only if the first did nothing.
+    micWanted = true;
+    const calls = micCalls;
+    const down = (type) => button.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0 }));
+    down('mousedown');
+    down('mouseup');
+    if (!(await waitFor(() => over() || recorderOpen() || micCalls > calls, 3000))) down('click');
+    const ready = await waitFor(() => over() || (recorderOpen() && listening()), 8000);
+    if (over() || !matches(title)) { await closeRecorder(true); return over() ? 'cancelled' : 'wrong-chat'; }
+    if (!ready) {
+      const why = 'not-started recorder=' + recorderOpen() + ' mic=' + listening() + ' asked=' + (micCalls - calls) +
+        ' icons=' + footerIcons();
+      await closeRecorder(true);
+      return why;
+    }
+    watchRecorder(true);
+    return 'ok';
+  }
+  // A pause waits for a resume under way, or it would find nothing to pause and the microphone would open after it.
+  function voiceToggle(on) {
+    const round = recordRound;
+    const run = recordSwitch.then(() => switchRecorder(on, round));
+    recordSwitch = run.then(() => {}, () => {});
+    return run;
+  }
+  async function switchRecorder(on, round) {
+    const over = () => recordRound !== round;
+    if (over() || !recorderOpen()) return 'gone';
+    if (listening() === on) return 'ok';
+    const button = voicePart('toggle');
+    if (!button) { if (!on) releaseMic(); return 'no-button'; }
+    if (on) micWanted = true;
+    press(button);
+    await waitFor(() => over() || listening() === on, 5000);
+    if (over()) return 'gone';
+    const done = listening() === on;
+    if (!on || !done) releaseMic();
+    return done ? 'ok' : 'not-switched';
+  }
+  async function voiceCancel() {
+    recordRound++;
+    releaseMic();
+    await recordStart; // a start under way notices and closes its recorder itself
+    await recordSwitch;
+    return (await closeRecorder(false)) ? 'ok' : 'not-closed';
+  }
+  async function voiceSend(title, replyTo) {
+    await recordSwitch;
+    const outcome = await sendRecorded(title, replyTo);
+    // Not sent: the recording stays, but paused. Nobody may be looking any more.
+    if (outcome !== 'ok' && recorderOpen()) await voiceToggle(false);
+    return outcome;
+  }
+  async function sendRecorded(title, replyTo) {
+    if (!recorderOpen()) return 'gone';
+    if (!matches(title)) return 'wrong-chat';
+    // Setting the quote takes a moment, which must not end up in the message.
+    if (replyTo && (await voiceToggle(false)) !== 'ok') return 'not-paused';
+    // The quote belongs to the chat, not to the compose box, so it can be set while the recorder is open.
+    const quoted = replyTo ? await withRowShown(replyTo, () => reply(title, replyTo)) : await clearReply();
+    if (quoted !== 'ok') { if (replyTo) await clearReply(); return 'reply: ' + quoted; }
+    if (!recorderOpen()) return 'gone';
+    if (!matches(title)) return 'wrong-chat';
+    const button = voicePart('send');
+    if (!button) return 'no-send-button';
+    watchRecorder(false);
+    press(button);
+    if (await waitFor(() => !recorderOpen(), 10000)) { releaseMic(); return 'ok'; }
+    watchRecorder(true);
+    return 'not-sent';
+  }
+
   const held = new Map();
   function readHeld(token, offset, length) {
     const blob = held.get(token);
@@ -916,7 +1190,13 @@ enum BridgeMedia {
                        clickDocument,
                        reply: (title, id) => withRowShown(id, () => reply(title, id)),
                        clearReply: () => clearReply(),
-                       fetchMedia: (id, kind, name) => withRowShown(id, () => fetchMedia(id, kind, name)) };
+                       abandonVoice: () => { voiceRound++; return true; },
+                       voicePlayed: (id) => voiceShown(id, voicePlayed),
+                       voiceStart, voiceCancel, voiceSend,
+                       voicePause: () => voiceToggle(false),
+                       voiceResume: () => voiceToggle(true),
+                       fetchMedia: (id, kind, name) => kind === 'audio' ? voiceShown(id, fetchVoice)
+                         : withRowShown(id, () => fetchMedia(id, kind, name)) };
 })();
 """#
 }
