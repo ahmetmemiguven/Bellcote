@@ -95,7 +95,7 @@ Resources/
   Demo/                               Demo-mode avatars, photos and sticker (CC0, drawn by scripts/make-demo-images.swift; debug builds only)
   Icons/                              Built SVG icons; Icons/source/ holds the editable sources (see AGENTS.md §6)
   AppIcon/AppIcon.icon                Icon Composer document, compiled by build.sh with actool
-scripts/, Casks/, .github/workflows/  Packaging, appcast and cask scripts, the Homebrew cask, CI and release workflows
+scripts/, Casks/, .github/workflows/  Packaging, appcast and cask scripts, the Homebrew cask, the release workflow
 ```
 
 The pure logic lives in small value types with no AppKit dependency, so it is covered by unit tests in `Tests/BellcoteTests`: `BadgeCounter`, `MenuBarPresentation`, `AvatarStackLayout`, `PopoverHeight`, `ContentHeightTracker`, `SearchCoordinator`, `SearchOpener`, `KeyboardNav`, `AccessibilityText`, `CustomizationModel`, `DropPlan`, `MediaCache`, `LoadingProgress`, `SelectorHealth`, `SerialFetches`, `RowWindow` and `Motion.style`. `MediaBridgeContractTests` runs `BridgeMedia.script` in JavaScriptCore and checks that every `window.__wbMedia` call made from Swift is really exported by the page script.

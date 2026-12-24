@@ -10,18 +10,18 @@ Releases are built by [`.github/workflows/release.yml`](../.github/workflows/rel
 6. publishes a GitHub Release for the tag with those four files and generated release notes,
 7. opens a pull request that points `Casks/bellcote.rb` at the new version and dmg checksum.
 
-Pull requests that touch the pipeline (and manual "Run workflow" runs) do a **dry run**: the same build and packaging, ad-hoc signed, using no secrets and publishing nothing. Its `appcast.xml` has no EdDSA signature. The unsigned packages are kept as a workflow artifact for 7 days. The dry run also reports in the job summary which release secrets are still missing.
+Manual "Run workflow" runs do a **dry run**: the same build and packaging, ad-hoc signed, using no secrets and publishing nothing. Its `appcast.xml` has no EdDSA signature. The unsigned packages are kept as a workflow artifact for 7 days. The dry run also reports in the job summary which release secrets are still missing.
 
 ## Before the first release
 
 What only the repository owner can do, in order:
 
-1. Fix the GitHub Actions billing problem, so CI and the release workflow can run at all.
+1. Fix the GitHub Actions billing problem, so the release workflow can run.
 2. Join the Apple Developer Program (paid) and create a **Developer ID Application** certificate ([below](#exporting-the-developer-id-certificate)).
 3. Create an App Store Connect API key for notarization (option A below).
 4. Make the Sparkle key pair and back up the private key ([below](#sparkle-update-keys)).
 5. Add the secrets and variables listed under [One-time setup](#one-time-setup), and allow Actions to open pull requests.
-6. Protect `master` (Settings → Branches): require a pull request and a passing CI run before merging.
+6. Protect `master` (Settings → Branches): require a pull request before merging.
 7. Run the release workflow by hand once ("Run workflow"): it is a dry run, and its job summary lists any secret that is still missing.
 8. Tag `v1.0.0` and follow [Cutting a release](#cutting-a-release), including `scripts/verify-release.sh`.
 
@@ -176,7 +176,7 @@ The app is `io.github.ahmetmemiguven.bellcote` (it is based on the GitHub owner,
 - `build.sh` (`BUNDLE_ID`, written to `CFBundleIdentifier`),
 - `Sources/Bellcote/State/AppIdentity.swift` (`AppIdentity.bundleID`, also the `Logger` subsystem in `WebController` and `DevEval`),
 - `Casks/bellcote.rb` (`uninstall quit` and the `zap` paths),
-- the CI and release checks of the built `Info.plist`.
+- the release checks of the built `Info.plist`.
 
 ## The dmg window
 

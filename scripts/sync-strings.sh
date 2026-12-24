@@ -1,7 +1,7 @@
 #!/bin/bash
 # Syncs Resources/Localization/Localizable.xcstrings with the strings the code uses.
 # Usage: scripts/sync-strings.sh
-# Existing translations are kept. CI runs this and fails if the catalog changes.
+# Existing translations are kept. Run it before every pull request; it must leave the catalog unchanged.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

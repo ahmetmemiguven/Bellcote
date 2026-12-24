@@ -53,24 +53,21 @@ This tool only exists in debug builds and must never ship in a release build.
 
 1. Branch from `master` with a short topic name, such as `fix/badge-count` or `feat/file-cards`. Branches opened by AI coding agents use the `claude/<topic>` form.
 2. Keep each pull request to one change. Write commit messages in the existing style: a lowercase prefix (`feat:`, `fix:`, `docs:`, `ci:`, `test:`, `refactor:`) and a short summary of what changes for the user.
-3. Open the pull request as a draft while you are still working, and mark it ready for review when CI is green.
+3. Open the pull request as a draft while you are still working, and mark it ready for review when the [checks](#checks) pass.
 4. Fill in the pull request template checklist.
 
 Accepted pull requests are reviewed and built here, then applied to the main development branch. The pull request closes automatically when that change is synced back to this repository, so it shows as "closed" rather than "merged". The sync commit credits you with a `Co-authored-by` line, so the change still shows up under your GitHub account.
 
-### CI
+### Checks
 
-Every push and pull request runs the **CI** workflow (`.github/workflows/ci.yml`) on a macOS 26 runner with the newest Xcode 26. It runs:
+There is no CI; the checks run on your Mac. Before you mark a pull request ready, run:
 
-1. `swift build`
-2. `swift test`
-3. `./build.sh --debug`
-4. Checks that the app bundle has an executable, a valid `Info.plist`, a compiled `Assets.car` and a valid signature.
-5. `scripts/sync-strings.sh`, then fails if `Resources/Localization/Localizable.xcstrings` changed (see [Translating Bellcote](#translating-bellcote)).
+1. `swift test`
+2. `./build.sh --debug`, then open the app.
+3. `scripts/sync-strings.sh`, and commit `Resources/Localization/Localizable.xcstrings` if it changed (see [Translating Bellcote](#translating-bellcote)).
+4. `bash scripts/test-build-variants.sh`, if you changed `build.sh` or `Package.swift`.
 
-Run `swift test` and `./build.sh --debug` locally before you push, so CI only confirms what you already know.
-
-One more workflow runs only in its own cases: **Release** (`release.yml`) on a `vX.Y.Z` tag or a pull request that touches the release pipeline (dry run, see [docs/RELEASING.md](docs/RELEASING.md)).
+The only workflow is **Release** (`release.yml`). It runs on a `vX.Y.Z` tag, or by hand as a dry run (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ### Commit authorship
 
@@ -92,7 +89,7 @@ Bellcote is written in English and ships with a Turkish translation. All UI stri
 
 To add a language:
 
-1. Add the language to `Resources/Localization/Localizable.xcstrings` and translate every string. You can edit the catalog in Xcode (open `Resources/Localization/Localizable.xcstrings` directly) or in a translation tool that reads `.xcstrings`, such as Weblate or Crowdin. After editing the catalog in Xcode or an external tool, run `scripts/sync-strings.sh` so the file is in the canonical format CI expects. Keep format specifiers such as `%@` and `%lld` as they are, and fill in the plural forms your language needs.
+1. Add the language to `Resources/Localization/Localizable.xcstrings` and translate every string. You can edit the catalog in Xcode (open `Resources/Localization/Localizable.xcstrings` directly) or in a translation tool that reads `.xcstrings`, such as Weblate or Crowdin. After editing the catalog in Xcode or an external tool, run `scripts/sync-strings.sh` so the file is in the canonical format. Keep format specifiers such as `%@` and `%lld` as they are, and fill in the plural forms your language needs.
 2. Add the language code to `LANGUAGES` in `build.sh`, for example `LANGUAGES=(en tr de)`.
 3. Check the catalog and run the tests:
 
@@ -108,7 +105,7 @@ To add a language:
    open Bellcote.app --args -AppleLanguages '(<code>)'
    ```
 
-When you change UI strings in code, write them in English and run `scripts/sync-strings.sh`, then add the translations for the new keys. CI fails if the committed catalog is not in sync. Text that WhatsApp Web itself shows (lines ending in `// l10n:dom`) is matched in both languages and is never translated.
+When you change UI strings in code, write them in English and run `scripts/sync-strings.sh`, then add the translations for the new keys. Commit the updated catalog with them. Text that WhatsApp Web itself shows (lines ending in `// l10n:dom`) is matched in both languages and is never translated.
 
 ## Icons and logo
 

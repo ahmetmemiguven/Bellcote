@@ -6,7 +6,7 @@ name: Release
 # signed with the EdDSA key. It then opens a pull request that updates the
 # Homebrew Cask (Casks/bellcote.rb) to the new version and checksum.
 #
-# Pull requests that touch the release pipeline, and manual runs, do a dry run:
+# Manual runs do a dry run:
 # the same build and packaging, ad-hoc signed, with no secrets used and nothing
 # published. The packages are uploaded as workflow artifacts instead.
 #
@@ -15,19 +15,11 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  pull_request:
-    paths:
-      - ".github/workflows/release.yml"
-      - "build.sh"
-      - "scripts/**"
-      - "Package.swift"
-      - "Resources/**"
-      - "Casks/**"
   workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
