@@ -112,6 +112,17 @@ struct MediaCache: Sendable {
         try? FileManager.default.removeItem(at: root)
     }
 
+    /// Removes every message's folder but those named in `keys` (`folderName`).
+    func clear(except keys: Set<String>) {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return }
+        for name in names where !keys.contains(name) {
+            try? fm.removeItem(at: root.appendingPathComponent(name))
+        }
+    }
+
+    var bytes: Int64 { Self.size(of: root) }
+
     private static func size(of dir: URL) -> Int64 {
         let fm = FileManager.default
         guard let walker = fm.enumerator(at: dir, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .fileSizeKey]) else { return 0 }

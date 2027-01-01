@@ -39,11 +39,17 @@ struct ContentRoot: View {
                         WebChangedBanner(parts: state.webChangedParts, onReload: { web.reload() })
                             .reportsContentHeight()
                     }
-                    if let current = state.current {
-                        ChatHeader(state: state, title: current, chat: currentChat)
+                    if state.showsNoChat {
+                        NoChatCard(empty: state.chatListEmpty)
                             .reportsContentHeight()
+                    } else {
+                        if let current = state.current {
+                            ChatHeader(state: state, title: current, chat: currentChat,
+                                       onClose: { web.closeChat() })
+                                .reportsContentHeight()
+                        }
+                        NativeChatView(state: state, web: web)
                     }
-                    NativeChatView(state: state, web: web)
                 }
                 .transition(transition)
             }
@@ -64,6 +70,32 @@ struct ContentRoot: View {
 
     private func reportHeight() {
         onContentHeight(state.searchActive ? searchHeight : chatHeight)
+    }
+}
+
+/// Shown when no chat is open after the user closed one, or when WhatsApp Web has no chats to show.
+private struct NoChatCard: View {
+    let empty: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: empty ? "tray" : "bubble.left.and.bubble.right")
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(.secondary)
+            Text(empty ? String(localized: "No chats to show")
+                       : String(localized: "No chat open"))
+                .font(.headline)
+            Text(empty
+                 ? String(localized: "Archived chats stay on WhatsApp. Start a chat with + above.")
+                 : String(localized: "Pick a chat above, or search with +."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 40)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 

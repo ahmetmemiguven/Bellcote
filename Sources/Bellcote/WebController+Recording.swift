@@ -83,9 +83,9 @@ extension WebController {
 
     /// macOS asks once; the popover stays open under its window.
     static func askForMicrophone() async -> Bool {
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized: return true
-        case .notDetermined:
+        switch await MicrophoneAccess.read() {
+        case .allowed: return true
+        case .notAsked:
             GlassPopover.providerHolds += 1
             defer { GlassPopover.providerHolds = max(0, GlassPopover.providerHolds - 1) }
             return await AVCaptureDevice.requestAccess(for: .audio)

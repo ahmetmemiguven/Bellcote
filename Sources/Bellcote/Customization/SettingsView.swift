@@ -1,9 +1,9 @@
 import AppAccess
 import AppKit
-import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 
-// MARK: - Customization window
+// MARK: - Settings window
 
 struct SettingsView: View {
     @Bindable var state: AppState
@@ -39,7 +39,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Section("Customization") {
+                Section("Settings") {
                     ForEach(SettingsCategory.settings) { category in
                         Label(category.title, systemImage: category.symbol)
                             .tag(category)
@@ -76,7 +76,7 @@ struct SettingsView: View {
                     Button(action: onClose) {
                         Label("Close", systemImage: "xmark")
                     }
-                    .help("Close the Customization window (⌘W)")
+                    .help("Close the Settings window (⌘W)")
                     .keyboardShortcut("w", modifiers: .command)
                 }
             }
@@ -97,7 +97,7 @@ struct SettingsView: View {
         switch category {
         case .appearance: AppearancePane(state: state)
         case .notifications: NotificationsPane(state: state)
-        case .chatsMedia: ChatsMediaPane(state: state)
+        case .chatsMedia: ChatsMediaPane(state: state, services: services)
         case .keyboard: KeyboardPane(state: state, services: services)
         case .account: AccountPane(state: state, services: services)
         case .guide: HowToUsePane(state: state)
@@ -359,11 +359,13 @@ private struct NotificationsPane: View {
 
 private struct ChatsMediaPane: View {
     @Bindable var state: AppState
-    @State private var microphone = MicrophoneAccess.current
+    let services: SettingsServices
+    @State private var microphone = MicrophoneAccess.unknown
 
-    private var folderMissing: Bool {
-        guard let path = state.saveFolderPath else { return false }
-        return !SaveFolder.directoryExists(path)
+    /// Only Downloads has an icon of its own to read; a chosen folder may be on a volume that doesn't answer.
+    private var folderIcon: NSImage {
+        SaveFolder.isDownloads(state.saveFolder) ? NSWorkspace.shared.icon(forFile: SaveFolder.downloads.path)
+            : NSWorkspace.shared.icon(for: .folder)
     }
 
     var body: some View {
@@ -398,10 +400,12 @@ private struct ChatsMediaPane: View {
                 Toggle("Open photos and videos in Bellcote", isOn: $state.opensMediaInApp)
             }
 
-            PaneSection(title: String(localized: "Sending by drag and drop"),
+            StoredMediaSection(state: state, services: services)
+
+            PaneSection(title: String(localized: "Sending photos and files"),
                         footnote: state.confirmBeforeSending
-                            ? String(localized: "Photos, videos and files dropped on the popover first appear on a confirmation card showing the recipient, thumbnails and sizes. Nothing goes to WhatsApp until you press Send (↩).")
-                            : String(localized: "Dropped files are sent to the open chat right away, without asking.")) {
+                            ? String(localized: "Photos, videos and files you drop on the popover or paste with ⌘V first appear on a confirmation card showing the recipient, thumbnails and sizes. Nothing goes to WhatsApp until you press Send (↩).")
+                            : String(localized: "Dropped and pasted files are sent to the open chat right away, without asking.")) {
                 Toggle("Show a confirmation card before sending", isOn: $state.confirmBeforeSending)
             }
 
@@ -418,7 +422,7 @@ private struct ChatsMediaPane: View {
                         footnote: String(localized: "Right-click > Save and Show in Finder copy files to this folder, and WhatsApp documents download here too. The Save As panel opens here.")) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: state.saveFolder.path))
+                        Image(nsImage: folderIcon)
                             .resizable()
                             .frame(width: 20, height: 20)
                             .accessibilityHidden(true)
@@ -440,7 +444,7 @@ private struct ChatsMediaPane: View {
                         }
                     }
                     .controlSize(.small)
-                    if folderMissing {
+                    if state.saveFolderMissing {
                         Label("The chosen folder can't be found, so Downloads is used for now.",
                               systemImage: "exclamationmark.triangle")
                             .font(.caption)
@@ -449,9 +453,40 @@ private struct ChatsMediaPane: View {
                 }
             }
         }
+        .task { await state.refreshSaveFolder() }
     }
 
     private func chooseFolder() { SaveFolderPicker.present(state: state) }
+}
+
+/// The copies of opened photos and videos: whether to keep them, how much they take, and a way to delete them.
+private struct StoredMediaSection: View {
+    @Bindable var state: AppState
+    let services: SettingsServices
+    @State private var bytes: Int64?
+
+    var body: some View {
+        PaneSection(title: String(localized: "Opened photos and videos"),
+                    footnote: state.keepsOpenedMedia
+                        ? String(localized: "Photos, videos and voice messages you open stay on this Mac so they open right away next time: at most 1 GB, and nothing unused for 7 days. Files you saved yourself are never touched.")
+                        : String(localized: "Photos, videos and voice messages you open are deleted shortly after the popover closes and download again next time. Those opened in another app are deleted when Bellcote next starts. Files you saved yourself are never touched.")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Toggle("Keep opened photos and videos on this Mac", isOn: $state.keepsOpenedMedia)
+                HStack(spacing: 8) {
+                    Text("Stored now: \((bytes ?? 0).formatted(.byteCount(style: .file)))")
+                        .foregroundStyle(.secondary)
+                        .opacity(bytes == nil ? 0 : 1)
+                    Spacer(minLength: 8)
+                    Button("Clear Now") { Task { await services.clearOpenedMedia(false) } }
+                        .disabled((bytes ?? 0) == 0)
+                }
+            }
+        }
+        .task(id: state.mediaCacheChanges) { bytes = await services.openedMediaBytes() }
+        .onChange(of: state.keepsOpenedMedia) { _, keeps in
+            if !keeps { Task { await services.clearOpenedMedia(true) } }
+        }
+    }
 }
 
 // MARK: - Keyboard
@@ -526,7 +561,7 @@ struct KeyCap: View {
 private struct AccountPane: View {
     @Bindable var state: AppState
     let services: SettingsServices
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    private let loginItem = LoginItem.shared
     @State private var loginError: String?
     @State private var autoUpdates = false
     @State private var confirmsKeepRunning = false
@@ -555,10 +590,14 @@ private struct AccountPane: View {
             }
 
             PaneSection(title: String(localized: "Startup"), footnote: loginError) {
-                Toggle("Launch at login", isOn: Binding(
-                    get: { launchAtLogin },
-                    set: { setLaunchAtLogin($0) }
-                ))
+                HStack(spacing: 8) {
+                    Toggle("Launch at login", isOn: Binding(
+                        get: { loginItem.isEnabled ?? false },
+                        set: { setLaunchAtLogin($0) }
+                    ))
+                    .disabled(loginItem.isBusy || loginItem.isEnabled == nil)
+                    if loginItem.isBusy { ProgressView().controlSize(.small) }
+                }
             }
 
             PaneSection(title: String(localized: "Screen off"),
@@ -605,19 +644,16 @@ private struct AccountPane: View {
             }
         }
         .onAppear {
-            launchAtLogin = SMAppService.mainApp.status == .enabled
+            Task { await loginItem.refresh() }
             autoUpdates = services.automaticallyChecks()
         }
     }
 
     private func setLaunchAtLogin(_ on: Bool) {
-        do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            loginError = nil
-        } catch {
-            loginError = String(localized: "Couldn't change this setting. Move the app to the Applications folder and try again.")
+        Task {
+            loginError = await loginItem.set(on) == nil ? nil
+                : String(localized: "Couldn't change this setting. Move the app to the Applications folder and try again.")
         }
-        launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 }
 

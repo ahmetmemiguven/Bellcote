@@ -1,6 +1,6 @@
 # Bellcote — System & Application Architecture (ARCHITECTURE.md)
 
-This document outlines the single-app architecture of Bellcote, how the menu bar popover and the standalone Customization window coexist while keeping the Dock icon hidden, and how the background WhatsApp Web bridge operates.
+This document outlines the single-app architecture of Bellcote, how the menu bar popover and the standalone Settings window coexist while keeping the Dock icon hidden, and how the background WhatsApp Web bridge operates.
 
 ## 1. Single-App Architecture (Dock-Hidden + Independent Window)
 
@@ -12,15 +12,15 @@ Bellcote is packaged as a single native `.app` bundle (`Bellcote.app`), keeping 
 - Manages the menu bar icon, the 4 notification modes, and the dynamically sized Liquid Glass popover.
 - Communicates with WhatsApp Web via a headless/off-screen `WKWebView` session in the background, mapping incoming and outgoing events into native SwiftUI models without showing web UI.
 
-### Customization Window Scene (`Settings` / Independent Window)
+### Settings Window Scene (`Settings` / Independent Window)
 
 - Opens on demand via ⌘, or the gear icon inside the popover, bringing the window to the foreground (`NSApp.activate`) even though the Dock icon remains hidden.
-- Closing the Customization window leaves Bellcote running smoothly in the menu bar without quitting the process.
+- Closing the Settings window leaves Bellcote running smoothly in the menu bar without quitting the process.
 - Features a two-column layout: category sidebar on the left and a live preview stage (mini menu bar + live popover mockup) on the right.
 
 ## 2. In-Memory & Persisted State Layer
 
-Because both the popover and Customization window live inside the same process, settings synchronize instantaneously with zero IPC overhead:
+Because both the popover and Settings window live inside the same process, settings synchronize instantaneously with zero IPC overhead:
 
 - **Shared `@Observable` `AppState`:** Holds the bridge data (chat list, open chat, login state, messages of the open chat), per-chat drafts (in memory only, cleared on logout, capped at 50), search state, and the preferences: theme mode, glass tint and density, chat strip order, unread badge style, outgoing bubble tint, menu bar notification mode (1…4), animation character (A or B), the global shortcut and whether to confirm before sending files. It also holds the loading progress (`LoadingProgress`) and the page health result (`webChangedParts`). While search is open, incoming chat lists are buffered and applied when search ends so the selection does not jump.
 - **`UserDefaults` Persistence:** Automatically saves preferences locally on change and restores them on launch. Unknown stored values fall back to the defaults (system theme, badge mode, animation B). The last opened chat is also saved (`lastChat`) and reopened when the popover opens with no chat open.
@@ -32,7 +32,7 @@ Because both the popover and Customization window live inside the same process, 
 +-------------------------------------------------------------------+
 |                       Bellcote.app (Single Bundle)                |
 +---------------------------------+---------------------------------+
-|      Menu Bar Popover Scene     |    Customization Window Scene   |
+|      Menu Bar Popover Scene     |      Settings Window Scene      |
 |  - MenuBarController (AppKit)   |  - SettingsSidebarView          |
 |  - LiquidGlassPopover (SwiftUI) |  - LiveMenuBarSimulator         |
 |  - BubbleStrip & SearchMorph    |  - LivePopoverPreview           |
@@ -83,7 +83,7 @@ Sources/Bellcote/
   NativeChat.swift                Native message list, drop and reply handling
   Popover/GlassPopover.swift      Borderless transparent panel under the status item; its content view is the full-surface NSGlassEffectView
   Popover/PopoverController.swift Root view inside the glass: frost backing, top bar, web view, native chat, height updates
-  Customization/                  Customization window: SettingsWindowController, SettingsView, PreviewStage, AppearanceSync
+  Customization/                  Settings window: SettingsWindowController, SettingsView, PreviewStage, AppearanceSync
   Views/                          TopBar (+ search field), BubbleStrip, SearchResultsList, ChatHeader, ChatComposer, ContentRoot, Motion,
                                   MediaViews, MediaDrag, DropOverlay, SendConfirmCard, LoadingStatus, WebChangedBanner, Contrast
   State/                          AppState, Models, Preferences and pure value logic (below)
@@ -125,7 +125,7 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 - While the popover is open, the page is told it is visible and focused (`setActive`), so the open chat is marked as read.
 - `BridgeMedia.script` is injected after it and exposes `window.__wbMedia`. All selectors both scripts use are in `Selectors.swift`; when WhatsApp Web changes its markup, that table is the place to look.
 
-### Customization Window
+### Settings Window
 
 - `SettingsWindowController` owns one standalone window. It opens from ⌘,, the popover's gear and the right-click menu, activates the app so the window comes to the front, and keeps the `.accessory` policy, so no Dock icon appears. Closing it keeps the window in memory, so it reopens on the same section.
 - `SettingsView` has five settings sections (`SettingsCategory.settings`): Appearance (theme, glass density and tint, outgoing bubble color, animation character), Notifications (menu bar icon mode, message preview, Notification Center banners, haptics), Chats & Media (strip order, unread badge, media viewer, send confirmation, save folder), Keyboard (global shortcut, re-registered at once with a warning if another app holds it, and the popover shortcut list) and Account & System (provider card, log out, launch at login, screen-off pause, loading percent, Sparkle). The Help section (`SettingsCategory.help`) holds How to Use and About & Support (version, support card). Each control binds straight to `AppState`, which saves to `UserDefaults`.
@@ -140,6 +140,7 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 - Recording a voice message (`VoiceRecorder`, `VoiceRecorderBar`, `WebController+Recording`) drives WhatsApp Web's own recorder, which encodes, uploads and sends it: `voiceStart`, `voicePause`, `voiceResume`, `voiceSend` and `voiceCancel` press its buttons, found by the icon name in `<svg><title>` (the same in every language). The page gets the microphone only while a recording the user asked for is starting (`allowsCapture`), and never the camera. `getUserMedia` is wrapped to keep the stream, so its track shows whether the page is really listening and is stopped on every cancel. Closing the popover pauses the recording.
 - Every file written from WhatsApp (cache or save folder) gets the quarantine flag (`Quarantine`), without an origin URL because WhatsApp's media links carry tokens. Copies made by Save or drag keep it.
 - Navigation goes through `LinkPolicy`: a clicked link leaves the app only for `http`, `https`, `mailto` and `tel`; the main frame may load only `web.whatsapp.com`, WhatsApp's own domains, `about:` and `blob:`. When WebKit's content process dies, `ContentProcessRecovery` reloads the page up to 3 times a minute, then shows the load failure. A retry of a page that never showed the chat list or the QR code rebuilds the web view: the old WebContent process keeps scripts that failed on a bad network in its memory cache, and every reload in it fails the same way.
+- The hidden page runs with `inactiveSchedulingPolicy = .throttle`. WebKit's default would suspend it 8 minutes after the popover closes, and messages would then wait until something woke it (up to 90 minutes in a test page). A throttled page keeps running, and WebKit frees what it can rebuild (garbage, compiled scripts, caches) once, at the 8-minute mark. WebKit exempts a page that changes its title in the background, so `PageTitle` keeps the real title as loaded and sends WhatsApp's title, with the unread count, through the bridge; the web view's own title is still observed as a fallback. WebKit frees memory only once each time the page enters a window, and opening or closing the popover does not count, so `PageTrimPolicy` has `WebController.trim` take the page out of its window for 0.2 s: 10 minutes after the popover closes (WebKit frees nothing in the first 8), then every 30 minutes while it stays closed, never while something is in flight. All of these are public calls. Tried and dropped: WebKit's undocumented suspend calls (same memory, but not needed), JavaScript garbage collection alone (freed nothing), and leaving the page out of the window (the memory came back, and WhatsApp's sound was blocked meanwhile).
 - The right-click menu (`MediaContextMenu`) offers open, save, Save As and reveal in Finder. Saves go to the folder chosen in Chats & Media (`AppState.saveFolder`), or Downloads if none is set or it has gone missing; saved copies never overwrite (`video (1).mp4`). Bubbles can be dragged out to Finder as a file promise (`MediaDrag`) that downloads on drop if needed.
 
 ### Drag-and-Drop Sending
@@ -147,6 +148,7 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 - `DropOverlay` shows the "drop to send" frame over the chat. `StatusDropSpring` opens the popover when a file is dragged over the menu bar icon, and the popover does not close on resign-active while the mouse button is held. The popover's own outgoing drags and cache files are ignored, so a bubble dropped back is not re-sent.
 - `DropPlan` splits the dropped files into a media group (photos, GIFs, HEIC, videos) and a document group, at most 30 each, and refuses folders, unreadable and oversized files with a short reason.
 - With "Göndermeden önce sor" on (the default), `SendConfirmCard` shows the chat, each file's Quick Look thumbnail, name and size and anything left out. Return sends, Esc cancels, more drops are added to the card, and a chat switch drops it.
+- ⌘V takes the same way: `PasteCatcher` sees the key before the Edit menu does, and `PastedContent` decides between copied files, an image and plain text (left to the text field). Images become temporary files (`PastedImageFiles`), deleted once they are sent or cancelled, and at launch and logout.
 - Sending streams each file to the page in base64 chunks. `BridgeMedia.send` opens the composer's attach menu, catches the file input WhatsApp creates, sets the files on it and presses the preview's Send, only once the exact chat title is open. Synthetic drop and paste are fallbacks. Progress and errors show as a small pill above the composer.
 
 ### Loading and Page Health
@@ -169,5 +171,5 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 
 ### Notifications and Sound
 
-- A new message updates the status item. Notification Center banners are opt-in (`AppState.systemNotifications`, off by default, toggled in Customization → Notifications): `SystemNotifier` asks macOS for permission the first time, posts silent banners grouped per chat, leaves out the message text when `notificationPreviews` is off, and opens the chat when a banner is clicked.
+- A new message updates the status item. Notification Center banners are opt-in (`AppState.systemNotifications`, off by default, toggled in Settings → Notifications): `SystemNotifier` asks macOS for permission the first time, posts silent banners grouped per chat, leaves out the message text when `notificationPreviews` is off, and opens the chat when a banner is clicked.
 - WhatsApp Web's own notification sound is played while the popover is closed. `Bridge` overrides `HTMLMediaElement.play`: when the popover is closed, the sound is decoded and played through WebAudio instead of a media element, so WhatsApp never shows up in macOS Now Playing. When the popover closes, all playing media is paused, including detached `new Audio()` elements.

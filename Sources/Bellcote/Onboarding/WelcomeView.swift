@@ -5,7 +5,7 @@ import UserNotifications
 /// The Welcome window's content, in the spirit of a beta app's first screen: what Bellcote is, what's new
 /// in this version, what to test (beta builds only), the menu bar icon, the permissions, and the access
 /// provider's section, when it has one. Every permission is optional and can be granted later in
-/// Customization.
+/// Settings.
 struct WelcomeView: View {
     @Bindable var state: AppState
     let mode: OnboardingPlan.Mode
@@ -15,7 +15,7 @@ struct WelcomeView: View {
     let onDone: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var microphone = MicrophoneAccess.current
+    @State private var microphone = MicrophoneAccess.unknown
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,7 +49,7 @@ struct WelcomeView: View {
                             MenuBarIconRow()
                         }
                         WelcomeCard(title: String(localized: "Permissions", comment: "Welcome window section title."),
-                                    footnote: String(localized: "All are optional. You can change them later in Customization.")) {
+                                    footnote: String(localized: "All are optional. You can change them later in Settings.")) {
                             NotificationPermissionRow(state: state)
                             Divider()
                             FilePermissionRow(state: state)
@@ -307,7 +307,7 @@ private struct FilePermissionRow: View {
     var body: some View {
         PermissionRow(symbol: "arrow.down.doc",
                       title: String(localized: "File transfers"),
-                      detail: String(localized: "Photos, videos and documents you save from chats go to \(SaveFolder.displayName(for: state.saveFolder)). Files you send are read only when you pick or drop them."),
+                      detail: String(localized: "Photos, videos and documents you save from chats go to \(SaveFolder.displayName(for: state.saveFolder)). Files you send are read only when you pick, drop or paste them."),
                       granted: status == .allowed) {
             HStack(spacing: 10) {
                 switch status {

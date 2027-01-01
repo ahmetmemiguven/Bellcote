@@ -31,6 +31,13 @@ struct AppStateTests {
         #expect(AppState(defaults: freshDefaults()).opensMediaInApp == true)
     }
 
+    @Test func keepsOpenedMediaDefaultsToTrueAndPersists() {
+        let defaults = freshDefaults()
+        #expect(AppState(defaults: defaults).keepsOpenedMedia)
+        AppState(defaults: defaults).keepsOpenedMedia = false
+        #expect(!AppState(defaults: defaults).keepsOpenedMedia)
+    }
+
     @Test func opensMediaInAppPersists() {
         let defaults = freshDefaults()
         AppState(defaults: defaults).opensMediaInApp = false

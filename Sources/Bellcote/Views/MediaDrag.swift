@@ -57,13 +57,13 @@ struct MediaContextMenu: View {
     var saveTitle: String = SaveFolder.menuTitle(for: SaveFolder.downloads)
     let onAction: (FileAction) -> Void
     var onReply: (() -> Void)? = nil
+    var onReact: ((String) -> Void)? = nil
     var opensInApp = false
 
     var body: some View {
-        if let onReply {
-            Button("Reply", action: onReply)
-            Divider()
-        }
+        if let onReply { Button("Reply", action: onReply) }
+        if let onReact { ReactMenu(onReact: onReact) }
+        if onReply != nil || onReact != nil { Divider() }
         Button(MediaOpenRoute.menuTitle(kind: kind, inApp: opensInApp)) { onAction(.open) }
         if kind != .document {
             Button(saveTitle) { onAction(.save) }

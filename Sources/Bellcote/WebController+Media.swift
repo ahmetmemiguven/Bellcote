@@ -41,6 +41,7 @@ struct PendingMediaFetch {
 
 extension WebController {
     func sendFiles(_ plan: DropPlan, to title: String) async {
+        defer { PastedImageFiles.shared.discard(plan.files) }
         guard state.accessPolicy.allowsChatActions else { return }
         #if DEBUG
         if let demo {
@@ -141,29 +142,65 @@ extension WebController {
             guard let url = await localFile(for: message.id, attachment: attachment) else {
                 mediaLog.error("media: could not get the file (\(attachment.kind.rawValue, privacy: .public))")
                 NSSound.beep()
-                media.upload = .failed(Self.fetchFailureMessage(for: attachment.kind))
+                if attachment.kind == .document, let folder = silentFolders[attachment.fileName] {
+                    media.upload = .failed(Self.silentFolderMessage(folder))
+                } else {
+                    media.upload = .failed(Self.fetchFailureMessage(for: attachment.kind))
+                }
                 return
+            }
+            let key = MediaCache.folderName(for: message.id)
+            mediaInUse[key, default: 0] += 1
+            defer {
+                mediaInUse[key]! -= 1
+                if mediaInUse[key] == 0 { mediaInUse[key] = nil }
+                if !isVisible { discardOpenedMediaSoon() }
             }
             mediaLog.notice("media: file ready, performing \(String(describing: action), privacy: .public)")
             switch action {
             case .open, .openExternally:
+                handedOutMedia.insert(key)
                 Self.open(url, kind: attachment.kind)
             case .save:
                 if attachment.kind == .document { Self.reveal(url); return }
-                if let saved = await Self.copy(url, to: state.saveFolder) { Self.announceDownload(saved) }
+                guard let folder = await folderForSaving() else { return }
+                if let saved = await Self.copy(url, to: folder) { Self.announceDownload(saved) } else { saveFailed() }
             case .saveAs:
-                Self.saveAs(url, startingIn: state.saveFolder)
+                if await !Self.saveAs(url, startingIn: state.saveFolderForSaving(within: .seconds(2)).url ?? SaveFolder.downloads) { saveFailed() }
             case .reveal:
                 if attachment.kind == .document { Self.reveal(url); return }
-                if let saved = await Self.copy(url, to: state.saveFolder) {
+                guard let folder = await folderForSaving() else { return }
+                if let saved = await Self.copy(url, to: folder) {
                     Self.announceDownload(saved)
                     Self.reveal(saved)
-                }
+                } else { saveFailed() }
             }
         }
     }
 
-    func localFile(for messageID: String, attachment: MessageMedia) async -> URL? {
+    /// nil after telling the user that the folder doesn't answer.
+    private func folderForSaving() async -> URL? {
+        switch await state.saveFolderForSaving() {
+        case .ready(let url): return url
+        case .silent(let name):
+            saveFailed(Self.silentFolderMessage(name))
+            return nil
+        }
+    }
+
+    nonisolated static func silentFolderMessage(_ name: String) -> String {
+        String(localized: "Couldn't save · the folder “\(name)” isn't responding")
+    }
+
+    private func saveFailed(_ message: String = String(localized: "Couldn't save the file")) {
+        mediaLog.error("media: could not save the file")
+        NSSound.beep()
+        if !media.upload.isSending { media.upload = .failed(message) }
+    }
+
+    /// `forDrag`: the app it is dropped on may read the file later.
+    func localFile(for messageID: String, attachment: MessageMedia, forDrag: Bool = false) async -> URL? {
+        if forDrag { handedOutMedia.insert(MediaCache.folderName(for: messageID)) }
         #if DEBUG
         if let demo { return demo.localFile(for: attachment) }
         #endif
@@ -241,8 +278,12 @@ extension WebController {
         media.setFetching(key, false)
         if let url {
             let keep = url.deletingLastPathComponent()
-            Task.detached(priority: .utility) { MediaCache.shared.prune(keep: keep) }
+            Task {
+                await Task.detached(priority: .utility) { MediaCache.shared.prune(keep: keep) }.value
+                state.mediaCacheChanges += 1
+            }
         }
+        if !isVisible { discardOpenedMediaSoon() } // the popover closed before the download ended
         return url
     }
 
@@ -362,12 +403,73 @@ extension WebController {
         return target
     }
 
+    /// At launch.
     func pruneMediaCache() {
-        Task.detached(priority: .utility) { MediaCache.shared.prune() }
+        let keeps = state.keepsOpenedMedia
+        Task {
+            await Task.detached(priority: .utility) {
+                if keeps { MediaCache.shared.prune() } else { MediaCache.shared.clear() }
+                PastedImageFiles.shared.clear()
+            }.value
+            state.mediaCacheChanges += 1
+        }
     }
 
     func clearMediaCache() {
-        Task.detached(priority: .utility) { MediaCache.shared.clear() }
+        Task.detached(priority: .utility) {
+            MediaCache.shared.clear()
+            PastedImageFiles.shared.clear()
+        }
+    }
+
+    private var inDemo: Bool {
+        #if DEBUG
+        return demo != nil // shares the cache folder with the real app
+        #else
+        return false
+        #endif
+    }
+
+    /// With "Keep opened photos and videos" off. The pause lets another app that was just given a file read it,
+    /// and saves a second download when the popover opens again at once.
+    func discardOpenedMediaSoon(after delay: Duration = .seconds(30)) {
+        mediaDiscard?.cancel()
+        guard !state.keepsOpenedMedia, !inDemo else { return }
+        mediaDiscard = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled, !self.isVisible, !self.state.keepsOpenedMedia else { return }
+            await self.clearMedia(except: self.handedOutMedia)
+        }
+    }
+
+    /// Files other apps still show stay until the next launch.
+    func discardOpenedMediaAtQuit() {
+        guard !state.keepsOpenedMedia, !inDemo else { return }
+        MediaCache.shared.clear(except: handedOutMedia.union(mediaInUse.keys))
+    }
+
+    /// The user's Clear Now, or keeping turned off: then files other apps still show stay (`sparingHandedOut`).
+    func clearOpenedMedia(sparingHandedOut: Bool) async {
+        guard !inDemo else {
+            demoMediaBytes = 0
+            state.mediaCacheChanges += 1
+            return
+        }
+        voice.stop()
+        if !sparingHandedOut { handedOutMedia = [] }
+        await clearMedia(except: handedOutMedia)
+    }
+
+    /// Never touches a download under way, or a file being copied or waiting for the Save As panel.
+    private func clearMedia(except spared: Set<String>) async {
+        let keep = spared.union(mediaFetches.keys).union(mediaInUse.keys)
+        await Task.detached(priority: .userInitiated) { MediaCache.shared.clear(except: keep) }.value
+        state.mediaCacheChanges += 1
+    }
+
+    func openedMediaBytes() async -> Int64 {
+        if inDemo { return demoMediaBytes }
+        return await Task.detached(priority: .utility) { MediaCache.shared.bytes }.value
     }
 
     // MARK: Documents: save folder
@@ -375,12 +477,15 @@ extension WebController {
     /// Documents download one at a time; a second click on the same document awaits the first. Which
     /// request a download belongs to is known only because a single document is awaited (see `downloadDidFinish`).
     private func downloadDocument(messageID: String, name: String) async -> URL? {
-        if let url = media.localFile(named: name) { return url }
         let key = messageID.isEmpty ? name : messageID
         media.setDownloading(name, true)
+        if let url = await media.localFile(named: name) {
+            media.setDownloading(name, false)
+            return url
+        }
         let url = await documentFetches.run(key) { [weak self] () -> URL? in
             guard let self else { return nil }
-            if let url = self.media.localFile(named: name) { return url }
+            if let url = await self.media.localFile(named: name) { return url }
             return await self.downloadDocumentNow(messageID: messageID, name: name)
         }
         media.setDownloading(name, false)
@@ -388,6 +493,7 @@ extension WebController {
     }
 
     private func downloadDocumentNow(messageID: String, name: String) async -> URL? {
+        silentFolders[name] = nil
         let url: URL? = await withCheckedContinuation { continuation in
             let done = Once<URL?> { continuation.resume(returning: $0) }
             pendingFileAction = PendingFileAction(name: name, started: Date(), completion: done)
@@ -410,7 +516,7 @@ extension WebController {
         return url
     }
 
-    private func finishDocument(_ url: URL?) {
+    func finishDocument(_ url: URL?) {
         guard let pending = pendingFileAction else { return }
         pendingFileAction = nil
         pending.completion(url)
@@ -454,11 +560,11 @@ extension WebController {
     }
 
     nonisolated static func copy(_ url: URL, to folder: URL) async -> URL? {
-        await Task.detached(priority: .userInitiated) { () -> URL? in
+        await SystemCall.run { () -> URL? in
             let target = uniqueURL(in: folder, name: url.lastPathComponent)
             do { try FileManager.default.copyItem(at: url, to: target) } catch { return nil }
             return target
-        }.value
+        }
     }
 
     /// Makes the Downloads stack in the Dock bounce (the same notification Safari posts).
@@ -467,27 +573,59 @@ extension WebController {
             name: Notification.Name("com.apple.DownloadFileFinished"), object: url.path)
     }
 
-    static func saveAs(_ url: URL, startingIn folder: URL) {
+    /// False when the file couldn't be written; true also when the user cancels.
+    static func saveAs(_ url: URL, startingIn folder: URL) async -> Bool {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = url.lastPathComponent
         panel.directoryURL = folder
         panel.canCreateDirectories = true
         NSApp.activate()
-        panel.begin { result in
-            guard result == .OK, let dest = panel.url else { return }
-            Task.detached(priority: .userInitiated) {
-                let fm = FileManager.default
-                if fm.fileExists(atPath: dest.path) { try? fm.removeItem(at: dest) }
-                try? fm.copyItem(at: url, to: dest)
+        guard await panel.begin() == .OK, let dest = panel.url else { return true }
+        return await SystemCall.run { write(url, to: dest) }
+    }
+
+    /// Copies first and swaps the copy in, so a failed copy never costs the file it was to replace.
+    nonisolated static func write(_ url: URL, to dest: URL) -> Bool {
+        let fm = FileManager.default
+        do {
+            guard fm.fileExists(atPath: dest.path) else {
+                try fm.copyItem(at: url, to: dest)
+                return true
             }
-        }
+            let dir = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: dest, create: true)
+            defer { try? fm.removeItem(at: dir) }
+            let copy = dir.appendingPathComponent(dest.lastPathComponent)
+            try fm.copyItem(at: url, to: copy)
+            _ = try fm.replaceItemAt(dest, withItemAt: copy, options: .usingNewMetadataOnly)
+            return true
+        } catch { return false }
     }
 
     // MARK: WKDownloadDelegate (the target is recorded in `download(_:decideDestinationUsing:…)`)
 
     func downloadDidFinish(_ download: WKDownload) {
-        guard let target = downloadTargets.removeValue(forKey: ObjectIdentifier(download)) else { return }
-        if !Quarantine.mark(target.url) { mediaLog.error("download: could not set the quarantine flag") }
+        guard let target = downloadTargets[ObjectIdentifier(download)] else { return }
+        Task { @MainActor in
+            let marked = await SystemCall.run(within: .seconds(8)) { Quarantine.mark(target.url) }
+            // Gone when the page was reloaded meanwhile. `download` is held here, so its identifier stays its own.
+            guard downloadTargets.removeValue(forKey: ObjectIdentifier(download)) != nil else { return }
+            if marked != true { mediaLog.error("download: could not set the quarantine flag") }
+            // The media cache is on this Mac's own disk, so only a document's folder can be the silent one.
+            if marked == nil, pendingMediaFetch?.target != target.url {
+                documentFolderSilent(target.url.deletingLastPathComponent().lastPathComponent)
+            } else {
+                downloaded(target)
+            }
+        }
+    }
+
+    /// The pending document fails because its folder's volume doesn't answer.
+    func documentFolderSilent(_ folder: String) {
+        if let pending = pendingFileAction { silentFolders[pending.name] = folder }
+        finishDocument(nil)
+    }
+
+    private func downloaded(_ target: (name: String, url: URL)) {
         if let p = pendingMediaFetch, p.target == target.url {
             mediaLog.notice("media: download finished")
             finishMediaFetch(p.token, target.url)
@@ -505,6 +643,7 @@ extension WebController {
     }
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        decidingDownloads.removeValue(forKey: ObjectIdentifier(download))
         let target = downloadTargets.removeValue(forKey: ObjectIdentifier(download))
         if let p = pendingMediaFetch, let target, p.target == target.url {
             mediaLog.error("media: download failed: \(error.localizedDescription, privacy: .public)")
@@ -521,6 +660,7 @@ extension WebController {
         media.reset()
         recorder.pageLost() // after the reset, which would clear its message
         downloadTargets = [:]
+        decidingDownloads = [:]
         finishDocument(nil)
         if let p = pendingMediaFetch { finishMediaFetch(p.token, nil) }
     }

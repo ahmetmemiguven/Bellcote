@@ -1,6 +1,6 @@
 import Foundation
 
-/// Topics of the "How to Use" page in the Customization window. The steps describe the app as it
+/// Topics of the "How to Use" page in the Settings window. The steps describe the app as it
 /// works today; keep them in line with the README when a feature changes.
 enum GuideTopic: String, CaseIterable, Identifiable {
     case signIn
@@ -88,7 +88,7 @@ enum GuideTopic: String, CaseIterable, Identifiable {
             ]
         case .media:
             return [
-                String(localized: "Drop photos, videos or files on the popover, or drag them onto the menu bar icon to open it first."),
+                String(localized: "Drop photos, videos or files on the popover, or drag them onto the menu bar icon to open it first. You can also paste them with ⌘V."),
                 String(localized: "A card shows who gets them. Return sends and Esc cancels; you can turn the card off in Chats & Media."),
                 context.opensMediaInApp
                     ? String(localized: "Click a photo or video to open it in the viewer. Hover it for the save and Show in Finder buttons, or drag it to Finder.")
@@ -97,7 +97,7 @@ enum GuideTopic: String, CaseIterable, Identifiable {
             ]
         case .menuBar:
             return [
-                String(localized: "New messages show on the menu bar icon. Notification Center banners are optional, in Customization → Notifications. The count resets when you open the popover."),
+                String(localized: "New messages show on the menu bar icon. Notification Center banners are optional, in Settings → Notifications. The count resets when you open the popover."),
                 String(localized: "Right-click the icon → Notification Mode to choose a badge, the sender's name, an icon fill or the latest senders' avatars."),
                 String(localized: "With avatars, hover or scroll over the stack and click a face to open that chat."),
             ]

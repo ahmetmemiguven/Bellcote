@@ -57,21 +57,23 @@ enum WhatsNew {
         var id: String { symbol + title }
     }
 
-    /// This version is the first to use the microphone, so people who update see that permission too.
-    /// Set it to false in the next release.
-    static let introducesMicrophone = true
+    /// True only in the first version that uses the microphone (1.1.0), so people who update see that permission too.
+    static let introducesMicrophone = false
 
     static var items: [Item] {
         [
-            Item(symbol: "mic",
-                 title: String(localized: "Record voice messages", comment: "What's New item title."),
-                 detail: String(localized: "With nothing typed, the send button is a microphone. Pause, go on, delete or send, also as a reply.")),
-            Item(symbol: "play.circle",
-                 title: String(localized: "Listen in the chat", comment: "What's New item title."),
-                 detail: String(localized: "Voice messages play in their bubble. Drag the bar to move, right-click to save.")),
-            Item(symbol: "arrow.clockwise",
-                 title: String(localized: "Recovers on its own", comment: "What's New item title."),
-                 detail: String(localized: "If WhatsApp Web gets stuck while opening on a slow network, Bellcote tries again by itself.")),
+            Item(symbol: "doc.on.clipboard",
+                 title: String(localized: "Paste pictures and files", comment: "What's New item title."),
+                 detail: String(localized: "Press ⌘V in a chat to send a screenshot, a copied picture or files copied in Finder.")),
+            Item(symbol: "face.smiling",
+                 title: String(localized: "Emoji reactions", comment: "What's New item title."),
+                 detail: String(localized: "Reactions show on the bubble. Right-click a message and choose React to add yours.")),
+            Item(symbol: "arrowshape.turn.up.left",
+                 title: String(localized: "Reply from the banner", comment: "What's New item title."),
+                 detail: String(localized: "Answer a message right in its Notification Center banner.")),
+            Item(symbol: "leaf",
+                 title: String(localized: "Lighter in the background", comment: "What's New item title."),
+                 detail: String(localized: "Bellcote uses less memory while the popover is closed, and messages no longer arrive late.")),
         ]
     }
 
@@ -79,7 +81,7 @@ enum WhatsNew {
     static var testNotes: [String] {
         [
             String(localized: "Allow notifications and file access here, then check that a banner appears and a saved photo lands in the folder."),
-            String(localized: "Record a voice message, pause it, go on and send it. Does it play on your phone and in the chat here?"),
+            String(localized: "Paste a screenshot, react to a message and answer one from its banner. Does each arrive on your phone?"),
             String(localized: "Keep Bellcote running for a day, with sleep and a locked screen in between. Do your chats still show up in the strip?"),
             String(localized: "Turn Bellcote off in System Settings → Menu Bar, then open it again from Applications. Does it tell you how to bring the icon back?"),
             String(localized: "Something wrong? Choose Copy Diagnostic Info from the icon's right-click menu and paste it into your feedback."),
@@ -121,7 +123,7 @@ enum FileAccess {
     static let systemSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
 }
 
-/// The folder picker for saved files, used by Customization and the Welcome window.
+/// The folder picker for saved files, used by Settings and the Welcome window.
 @MainActor enum SaveFolderPicker {
     static func present(state: AppState, onChosen: (() -> Void)? = nil) {
         let panel = NSOpenPanel()

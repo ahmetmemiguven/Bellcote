@@ -16,9 +16,16 @@ enum Bridge {
   }
 """#
 
+    /// Takes WebRTC away from the page. On a ringing call WhatsApp would look for network paths, and macOS
+    /// would ask whether Bellcote may find devices on local networks. Without it WhatsApp treats the browser
+    /// as one that can't call (read from its code, 2026-12): calls don't start here, missed calls still show
+    /// in the chat. Nothing else in WhatsApp Web uses it; voice messages record with `getUserMedia`.
+    static let noCalls = "delete window.RTCPeerConnection;"
+
     static let script = #"""
 (function () {
   if (window.__bellcote) return;
+  \#(noCalls)
 
   const SEL = \#(Selectors.json);
   const qk = (key, root) => {
@@ -329,7 +336,7 @@ enum Bridge {
       }
       const state = { type: 'state', loggedIn: loggedIn && !!qk('sidePanel'), compact: compact,
                       current: currentTitle(rows), currentId: currentKey(rows), chats: chats,
-                      publishStalls: publishStalls };
+                      listEmpty: !chats.length && listEmpty(rows), publishStalls: publishStalls };
       const json = JSON.stringify(state);
       // A search may have started while avatars loaded, or this pass was given up and a newer one runs.
       if (searching || pass !== busySince) return;
@@ -691,6 +698,18 @@ enum Bridge {
     return '';
   }
 
+  // The corner button holds one image per different emoji and, when more people reacted, their number.
+  // `textContent` leaves the images' alt text out: a keycap emoji has a digit in it.
+  function readReactions(row) {
+    const bubble = qk('reactionBubble', row);
+    if (!bubble) return {};
+    const emoji = Array.from(bubble.querySelectorAll('img[alt]')).map((i) => i.getAttribute('alt')).filter(Boolean);
+    if (!emoji.length) return {};
+    const number = parseInt(bubble.textContent.replace(/\D/g, ''), 10);
+    return { reactions: Array.from(new Set(emoji)), reactionCount: number || emoji.length };
+  }
+
+  const reactedWhileEmpty = new WeakSet();
   function readMessages(chat) {
     const main = qk('mainPanel');
     if (!main) return [];
@@ -704,7 +723,17 @@ enum Bridge {
       const id = dataId || ('row-' + index + '-' + textOf(row).slice(0, 24));
       // Albums have no msg-container; the album counts as the bubble (otherwise its times look like system rows).
       const box = qk('messageContainer', row) || qk('messageAlbum', row);
-      if (!box && dataId && rowCache.has(dataId)) { items.push(rowCache.get(dataId)); continue; }
+      const reacted = !box && !!qk('reactionBubble', row); // sits outside the bubble, so it may outlive it
+      if (!box && dataId && rowCache.has(dataId)) {
+        const item = rowCache.get(dataId);
+        // Rows that lose the button together with the bubble keep the cached reactions; if it was still there
+        // on the empty row and goes later, the reactions were taken back.
+        if (reacted) { Object.assign(item, readReactions(row)); reactedWhileEmpty.add(item); }
+        else if (reactedWhileEmpty.delete(item)) { delete item.reactions; delete item.reactionCount; }
+        items.push(item);
+        continue;
+      }
+      if (reacted) continue; // a message not read yet, not a notice
       if (!box) {
         // Short notices only; long ones (encryption, business, username) are skipped. Day separators are
         // built in Swift from each message's date (DayDivider): WhatsApp no longer draws them as rows.
@@ -746,6 +775,9 @@ enum Bridge {
         const m = window.__wbMedia && window.__wbMedia.describe(box, !!text);
         if (m) Object.assign(item, m);
       } catch (e) {}
+      Object.assign(item, readReactions(row));
+      const call = text ? null : qk('callTitle', box); // a notice, though WhatsApp draws it in a bubble
+      if (call) Object.assign(item, { kind: 'system', media: false, text: [textOf(call), time].filter(Boolean).join(' · ') });
       if (dataId) {
         rowCache.delete(dataId); // most recently seen goes last; the oldest are dropped
         rowCache.set(dataId, item);
@@ -1081,16 +1113,20 @@ enum Bridge {
     if (on) busyTimer = setTimeout(() => { sendBusy = false; }, 15000);
   }
 
-  async function insertText(title, text, mentions) {
+  // `guard` compares names, and two chats can share one. With a chat ID the selected row must be that chat;
+  // when the row can't be read, nothing is sent.
+  const guardChat = (title, key) => guard(title) || (key && currentKey(chatRows()) !== key ? 'wrong-chat' : '');
+
+  async function insertText(title, text, mentions, key) {
     setSendBusy(true);
     await lookups; // a running lookup must not empty the box mid-send
-    const outcome = await insertTextNow(title, text, mentions).catch(() => 'error');
+    const outcome = await insertTextNow(title, text, mentions, key).catch(() => 'error');
     if (outcome !== 'inserted') setSendBusy(false);
     return outcome;
   }
 
-  async function insertTextNow(title, text, mentions) {
-    const bad = guard(title);
+  async function insertTextNow(title, text, mentions, key) {
+    const bad = guardChat(title, key);
     if (bad) return bad;
     const box = await waitFor(composer, 3000);
     if (!box) return 'no-composer';
@@ -1114,7 +1150,7 @@ enum Bridge {
       }
       const expected = parts.filter((p) => p.name).length;
       if (!(await waitFor(() => inserted() && chipCount(box) === expected, 800))) { clearBox(box); return 'not-inserted'; }
-      const late = guard(title);
+      const late = guardChat(title, key);
       if (late) { clearBox(box); return late; }
       return 'inserted';
     }
@@ -1127,18 +1163,18 @@ enum Bridge {
       box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
       if (!(await waitFor(inserted, 800))) { clearBox(box); return 'not-inserted'; }
     }
-    const late = guard(title);
+    const late = guardChat(title, key);
     if (late) { clearBox(box); return late; }
     return 'inserted';
   }
 
-  async function submitText(title) {
+  async function submitText(title, key) {
     const box = composer();
     const fail = (why) => { clearBox(box); return why; };
     if (!box || !textOf(box)) return 'no-text';
     const sendButton = () => qk('sendButton');
     const send = await waitFor(sendButton, 1500);
-    const bad = guard(title);
+    const bad = guardChat(title, key);
     if (bad) return fail(bad);
     if (composer() !== box) return fail('composer-changed');
     if (send) {
@@ -1171,14 +1207,18 @@ enum Bridge {
   // showed up in macOS Now Playing as "(N) WhatsApp". Voice messages play normally while it's open.
   const sndBuffers = new Map();
   const liveMedia = new Set();
+  // Sound -> when it ends. Like the element itself, a sound that is still playing isn't started again:
+  // WhatsApp plays the chime twice for a missed call (the call and its message).
+  const soundingUntil = new Map();
   let audioCtx = null;
   // A page rebuilt after the screen-off pause starts quiet: messages that arrived meanwhile load as
   // history and must not chime. Bellcote turns it off once the chat list is back.
   let quiet = !!window.__wbStartQuiet;
   async function playQuiet(el) {
+    const src = el.currentSrc || el.src;
+    if (!src || el.muted || Date.now() < (soundingUntil.get(src) || 0)) return;
+    soundingUntil.set(src, Date.now() + 3000); // while it loads
     try {
-      const src = el.currentSrc || el.src;
-      if (!src) return;
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       let buf = sndBuffers.get(src);
       if (!buf) {
@@ -1190,11 +1230,12 @@ enum Bridge {
       const node = audioCtx.createBufferSource();
       node.buffer = buf;
       const gain = audioCtx.createGain();
-      gain.gain.value = el.muted ? 0 : (typeof el.volume === 'number' ? el.volume : 1);
+      gain.gain.value = typeof el.volume === 'number' ? el.volume : 1;
       node.connect(gain); gain.connect(audioCtx.destination);
       if (audioCtx.state === 'suspended') await audioCtx.resume();
       node.start(0);
-    } catch (e) {}
+      soundingUntil.set(src, Date.now() + buf.duration * 1000);
+    } catch (e) { soundingUntil.delete(src); }
   }
   try {
     const realPlay = HTMLMediaElement.prototype.play;
@@ -1299,6 +1340,42 @@ enum Bridge {
     return 'ok';
   }
 
+  // Every chat archived (or none yet): no row has a name, and the left panel holds at most one row,
+  // the "Archived" button. A broken row selector instead finds many nameless rows, or the list's grid
+  // still counts rows (aria-rowcount), so it isn't taken for an empty list. If the list's own box
+  // isn't found, the rows are counted in the whole left panel: a broken chatPane selector with working
+  // rows still reports "chat list not found". Whether WhatsApp Web keeps #pane-side with every chat
+  // archived isn't measured, so a missing box alone doesn't count as broken.
+  function listEmpty(rows) {
+    const side = qk('sidePanel');
+    if (!side || qk('startupProgress')) return false;
+    if (rows.some((r) => !!rowTitle(r))) return false;
+    if (qak('chatRow', side).length > 1) return false;
+    const pane = qk('chatPane');
+    const grid = pane && qk('listGrid', pane);
+    const count = grid ? parseInt(grid.getAttribute('aria-rowcount') || '0', 10) : 0;
+    return !(count > 1);
+  }
+
+  // Closes the open chat the way WhatsApp Web's own Escape key does. Returns true once #main is gone.
+  async function closeChat() {
+    if (!qk('mainPanel')) return true;
+    const esc = { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true };
+    const press = (el) => {
+      el.dispatchEvent(new KeyboardEvent('keydown', esc));
+      el.dispatchEvent(new KeyboardEvent('keyup', esc));
+    };
+    press(composer() || qk('mainPanel'));
+    let gone = await waitFor(() => !qk('mainPanel'), 800);
+    if (!gone) {
+      press(document.body);
+      gone = await waitFor(() => !qk('mainPanel'), 1500);
+    }
+    lastState = '';
+    publish();
+    return !!gone;
+  }
+
   // Not sent while searching: the list shows results then.
   function healthReport() {
     const loggedIn = !!qk('sidePanel');
@@ -1309,6 +1386,7 @@ enum Bridge {
       type: 'health', loggedIn: loggedIn, chatOpen: chatOpen,
       chat: currentKey(rows) || currentTitle(rows),
       chatList: rows.some((r) => !!rowTitle(r)),
+      listEmpty: listEmpty(rows),
       messageList: !!main && qak('messageRow', main).length > 0,
       composer: !!composer()
     };
@@ -1319,11 +1397,11 @@ enum Bridge {
   }, 3000);
 
   window.__bellcote = {
-    insert: (title, text, mentions) => insertText(title, text, mentions),
+    insert: (title, text, mentions, key) => insertText(title, text, mentions, key),
 
     mentionCandidates: (title, query) => mentionCandidates(title, query),
 
-    submit: (title) => submitText(title).finally(() => setSendBusy(false)),
+    submit: (title, key) => submitText(title, key).finally(() => setSendBusy(false)),
 
     setActive: (on) => setActive(on),
 
@@ -1334,6 +1412,8 @@ enum Bridge {
     openTitle: (title) => openByTitle(title),
 
     openKey: (key, title) => openByKey(key, title),
+
+    closeChat: () => closeChat(),
 
     setCompact: (on) => { compact = !!on; applyLayout(); publish(); return compact; },
 

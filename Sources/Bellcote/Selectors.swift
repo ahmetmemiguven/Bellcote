@@ -93,6 +93,10 @@ enum Selectors {
         SelectorEntry(key: "messageAlbum",
                       purpose: "Album (photos sent in a row, in one bubble). The older shape has no msg-container; the newer media-album sits inside one.",
                       candidates: ["[data-testid=\"image-album\"]", "[data-testid=\"media-album\"]"]),
+        // Live (2026-12): the title is the first line of the block after the icon; "Click to call back" follows it.
+        SelectorEntry(key: "callTitle",
+                      purpose: "Title of a call's row, e.g. \"Missed video call\". The row has no message text.",
+                      candidates: ["[data-testid=\"call-log-icon-chip\"] + * > :first-child"]),
         SelectorEntry(key: "messageMeta",
                       purpose: "Time and tick area of the bubble.",
                       candidates: ["[data-testid=\"msg-meta\"]"]),
@@ -119,6 +123,10 @@ enum Selectors {
         SelectorEntry(key: "quotedMessage",
                       purpose: "Replied-to (quoted) message box.",
                       candidates: ["[data-testid=\"quoted-message\"]"]),
+        SelectorEntry(key: "reactionBubble",
+                      purpose: "Button in the bubble's corner with the message's emoji reactions; each emoji is an <img alt>.",
+                      // Live (2026-12); its aria-label reads "reaction 👍. View reactions".
+                      candidates: ["[data-testid=\"reaction-bubble\"]"]),
         SelectorEntry(key: "mediaDocument",
                       purpose: "Document message icon.",
                       candidates: ["[data-icon*=\"PDF\"], [data-icon*=\"document\"], [data-icon^=\"doc\"]"]),

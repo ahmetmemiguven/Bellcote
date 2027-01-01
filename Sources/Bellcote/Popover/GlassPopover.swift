@@ -16,7 +16,7 @@ import AppKit
     var isShown: Bool { opened && !closing }
     var window: NSWindow { panel }
     var settingsTab: SettingsTab?
-    /// Windows a click in doesn't close the popover (the Customization window, so changes show live here).
+    /// Windows a click in doesn't close the popover (the Settings window, so changes show live here).
     var companionWindows: () -> [NSWindow] = { [] }
 
     func setAlpha(_ alpha: CGFloat) {
@@ -231,7 +231,7 @@ import AppKit
     /// process (sandbox), so all three close paths check this flag.
     static var holdOpen = false
 
-    /// Losing focus before this moment doesn't close the popover. Hiding the Dock icon when the Customization
+    /// Losing focus before this moment doesn't close the popover. Hiding the Dock icon when the Settings
     /// window closes makes the app inactive for a moment; the popover stays and takes focus back.
     static var ignoresResignUntil = Date.distantPast
 

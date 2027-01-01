@@ -45,7 +45,10 @@ struct NativeChatView: View {
             sendConfirmation
             uploadStatus
             replyBar
-            ChatComposer(state: state, web: web, openPendingLink: openPendingLink, chooseFiles: chooseFiles(asDocuments:))
+            ChatComposer(state: state, web: web, openPendingLink: openPendingLink,
+                         confirmPendingSend: { if let pending = media.pendingSend { confirmPendingSend(pending) } },
+                         chooseFiles: chooseFiles(asDocuments:),
+                         pasteFiles: pasteFiles)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle()) // keep clicks from reaching the transparent web view below
@@ -108,16 +111,19 @@ struct NativeChatView: View {
                                         onAction: { web.perform($0, on: msg) },
                                         saveTitle: SaveFolder.menuTitle(for: state.saveFolder),
                                         opensInApp: state.opensMediaInApp,
-                                        loadFile: { [web] in await web.localFile(for: msg.id, attachment: attachment) },
+                                        loadFile: { [web] in await web.localFile(for: msg.id, attachment: attachment, forDrag: true) },
                                         onReply: msg.canReply ? { startReply(to: msg) } : nil,
+                                        onReact: msg.canReact ? { [web] in web.react($0, to: msg) } : nil,
                                         onCellAction: { index, action in web.perform(action, on: msg.albumCell(index)) },
-                                        readMore: { [web] in await web.readMore(msg) }
+                                        readMore: { [web] in await web.readMore(msg) },
+                                        readAll: { [web] in await web.readMore(msg, all: true) }
                                     )
                                 } else {
                                     MessageBubble(msg: msg,
                                                   outgoingGlass: state.outgoingBubbleTint.glass(glassTint: state.glassTint),
                                                   showSender: row.showSender,
                                                   onReply: { startReply(to: msg) },
+                                                  onReact: { [web] in web.react($0, to: msg) },
                                                   readMore: { [web] all in await web.readMore(msg, all: all) },
                                                   voice: msg.attachment?.kind == .audio ? web.voice : nil,
                                                   loadFile: { [web] in
@@ -440,6 +446,7 @@ struct NativeChatView: View {
         let earlier = media.pendingSend.flatMap { $0.isStale(current: chat, currentKey: state.currentKey) ? nil : $0 }
         let plan = DropPlan.make((earlier?.plan.files ?? []) + urls,
                                  asDocuments: asDocuments ?? earlier?.plan.asDocuments ?? false)
+        PastedImageFiles.shared.discard(plan.rejected.map(\.url)) // a pasted image left out of the card
         guard !plan.isEmpty else {
             NSSound.beep()
             if let notice = plan.rejectionSummary { media.upload = .failed(notice) }
@@ -449,7 +456,38 @@ struct NativeChatView: View {
             media.upload = .idle
             media.pendingSend = PendingSend(plan: plan, chat: chat, chatKey: state.currentKey)
         } else {
+            // The card's files are in this plan. Not `cancelPendingSend`: that deletes pasted images before they are read.
+            media.pendingSend = nil
             Task { await web.sendFiles(plan, to: chat) }
+        }
+        return true
+    }
+
+    /// Pasted images and files take the same way as dropped ones, with the same confirmation card.
+    private func pasteFiles(from pasteboard: NSPasteboard, isRepeat: Bool) -> Bool {
+        guard state.accessPolicy.allowsChatActions, let content = PastedContent.read(pasteboard) else { return false }
+        if isRepeat { return true } // ⌘V held down adds the image once
+        guard chatReady, let chat = state.current else { NSSound.beep(); return true }
+        switch content {
+        case .files(let urls):
+            _ = handleDrop(urls)
+        case .images(let images):
+            let chatKey = state.currentKey
+            let name = String(localized: "Pasted image", comment: "File name of an image pasted into a chat.")
+            Task {
+                let urls = await Task.detached(priority: .userInitiated) {
+                    PastedImageFiles.shared.write(images, name: name)
+                }.value
+                guard !urls.isEmpty else { NSSound.beep(); return }
+                // The chat may have changed while a large image was written.
+                guard state.current == chat, state.currentKey == chatKey else {
+                    PastedImageFiles.shared.discard(urls)
+                    NSSound.beep()
+                    media.upload = .failed(String(localized: "The chat changed, so the files weren't added"))
+                    return
+                }
+                if !handleDrop(urls) { PastedImageFiles.shared.discard(urls) }
+            }
         }
         return true
     }
@@ -497,11 +535,11 @@ struct NativeChatView: View {
     private func dropIfStale() {
         guard let pending = media.pendingSend,
               pending.isStale(current: state.current, currentKey: state.currentKey) else { return }
-        media.pendingSend = nil
+        media.cancelPendingSend()
     }
 
     private func cancelPendingSend() {
-        media.pendingSend = nil
+        media.cancelPendingSend()
         state.focusRequest += 1
     }
 
@@ -511,6 +549,7 @@ struct NativeChatView: View {
         media.pendingSend = nil
         guard chatReady, !pending.isStale(current: state.current, currentKey: state.currentKey) else {
             NSSound.beep()
+            PastedImageFiles.shared.discard(pending.plan.files)
             media.upload = .failed(String(localized: "The chat changed, so the files weren't sent"))
             return
         }
@@ -584,6 +623,7 @@ private struct MessageBubble: View {
     let outgoingGlass: Glass
     let showSender: Bool
     var onReply: () -> Void = {}
+    var onReact: (String) -> Void = { _ in }
     /// Loads more of a cut message; true loads all of it.
     var readMore: (Bool) async -> String? = { _ in nil }
     /// Set for a voice message.
@@ -595,12 +635,7 @@ private struct MessageBubble: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// A trailing space or newline would push the time onto its own line, overlapping the last line.
-    private var body_text: String { Self.trimmed(msg.text) }
-
-    private static func trimmed(_ text: String) -> String {
-        let invisible = CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{200E}\u{200F}\u{2060}\u{FEFF}")
-        return text.trimmingCharacters(in: invisible.union(.whitespacesAndNewlines))
-    }
+    private var body_text: String { MessageTextItems.trimmed(msg.text) }
 
     @ViewBuilder private var messageText: some View {
         if let voice {
@@ -613,19 +648,6 @@ private struct MessageBubble: View {
             Text(MessageLinks.attributed(body_text))
                 .font(.body)
                 .textSelection(.enabled)
-        }
-    }
-
-    /// Copies the whole message, also the part WhatsApp Web left out.
-    private func copyText() {
-        Task {
-            var text = body_text
-            if msg.truncated {
-                guard let whole = await readMore(true) else { NSSound.beep(); return }
-                text = Self.trimmed(whole)
-            }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
         }
     }
 
@@ -695,6 +717,7 @@ private struct MessageBubble: View {
             .accessibilityLabel(AccessibilityText.message(msg))
             .accessibilityValue(voice.map { AccessibilityText.voice($0.phase(of: msg.id), length: msg.attachment?.duration ?? 0) } ?? "")
             .accessibilityActions {
+                ReactActions(onReact: onReact)
                 if let voice {
                     Button(voice.phase(of: msg.id) == .playing ? "Pause" : "Play voice message") {
                         voice.toggle(msg.id, load: loadFile)
@@ -713,26 +736,21 @@ private struct MessageBubble: View {
                     }
                 }
             }
-            .contextMenu {
+            .messageMenu {
                 Button("Reply", action: onReply)
+                ReactMenu(onReact: onReact)
                 if voice != nil {
                     Divider()
                     Button(saveTitle) { onAction(.save) }
                     Button("Save As…") { onAction(.saveAs) }
                     Button("Show in Finder") { onAction(.reveal) }
                 }
-                if let link = firstLink {
-                    Button("Open Link") { NSWorkspace.shared.open(link) }
-                    Button("Copy Link") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(link.absoluteString, forType: .string)
-                    }
-                }
-                if !msg.media && !body_text.isEmpty {
-                    Button("Copy", action: copyText)
+                if !msg.media {
+                    MessageTextItems(text: body_text, truncated: msg.truncated) { await readMore(true) }
                 }
             }
             .modifier(SwipeToReply(outgoing: msg.outgoing, onReply: onReply))
+            .modifier(ReactionBadge(msg: msg, onReact: onReact))
             if !msg.outgoing { Spacer(minLength: 48) }
         }
     }

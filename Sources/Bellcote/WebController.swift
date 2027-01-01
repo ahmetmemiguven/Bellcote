@@ -48,11 +48,21 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     let state: AppState
     let media = MediaStore()
     var downloadTargets: [ObjectIdentifier: (name: String, url: URL)] = [:]
+    /// Downloads whose folder is being checked; one that fails or loses its page meanwhile is taken out.
+    var decidingDownloads: [ObjectIdentifier: UUID] = [:]
+    /// Documents, by file name, that failed because this save folder didn't answer.
+    var silentFolders: [String: String] = [:]
     var pendingFileAction: PendingFileAction?
     var pendingMediaFetch: PendingMediaFetch?
     /// Photo and video downloads run one at a time: only one viewer can be open on the page.
     var mediaChain: Task<URL?, Never>?
     var mediaFetches: [String: Task<URL?, Never>] = [:]
+    /// Cached files another app or a drag may still be reading (`MediaCache.folderName`).
+    var handedOutMedia: Set<String> = []
+    /// Files being copied or waiting for the Save As panel, with the number of such actions.
+    var mediaInUse: [String: Int] = [:]
+    var mediaDiscard: Task<Void, Never>?
+    var demoMediaBytes: Int64 = 48_300_000
     let documentFetches = SerialFetches<URL?>()
     var contentProcessRecovery = ContentProcessRecovery()
     private var memoryWatcher: MemoryPressureWatcher?
@@ -70,8 +80,11 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
 
     var isVisible = false {
         didSet {
+            putPageInWindow() // a trim may be holding it
+            evaluateTrim()
             if isVisible && !oldValue {
                 state.popoverOpens += 1
+                Task { await state.refreshSaveFolder() }
                 autoOpened = skipAutoOpen
                 skipAutoOpen = false
                 ensureChatOpen()
@@ -81,6 +94,9 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                 state.applyTyping([:])
                 voice.pause() // no control for it while the popover is closed
                 Task { await recorder.pause() } // the microphone never listens behind a closed popover
+                discardOpenedMediaSoon()
+            } else {
+                mediaDiscard?.cancel()
             }
             if isVisible && !oldValue {
                 // Opening the popover proves the user is here, whatever notifications were missed.
@@ -93,9 +109,14 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// Tells WhatsApp Web the page has focus while the popover is open, so the open chat counts as read.
     private func setPageActive(_ on: Bool) {
         // While locked the open chat must not count as read.
-        let on = on && state.accessPolicy.allowsChatActions
+        let on = on && state.accessPolicy.allowsChatActions && !holdsPageInactive
         webView?.callAsyncJavaScript("return window.__bellcote && window.__bellcote.setActive(on);",
                                      arguments: ["on": on], in: nil, in: .page, completionHandler: nil)
+    }
+    /// Set while the popover is open only for a banner reply and another chat may still be on the page: that
+    /// chat must not count as read.
+    var holdsPageInactive = false {
+        didSet { if holdsPageInactive != oldValue { setPageActive(isVisible) } }
     }
     private var autoOpened = false
     private var skipAutoOpen = false
@@ -166,15 +187,32 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         makeWebView()
     }
 
-    /// Builds the web view inside `view` and loads WhatsApp Web. The session lives in the default data
-    /// store, so a rebuilt page signs in without a QR.
-    private func makeWebView() {
+    /// While the popover is closed WebKit slows the page down and frees its memory, but keeps it running.
+    /// The default would suspend it after 8 minutes, and messages would wait until something wakes it.
+    static func pageConfiguration() -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.applicationNameForUserAgent =
             Self.applicationNameForUserAgent(os: ProcessInfo.processInfo.operatingSystemVersion)
         config.mediaTypesRequiringUserActionForPlayback = [] // so the notification sound plays while the popover is closed
+        config.preferences.inactiveSchedulingPolicy = .throttle
+        return config
+    }
 
+    /// WhatsApp's own title, from the bridge (`PageTitle`) or, if it goes around that, from the web view.
+    private var pageTitle = ""
+
+    private func titleChanged(_ title: String) {
+        pageTitle = title
+        let count = Self.unreadCount(from: title)
+        guard resumeGate.admit(.unreadTitle(count)) else { return }
+        onUnreadChange?(count)
+    }
+
+    /// Builds the web view inside `view` and loads WhatsApp Web. The session lives in the default data
+    /// store, so a rebuilt page signs in without a QR.
+    private func makeWebView() {
+        let config = Self.pageConfiguration()
         let content = WKUserContentController()
         Self.installUserScripts(in: content, startQuiet: resumeGate.isClosed)
         content.add(WeakHandler(self), name: "bellcote")
@@ -188,12 +226,10 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         webView.isInspectable = true
         #endif
 
+        pageTitle = ""
         titleObservation = webView.observe(\.title, options: [.new]) { [weak self] wv, _ in
-            let count = Self.unreadCount(from: wv.title ?? "")
-            DispatchQueue.main.async {
-                guard let self, self.resumeGate.admit(.unreadTitle(count)) else { return }
-                self.onUnreadChange?(count)
-            }
+            let title = wv.title ?? ""
+            DispatchQueue.main.async { self?.titleChanged(title) }
         }
 
         progressObservation = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] wv, _ in
@@ -235,6 +271,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                                              showsQR: state.showsQR)
         guard needs != needsWindow else { return }
         needsWindow = needs
+        evaluateTrim()
         log.notice("page window hold: \(needs, privacy: .public)")
         onNeedsWindowChange?(needs)
     }
@@ -242,6 +279,9 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// True between `pausePage()` and `resumePage()`: there is no web view and no WebContent process.
     private(set) var isPaused = false
     private var sendsInFlight = 0
+    private var lastSend: Task<Void, Never>?
+    /// Messages a reaction is on its way to.
+    private var reacting = Set<String>()
     private var pausePolicy = PagePausePolicy()
     private var awayWatcher: AwayWatcher?
     private var pauseTimer: Timer?
@@ -253,7 +293,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// reset when the work ends count (`mediaChain` and the fetch queue's tail keep their last task).
     var hasWorkInFlight: Bool {
         !mediaFetches.isEmpty || pendingFileAction != nil || pendingMediaFetch != nil
-            || !downloadTargets.isEmpty || !documentFetches.isIdle || state.loggingOut || sendsInFlight > 0
+            || !downloadTargets.isEmpty || !decidingDownloads.isEmpty || !documentFetches.isIdle || state.loggingOut || sendsInFlight > 0
             || media.upload.isSending || recorder.isActive
     }
 
@@ -277,6 +317,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
         let pendingSend = media.pendingSend // a confirmation card waiting for the user survives
+        media.pendingSend = nil // so the reset doesn't delete its pasted images
         resetMediaForNewPage()
         media.pendingSend = pendingSend
         webView.load(URLRequest(url: URL(string: "about:blank")!))
@@ -308,6 +349,57 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         pauseTimer = Timer.scheduledTimer(withTimeInterval: due.timeIntervalSinceNow, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.evaluatePause() }
         }
+    }
+
+    private var trimPolicy = PageTrimPolicy()
+    private var trimTimer: Timer?
+    private var trimming = false
+
+    /// Nobody is looking at the page, and it isn't loading.
+    private var canTrim: Bool {
+        webView != nil && pageCameUp && !needsWindow && !isVisible
+    }
+
+    /// Has WebKit free again what the running page can rebuild (`PageTrimPolicy`). The page stays signed in
+    /// and alerts keep arriving.
+    private func evaluateTrim() {
+        trimTimer?.invalidate()
+        trimTimer = nil
+        guard !trimming else { return } // it calls back when done
+        trimPolicy.setIdle(canTrim, now: .now)
+        if trimPolicy.shouldTrim(now: .now, busy: hasWorkInFlight), let webView {
+            trim(webView)
+            return
+        }
+        guard let next = trimPolicy.nextCheck(now: .now) else { return }
+        let timer = Timer.scheduledTimer(withTimeInterval: next.timeIntervalSinceNow, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.evaluateTrim() }
+        }
+        timer.tolerance = 5
+        trimTimer = timer
+    }
+
+    /// WebKit frees a throttled page's memory once each time the page enters a window, and a closed popover
+    /// is ordered out without the page leaving it. So the page leaves for a moment and comes back; WebKit
+    /// reports each change on a later turn of the run loop, hence the wait.
+    private func trim(_ webView: WKWebView) {
+        trimming = true
+        webView.removeFromSuperview()
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
+            guard let self else { return }
+            self.putPageInWindow()
+            self.trimming = false
+            self.trimPolicy.didTrim(now: .now)
+            log.notice("trim: page re-entered its window")
+            self.evaluateTrim()
+        }
+    }
+
+    private func putPageInWindow() {
+        guard let webView, webView.superview == nil else { return }
+        webView.frame = view.bounds
+        view.addSubview(webView)
     }
 
     /// The setting applies at once: turning it off brings a paused page back.
@@ -360,7 +452,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         }
         webView?.callAsyncJavaScript("return window.__bellcote && window.__bellcote.setQuiet(false);",
                                      arguments: [:], in: nil, in: .page, completionHandler: nil)
-        if let title = webView?.title { onUnreadChange?(Self.unreadCount(from: title)) }
+        if webView != nil { onUnreadChange?(Self.unreadCount(from: pageTitle)) }
     }
 
     /// Runs before the bridge on a rebuilt page, so it starts without WhatsApp's chime.
@@ -369,7 +461,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// The document-start scripts, in order. User scripts run again on every load of the same web view,
     /// so the quiet script is dropped once the gate opens (`gateOpened`), or a later reload would stay mute.
     nonisolated static func userScriptSources(startQuiet: Bool) -> [String] {
-        (startQuiet ? [startQuietScript] : []) + [PageLanguage.script(), Bridge.script, BridgeMedia.script]
+        (startQuiet ? [startQuietScript] : []) + [PageLanguage.script(), PageTitle.script, Bridge.script, BridgeMedia.script]
     }
 
     private static func installUserScripts(in content: WKUserContentController, startQuiet: Bool) {
@@ -400,7 +492,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     }
 
     /// `mentions` are the member names picked in the composer; each "@Name" in `text` is sent as a real mention.
-    func send(_ text: String, to title: String, replyTo: String? = nil, mentions: [String] = [],
+    /// With `key`, the text goes only to the chat with that ID, not to another one of the same name.
+    func send(_ text: String, to title: String, key: String? = nil, replyTo: String? = nil, mentions: [String] = [],
               completion: @escaping (SendResult) -> Void) {
         guard state.accessPolicy.allowsChatActions else { completion(.failed); return }
         // One Unicode form on both sides: JavaScript compares code units, so a decomposed "s" plus cedilla
@@ -418,17 +511,21 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         // while the text is inserted, then returns to the compose box (the send click needs no focus), so
         // nothing typed meanwhile leaks into the hidden page.
         sendsInFlight += 1
-        Task { @MainActor [weak self] in
+        let previous = lastSend // one at a time: all of them use the page's one compose box
+        lastSend = Task { @MainActor [weak self] in
+            await previous?.value
             guard let self else { return }
             defer { self.sendsInFlight -= 1 }
-            let outcome = await self.sendSteps(text, to: title, replyTo: replyTo, mentions: mentions)
+            let outcome = await self.sendSteps(text, to: title, key: key, replyTo: replyTo, mentions: mentions)
             log.notice("send: \(outcome, privacy: .public)")
             self.state.focusRequest += 1
             completion(outcome == "ok" ? .ok : outcome == "mention-not-found" ? .mentionNotFound : .failed)
         }
     }
 
-    private func sendSteps(_ text: String, to title: String, replyTo: String?, mentions: [String]) async -> String {
+    var isSendingText: Bool { sendsInFlight > 0 }
+
+    private func sendSteps(_ text: String, to title: String, key: String?, replyTo: String?, mentions: [String]) async -> String {
         await closeLeftoverRecorder()
         if let replyTo {
             let quoted = await runJS(
@@ -446,18 +543,48 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         }
         view.window?.makeFirstResponder(webView)
         let inserted = await runJS(
-            "return window.__bellcote ? await window.__bellcote.insert(title, text, mentions) : 'no-bridge';",
-            ["title": title, "text": text, "mentions": mentions])
+            "return window.__bellcote ? await window.__bellcote.insert(title, text, mentions, key) : 'no-bridge';",
+            ["title": title, "text": text, "mentions": mentions, "key": key ?? ""])
         state.focusRequest += 1
         guard inserted == "inserted" else {
             if replyTo != nil { await clearReply() }
             return inserted
         }
         let submitted = await runJS(
-            "return window.__bellcote ? await window.__bellcote.submit(title) : 'no-bridge';",
-            ["title": title])
+            "return window.__bellcote ? await window.__bellcote.submit(title, key) : 'no-bridge';",
+            ["title": title, "key": key ?? ""])
         if submitted != "ok", replyTo != nil { await clearReply() }
         return submitted
+    }
+
+    /// Adds your reaction to a message of the open chat, or takes it back if it is the one you already gave.
+    func react(_ emoji: String, to msg: ChatMessage) {
+        guard state.accessPolicy.allowsChatActions, msg.canReact, let chat = state.current else { return }
+        // Its result shares the status pill with an upload, and the upload has the page.
+        guard !media.upload.isSending else { NSSound.beep(); return }
+        #if DEBUG
+        if let demo { demo.react(emoji, to: msg.id, in: chat); return }
+        #endif
+        // The same emoji twice takes the reaction back, so an impatient second click must not count.
+        guard reacting.insert(msg.id).inserted else { return }
+        sendsInFlight += 1
+        let previous = lastSend // opens WhatsApp's own menus, so never during a send
+        lastSend = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            defer {
+                self.sendsInFlight -= 1
+                self.reacting.remove(msg.id)
+            }
+            let outcome = await self.runJS(
+                "return window.__wbMedia ? await window.__wbMedia.react(title, id, emoji) : 'no-bridge';",
+                ["title": chat, "id": msg.id, "emoji": emoji])
+            log.notice("react: \(outcome, privacy: .public)")
+            guard outcome != "ok", outcome != "unchanged" else { return }
+            NSSound.beep()
+            guard !self.media.upload.isSending else { return }
+            self.media.upload = .failed(String(localized: "Couldn't react to the message"))
+        }
     }
 
     /// Members of the open group matching `query`, from WhatsApp Web's own @ list (at most 8).
@@ -532,7 +659,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         if !policy.allowsChatActions {
             // Nothing half-done may be confirmed with a key press behind the lock card.
             state.lockDown()
-            media.pendingSend = nil
+            media.cancelPendingSend()
             media.pendingLink = nil
             voice.stop()
             Task { await recorder.cancel() }
@@ -548,8 +675,9 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// The current page showed the chat list or the QR code, so WhatsApp's scripts are running.
     private var pageCameUp = false {
         didSet {
-            if pageCameUp { reconnectPolicy.pageCameUp() }
+            if pageCameUp { reconnectPolicy.pageCameUp() } else { trimPolicy.pageReplaced() }
             updateRetryTimer()
+            evaluateTrim()
         }
     }
 
@@ -724,7 +852,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             voice.stop()
             if dropRecording(unlessFor: title, key: key) { demo.stopRecording() }
             let ok = demo.open(title: title, key: key)
-            if ok { focus() } else if completion == nil { NSSound.beep() }
+            if ok { state.chatClosed = false; focus() } else if completion == nil { NSSound.beep() }
             completion?(ok)
             return
         }
@@ -743,11 +871,48 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                 if case .success(let value) = result, value as? String == "ok" { ok = true } else { ok = false }
                 if ok {
                     UserDefaults.standard.set(key.isEmpty ? title : key, forKey: "lastChat")
+                    self.state.chatClosed = false
                     self.focus()
                 } else if completion == nil {
                     NSSound.beep()
                 }
                 completion?(ok)
+            }
+        }
+    }
+
+    /// Closes the open chat on the page. The popover then shows no chat, and opening it again doesn't
+    /// bring the last chat back until the user picks one.
+    func closeChat() {
+        guard state.current != nil, state.accessPolicy.allowsChatActions else { return }
+        #if DEBUG
+        if let demo {
+            voice.stop()
+            if dropRecording(unlessFor: "", key: "") { demo.stopRecording() }
+            demo.close()
+            state.chatClosed = true
+            return
+        }
+        #endif
+        guard let webView else { return }
+        // Set before the page closes the chat: a list update with no open chat can arrive before this
+        // call returns, and ensureChatOpen must not reopen the chat that is being closed.
+        state.chatClosed = true
+        webView.callAsyncJavaScript(
+            """
+            if (drop && window.__wbMedia) await window.__wbMedia.voiceCancel();
+            return window.__bellcote ? await window.__bellcote.closeChat() : false;
+            """,
+            arguments: ["drop": dropRecording(unlessFor: "", key: "")], in: nil, in: .page
+        ) { [weak self] result in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if case .success(let value) = result, value as? Bool == true {
+                    self.voice.stop()
+                } else {
+                    if self.state.current != nil { self.state.chatClosed = false }
+                    NSSound.beep()
+                }
             }
         }
     }
@@ -792,7 +957,10 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             var outcome = "error"
             if case .success(let value) = result, let s = value as? String { outcome = s }
             log.notice("openSearchResult: \(outcome, privacy: .public)")
-            DispatchQueue.main.async { completion(outcome == "ok") }
+            DispatchQueue.main.async { [weak self] in
+                if outcome == "ok" { self?.state.chatClosed = false }
+                completion(outcome == "ok")
+            }
         }
     }
 
@@ -838,7 +1006,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     }
 
     private func ensureChatOpen() {
-        guard isVisible, !autoOpened, state.loggedIn, !state.searchActive,
+        guard isVisible, !autoOpened, state.loggedIn, !state.searchActive, !state.chatClosed,
               state.current == nil, !state.chats.isEmpty else { return }
         autoOpened = true
         // "lastChat" holds an ID; a title from older versions is accepted too.
@@ -893,6 +1061,14 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                     UserDefaults.standard.removeObject(forKey: "lastChat")
                 }
             }
+            return
+        }
+        if dict["type"] as? String == "title" {
+            // Reported on the main queue like the web view's title, so the two keep their order. Kept at
+            // once, because the next message may open the resume gate, which reads it.
+            let title = dict["title"] as? String ?? ""
+            pageTitle = title
+            DispatchQueue.main.async { [weak self] in self?.titleChanged(title) }
             return
         }
         if dict["type"] as? String == "startup" {
@@ -952,7 +1128,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                                status: d["status"] as? String ?? "",
                                attachment: MessageMedia.parse(d),
                                day: d["day"] as? String ?? "",
-                               truncated: d["more"] as? Bool ?? false)
+                               truncated: d["more"] as? Bool ?? false,
+                               reactions: MessageReactions.parse(d))
         }
         let chat = (dict["chat"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let sameChat = state.messagesChat == chat
@@ -984,7 +1161,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         let loggedIn = dict["loggedIn"] as? Bool ?? false
         state.lastChatListAt = Date()
         state.chatListStalls = (dict["publishStalls"] as? NSNumber)?.intValue ?? 0
-        state.applyChatList(chats, current: current, currentID: currentID, loggedIn: loggedIn)
+        state.applyChatList(chats, current: current, currentID: currentID, loggedIn: loggedIn,
+                            listEmpty: dict["listEmpty"] as? Bool ?? false)
         updatePageZoom()
         if let key = state.currentKey { UserDefaults.standard.set(key, forKey: "lastChat") }
 
@@ -1131,9 +1309,27 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             completionHandler(cached)
             return
         }
-        let target = Self.uniqueURL(in: state.saveFolder, name: suggestedFilename)
-        downloadTargets[ObjectIdentifier(download)] = (suggestedFilename, target)
-        completionHandler(target)
+        let id = ObjectIdentifier(download), mark = UUID()
+        decidingDownloads[id] = mark
+        Task { @MainActor in
+            let answer = await state.saveFolderForSaving()
+            var target: URL?
+            if let folder = answer.url {
+                target = await SystemCall.run { Self.uniqueURL(in: folder, name: suggestedFilename) }
+            }
+            // `download` is still held here, so its identifier can't belong to another one.
+            let wanted = decidingDownloads[id] == mark
+            if wanted { decidingDownloads[id] = nil }
+            guard wanted, let target else {
+                // WebKit reports a refused download as failed, which would end the document that is next.
+                download.delegate = nil
+                if wanted, case .silent(let name) = answer { documentFolderSilent(name) }
+                completionHandler(nil)
+                return
+            }
+            downloadTargets[id] = (suggestedFilename, target)
+            completionHandler(target)
+        }
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,

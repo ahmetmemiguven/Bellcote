@@ -6,15 +6,18 @@ struct HealthReport: Equatable {
     var chatOpen: Bool
     var chat: String
     var chatList: Bool
+    /// Every chat archived (or none yet): no rows, which isn't a changed page.
+    var listEmpty: Bool
     var messageList: Bool
     var composer: Bool
 
     init(loggedIn: Bool, chatOpen: Bool, chat: String = "",
-         chatList: Bool, messageList: Bool, composer: Bool) {
+         chatList: Bool, listEmpty: Bool = false, messageList: Bool, composer: Bool) {
         self.loggedIn = loggedIn
         self.chatOpen = chatOpen
         self.chat = chat
         self.chatList = chatList
+        self.listEmpty = listEmpty
         self.messageList = messageList
         self.composer = composer
     }
@@ -28,7 +31,8 @@ struct HealthReport: Equatable {
         self.init(loggedIn: loggedIn,
                   chatOpen: dict["chatOpen"] as? Bool ?? false,
                   chat: dict["chat"] as? String ?? "",
-                  chatList: chatList, messageList: messageList, composer: composer)
+                  chatList: chatList, listEmpty: dict["listEmpty"] as? Bool ?? false,
+                  messageList: messageList, composer: composer)
     }
 }
 
@@ -72,7 +76,7 @@ struct SelectorHealth: Equatable {
 
     mutating func record(_ report: HealthReport) {
         guard report.loggedIn else { reset(); return }
-        update(.chatList, found: report.chatList, chat: "")
+        update(.chatList, found: report.chatList || report.listEmpty, chat: "")
         guard report.chatOpen else { return }
         update(.messageList, found: report.messageList, chat: report.chat)
         update(.composer, found: report.composer, chat: report.chat)

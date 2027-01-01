@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Customization model
 
 enum SettingsCategory: String, CaseIterable, Identifiable {
-    /// Settings panes in the sidebar's Customization section; the provider's page sits above them, the help pages below.
+    /// Settings panes in the sidebar's Settings section; the provider's page sits above them, the help pages below.
     static var settings: [SettingsCategory] { allCases.filter { !help.contains($0) && $0 != .provider } }
 
     /// Pages in the sidebar's Help section.
@@ -71,6 +71,39 @@ enum SaveFolder {
         return URL(fileURLWithPath: path, isDirectory: true)
     }
 
+    enum Answer: Equatable {
+        case ready(URL)
+        /// The folder's volume doesn't answer.
+        case silent(name: String)
+
+        var url: URL? { if case .ready(let url) = self { url } else { nil } }
+    }
+
+    struct Check: Sendable {
+        var url: URL
+        var path: String?
+        var bookmark: Data?
+        var missing: Bool
+    }
+
+    /// `resolve`, plus what the settings should hold from now on. It can wait for the disk or the network.
+    static func check(path: String?, bookmark: Data?) -> Check {
+        var path = path, bookmark = bookmark
+        // Settings from before bookmarks existed hold only a path: bookmark it while it still exists.
+        if bookmark == nil, let path, directoryExists(path) {
+            let url = URL(fileURLWithPath: path, isDirectory: true)
+            if !isDownloads(url), !isInTrash(url) { bookmark = makeBookmark(for: url) }
+        }
+        if let data = bookmark, let (url, stale) = resolveBookmark(data), isUsable(url) {
+            if stale, let fresh = makeBookmark(for: url) { bookmark = fresh }
+            let stored = path.map { URL(fileURLWithPath: $0).standardizedFileURL.resolvingSymlinksInPath().path }
+            if url.standardizedFileURL.resolvingSymlinksInPath().path != stored { path = url.path }
+            return Check(url: url, path: path, bookmark: bookmark, missing: false)
+        }
+        let url = resolve(path: path, bookmark: nil)
+        return Check(url: url, path: path, bookmark: bookmark, missing: path.map { !directoryExists($0) } ?? false)
+    }
+
     /// A folder that still exists and is not in the Trash: a bookmark follows a folder into the Trash,
     /// and files saved there would be lost when it is emptied.
     static func isUsable(_ url: URL, isDirectory: (String) -> Bool = SaveFolder.directoryExists) -> Bool {
@@ -99,7 +132,7 @@ enum SaveFolder {
                                  relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
         accessLock.lock()
         defer { accessLock.unlock() }
-        bookmarkResolutions += 1
+        onResolve?()
         if !accessed.contains(url.path) {
             accessed.insert(url.path)
             _ = url.startAccessingSecurityScopedResource()
@@ -109,8 +142,8 @@ enum SaveFolder {
 
     private static let accessLock = NSLock()
     nonisolated(unsafe) private static var accessed: Set<String> = []
-    /// How many bookmarks were resolved; tests use it to check that reads come from the cache.
-    nonisolated(unsafe) private(set) static var bookmarkResolutions = 0
+    /// Called when a bookmark is resolved; tests use it to check that reads come from the cache.
+    @TaskLocal static var onResolve: (@Sendable () -> Void)?
 
     static func directoryExists(_ path: String) -> Bool {
         var dir: ObjCBool = false
@@ -118,7 +151,7 @@ enum SaveFolder {
     }
 
     static func isDownloads(_ folder: URL) -> Bool {
-        folder.standardizedFileURL.path == downloads.standardizedFileURL.path
+        folder.standardized.path == downloads.standardized.path // text only; views call it
     }
 
     static func menuTitle(for folder: URL) -> String {

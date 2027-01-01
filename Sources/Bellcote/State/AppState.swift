@@ -14,7 +14,20 @@ import Observation
     // MARK: Bridge data
 
     var chats: [ChatSummary] = []
+    /// WhatsApp Web shows no chats at all (every one archived, or a new account): not a page that
+    /// failed to load, so the top bar says so instead of "Loading chats…".
+    var chatListEmpty = false
     var current: String?
+    /// The user closed the open chat; opening the popover then doesn't open the last chat again
+    /// until they pick one. Kept across launches.
+    var chatClosed = false {
+        didSet { if chatClosed != oldValue { defaults.set(chatClosed, forKey: "chatClosed") } }
+    }
+    /// Logged in with chats shown (or an empty list) and no chat open: the popover shows a short
+    /// "no chat open" card instead of an empty message list.
+    var showsNoChat: Bool {
+        loggedIn && !resuming && !searchActive && current == nil && (chatClosed || chatListEmpty)
+    }
     var currentKey: String?
     @ObservationIgnored private var currentKeyTitle: String?
     var loggedIn = false
@@ -25,7 +38,7 @@ import Observation
     var showsChatStrip: Bool { loggedIn && !resuming }
     /// True while "Log Out of WhatsApp" runs, so the button can't start it twice.
     var loggingOut = false
-    /// Set to show a pane when the Customization window opens (e.g. General for the log out sheet).
+    /// Set to show a pane when the Settings window opens (e.g. General for the log out sheet).
     var settingsCategoryRequest: SettingsCategory?
     var loading = LoadingProgress()
     /// When the bridge last sent the chat list (it also sends it every 30 s unchanged), and how many of
@@ -124,6 +137,12 @@ import Observation
     var confirmBeforeSending: Bool {
         didSet { defaults.set(confirmBeforeSending, forKey: "confirmBeforeSending") }
     }
+    /// Counts changes to the media cache, so Settings measures it again.
+    var mediaCacheChanges = 0
+    /// Off: opened photos, videos and voice messages are deleted soon after the popover closes.
+    var keepsOpenedMedia: Bool {
+        didSet { defaults.set(keepsOpenedMedia, forKey: "keepsOpenedMedia") }
+    }
     var opensMediaInApp: Bool {
         didSet { defaults.set(opensMediaInApp, forKey: "opensMediaInApp") }
     }
@@ -143,7 +162,7 @@ import Observation
     var accessPolicy: AccessPolicy { .for(access) }
     var saveFolderPath: String? {
         didSet {
-            resolvedSaveFolder = nil
+            assumeSaveFolder()
             // No path means Downloads, so a bookmark left behind must not bring the old folder back.
             if saveFolderPath == nil {
                 if saveFolderBookmark != nil { saveFolderBookmark = nil }
@@ -155,19 +174,19 @@ import Observation
     }
     var saveFolderBookmark: Data? {
         didSet {
-            resolvedSaveFolder = nil
             if let saveFolderBookmark { defaults.set(saveFolderBookmark, forKey: "saveFolderBookmark") }
             else { defaults.removeObject(forKey: "saveFolderBookmark") }
         }
     }
-    /// The last resolved folder, so reading `saveFolder` (several times per render) does not resolve the
-    /// bookmark again while that folder is still usable.
-    @ObservationIgnored private var resolvedSaveFolder: URL?
-    var saveFolder: URL {
-        if let cached = resolvedSaveFolder, SaveFolder.isUsable(cached) { return cached }
-        let url = SaveFolder.resolve(path: saveFolderPath, bookmark: saveFolderBookmark)
-        resolvedSaveFolder = url
-        return url
+    /// Where files go, as of the last `refreshSaveFolder()`. Views read it many times per render, so it never
+    /// touches the disk: a network volume that stopped answering would freeze the app.
+    private(set) var saveFolder = SaveFolder.downloads
+    /// The chosen folder can't be found, so files go to Downloads.
+    private(set) var saveFolderMissing = false
+
+    private func assumeSaveFolder() {
+        saveFolder = saveFolderPath.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? SaveFolder.downloads
+        saveFolderMissing = false
     }
 
     /// nil or Downloads goes back to Downloads; any other folder is stored as a path and a bookmark.
@@ -179,25 +198,53 @@ import Observation
         }
         saveFolderBookmark = SaveFolder.makeBookmark(for: url)
         saveFolderPath = url.path
-        resolvedSaveFolder = url
+        saveFolder = url
     }
 
-    /// At launch: a bookmark that macOS marks stale is made again, and a folder that was moved gets
-    /// its new path, so the settings show where files go.
-    private func refreshSaveFolderBookmark() {
-        // Settings from before bookmarks existed hold only a path: bookmark it while it still exists.
-        if saveFolderBookmark == nil, let path = saveFolderPath, SaveFolder.directoryExists(path) {
-            let url = URL(fileURLWithPath: path, isDirectory: true)
-            if !SaveFolder.isDownloads(url), !SaveFolder.isInTrash(url) {
-                saveFolderBookmark = SaveFolder.makeBookmark(for: url)
+    @ObservationIgnored private var folderCheck: (id: UUID, path: String?, bookmark: Data?, task: Task<URL, Never>)?
+    /// Replaced in tests by a volume that doesn't answer.
+    @ObservationIgnored var checkFolder: @Sendable (String?, Data?) -> SaveFolder.Check = {
+        SaveFolder.check(path: $0, bookmark: $1)
+    }
+
+    /// Checks the folder on disk, outside the main thread. Settings follow a folder that was moved, and a bookmark
+    /// that macOS marks stale is made again. Without a chosen folder it does nothing.
+    @discardableResult func refreshSaveFolder() async -> URL {
+        await saveFolderCheck()?.value ?? saveFolder
+    }
+
+    /// The folder to save in now, checked again. A folder chosen while the old one stays silent gets its own turn.
+    func saveFolderForSaving(within limit: Duration = .seconds(8)) async -> SaveFolder.Answer {
+        while true {
+            let path = saveFolderPath, bookmark = saveFolderBookmark
+            guard let check = saveFolderCheck() else { return .ready(saveFolder) }
+            if let url = await SystemCall.value(of: check, within: limit) { return .ready(url) }
+            if path == saveFolderPath, bookmark == saveFolderBookmark {
+                return .silent(name: path.map { URL(fileURLWithPath: $0, isDirectory: true).lastPathComponent }
+                    ?? SaveFolder.displayName(for: saveFolder))
             }
         }
-        guard let data = saveFolderBookmark, let (url, stale) = SaveFolder.resolveBookmark(data),
-              SaveFolder.isUsable(url) else { return }
-        if stale, let fresh = SaveFolder.makeBookmark(for: url) { saveFolderBookmark = fresh }
-        let resolvedPath = url.standardizedFileURL.resolvingSymlinksInPath().path
-        let storedPath = saveFolderPath.map { URL(fileURLWithPath: $0).standardizedFileURL.resolvingSymlinksInPath().path }
-        if resolvedPath != storedPath { saveFolderPath = url.path }
+    }
+
+    /// One check at a time per chosen folder: on a volume that doesn't answer, each holds a thread for good.
+    private func saveFolderCheck() -> Task<URL, Never>? {
+        let path = saveFolderPath, bookmark = saveFolderBookmark
+        guard path != nil || bookmark != nil else { return nil }
+        if let running = folderCheck, running.path == path, running.bookmark == bookmark { return running.task }
+        let id = UUID(), checkFolder = checkFolder
+        let task = Task { () -> URL in
+            let found = await SystemCall.run { checkFolder(path, bookmark) }
+            if folderCheck?.id == id { folderCheck = nil }
+            // Another folder was chosen meanwhile: this answer is about the old one.
+            guard path == saveFolderPath, bookmark == saveFolderBookmark else { return await refreshSaveFolder() }
+            if found.bookmark != bookmark { saveFolderBookmark = found.bookmark }
+            if found.path != path { saveFolderPath = found.path }
+            if saveFolder != found.url { saveFolder = found.url }
+            if saveFolderMissing != found.missing { saveFolderMissing = found.missing }
+            return found.url
+        }
+        folderCheck = (id, path, bookmark, task)
+        return task
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -222,6 +269,7 @@ import Observation
         confirmBeforeSending = defaults.object(forKey: "confirmBeforeSending") as? Bool ?? true
         showsLoadingPercent = defaults.object(forKey: "showsLoadingPercent") as? Bool ?? true
         pausesWhenAway = defaults.object(forKey: "pausesWhenAway") as? Bool ?? true
+        keepsOpenedMedia = defaults.object(forKey: "keepsOpenedMedia") as? Bool ?? true
         opensMediaInApp = defaults.object(forKey: "opensMediaInApp") as? Bool ?? true
         hapticPattern = defaults.string(forKey: "hapticPattern").flatMap(HapticPattern.init(rawValue:)) ?? .off
         hapticStrength = defaults.string(forKey: "hapticStrength")
@@ -232,9 +280,11 @@ import Observation
         menuBarPreview = defaults.object(forKey: "menuBarPreview") as? Bool ?? true
         menuBarPreviewSeconds = MessagePreview.validDuration(
             defaults.object(forKey: "menuBarPreviewSeconds") as? Int ?? MessagePreview.defaultDuration)
+        chatClosed = defaults.bool(forKey: "chatClosed")
         saveFolderPath = defaults.string(forKey: "saveFolderPath")
         saveFolderBookmark = defaults.data(forKey: "saveFolderBookmark")
-        refreshSaveFolderBookmark()
+        assumeSaveFolder()
+        if saveFolderPath != nil || saveFolderBookmark != nil { Task { await refreshSaveFolder() } }
     }
 
     // MARK: Derived values
@@ -264,7 +314,10 @@ import Observation
 
     /// The list freezes during search so the selection doesn't shift, and the latest list is kept; the
     /// open chat and login state still update. Skips redundant writes so views don't redraw.
-    func applyChatList(_ chats: [ChatSummary], current: String?, currentID: String? = nil, loggedIn: Bool) {
+    func applyChatList(_ chats: [ChatSummary], current: String?, currentID: String? = nil, loggedIn: Bool,
+                       listEmpty: Bool = false) {
+        let empty = listEmpty && chats.isEmpty
+        if !searchActive, chatListEmpty != empty { chatListEmpty = empty }
         if searchActive {
             pendingChats = chats
         } else if self.chats != chats {
@@ -335,6 +388,8 @@ import Observation
         replyTarget = nil
         pendingChats = nil
         if !chats.isEmpty { chats = [] }
+        chatListEmpty = false
+        chatClosed = false
         current = nil
         currentKey = nil
         currentKeyTitle = nil

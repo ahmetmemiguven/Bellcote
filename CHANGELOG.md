@@ -6,6 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.2] - 2027-01-01
+
+### Added
+
+- Paste a screenshot, a copied image or files copied in Finder into a chat with ⌘V. They appear on the same confirmation card as dropped files. Text still pastes as text.
+- Settings → Chats & Media shows how much space opened photos, videos and voice messages take, and **Clear Now** deletes them. Turn off *Keep opened photos and videos on this Mac* to have them deleted soon after the popover closes.
+- Emoji reactions show on the message's bubble. Right-click a message and choose React to add yours; choosing the same emoji again takes it back.
+- Reply from a Notification Center banner. The popover opens on that chat, sends the reply and closes again. If it can't be sent, the text waits in the chat's message box.
+- Close the open chat with the × next to its name, or ⌘W. The popover then opens without a chat until you pick one ([#10](https://github.com/ahmetmemiguven/Bellcote/issues/10)).
+
+### Changed
+
+- Bellcote uses less memory while the popover is closed: WebKit frees what the hidden WhatsApp Web page can rebuild, about 10 minutes after closing and then every half hour. The page stays connected, so alerts arrive as before.
+- The Customization window is now called Settings.
+- Sparkle, the update framework, is updated to 2.11.2 for its security fixes.
+
+### Fixed
+
+- With every chat archived, Bellcote no longer reports "WhatsApp Web changed: chat list not found". It says there are no chats instead of loading forever ([#10](https://github.com/ahmetmemiguven/Bellcote/issues/10); thanks to [@dogukanincee](https://github.com/dogukanincee) for the report).
+- Messages and alerts could arrive many minutes late when the popover had been closed for a while and the unread count had not changed since WhatsApp Web loaded.
+- A save folder on a network drive that stops answering no longer freezes chats and Settings, and neither does a slow answer about the microphone permission.
+- Bellcote no longer freezes when Settings → Account & System opens while macOS doesn't answer the question whether it launches at login.
+- Save As no longer deletes the file it replaces when the new one can't be written, and a failed save now shows a message.
+- Photos and videos open at the same large size in every chat. Beside a short chat's small popover the viewer was small too.
+- Right-clicking anywhere on a message opens its menu. On the text macOS's own menu came up instead, and the bubble's edges did nothing.
+- An incoming WhatsApp call no longer makes macOS ask whether Bellcote may find devices on local networks. Bellcote can't take calls, so WhatsApp Web no longer prepares for them; answer on your phone.
+- Calls show in the chat as a centered notice with the time, such as "Missed video call · 22:16". They showed as a "Media" message.
+- The notification sound no longer plays over itself when WhatsApp starts it twice at once, as after a missed call.
+- Return sends the files on the confirmation card also while the message box has the keyboard.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
@@ -179,7 +209,8 @@ Version 1.0.0 was never published on its own; everything below first shipped in 
 
 - The unused notification delegate and reply bridge, along with docs that still described them.
 
-[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/ahmetmemiguven/Bellcote/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.1.2
 [1.1.0]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.1.0
 [1.0.4]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.4
 [1.0.3]: https://github.com/ahmetmemiguven/Bellcote/releases/tag/v1.0.3

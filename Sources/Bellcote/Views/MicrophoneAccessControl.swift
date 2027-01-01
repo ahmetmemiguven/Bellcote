@@ -1,15 +1,17 @@
 import AppKit
 import SwiftUI
 
-/// The microphone permission's button or the answer it got, in the Welcome window and in Customization.
+/// The microphone permission's button or the answer it got, in the Welcome window and in Settings.
 struct MicrophoneAccessControl: View {
     @Binding var access: MicrophoneAccess
     @State private var asking = false
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Group {
+        HStack(spacing: 0) { // not a Group: while the answer is awaited it is empty, and `.task` needs a view
             switch access {
+            case .unknown:
+                EmptyView()
             case .allowed:
                 Text("The microphone is allowed.")
                     .font(.caption)
@@ -29,10 +31,10 @@ struct MicrophoneAccessControl: View {
                 }
             }
         }
-        .onAppear { access = .current }
+        .task { access = await .read() }
         // Coming back from System Settings: read the answer again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            access = .current
+            Task { access = await .read() }
         }
     }
 
@@ -40,7 +42,7 @@ struct MicrophoneAccessControl: View {
         asking = true
         Task { @MainActor in
             _ = await WebController.askForMicrophone()
-            access = .current
+            access = await .read()
             asking = false
         }
     }

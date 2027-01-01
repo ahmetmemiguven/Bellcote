@@ -137,3 +137,58 @@ struct UniqueURLTests {
         #expect(WebController.uniqueURL(in: dir, name: "notlar").lastPathComponent == "notlar (1)")
     }
 }
+
+struct MediaCacheClearTests {
+    @Test func clearSparesOnlyTheNamedFolders() throws {
+        let cache = MediaCache(root: FileManager.default.temporaryDirectory
+            .appendingPathComponent("wb-clear-\(UUID().uuidString)", isDirectory: true))
+        defer { cache.clear() }
+        for id in ["a@c.us", "b@0", "c"] {
+            let file = try #require(cache.prepareTarget(for: id, suggestedName: "x.jpeg"))
+            try Data(repeating: 1, count: 5000).write(to: file)
+            cache.markComplete(file)
+        }
+        #expect(cache.bytes >= 15000)
+        cache.clear(except: [MediaCache.folderName(for: "b@0")])
+        #expect(cache.existing(for: "a@c.us") == nil)
+        #expect(cache.existing(for: "b@0") != nil)
+        #expect(cache.existing(for: "c") == nil)
+        cache.clear(except: [])
+        #expect(cache.bytes == 0)
+    }
+
+    @Test func clearingAMissingCacheIsHarmless() {
+        let cache = MediaCache(root: URL(fileURLWithPath: "/tmp/wb-none-\(UUID().uuidString)"))
+        cache.clear(except: [])
+        #expect(cache.bytes == 0)
+    }
+}
+
+struct SaveAsWriteTests {
+    private func folder() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-save-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    @Test func writesNewAndReplacesExisting() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let source = dir.appendingPathComponent("a.jpeg"), dest = dir.appendingPathComponent("b.jpeg")
+        try Data("one".utf8).write(to: source)
+        #expect(WebController.write(source, to: dest))
+        try Data("two".utf8).write(to: source)
+        #expect(WebController.write(source, to: dest))
+        #expect(try String(contentsOf: dest, encoding: .utf8) == "two")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted() == ["a.jpeg", "b.jpeg"])
+    }
+
+    @Test func aMissingSourceKeepsTheFileItWouldReplace() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let dest = dir.appendingPathComponent("mine.jpeg")
+        try Data("mine".utf8).write(to: dest)
+        #expect(!WebController.write(dir.appendingPathComponent("gone.jpeg"), to: dest))
+        #expect(try String(contentsOf: dest, encoding: .utf8) == "mine")
+    }
+}

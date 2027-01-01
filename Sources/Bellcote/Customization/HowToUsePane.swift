@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "How to Use" in the Customization window: topic chips on top, then the chosen topic's picture and
+/// "How to Use" in the Settings window: topic chips on top, then the chosen topic's picture and
 /// numbered steps.
 struct HowToUsePane: View {
     let state: AppState

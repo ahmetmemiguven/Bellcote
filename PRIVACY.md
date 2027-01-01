@@ -12,7 +12,7 @@ Bellcote is a free, open-source Mac app that shows WhatsApp Web in your menu bar
 
 ## What happens to your WhatsApp data
 
-Bellcote runs WhatsApp Web in a hidden Apple WebKit view (the engine behind Safari) and draws its own native interface from what that page shows. Messages, contacts, photos and calls are exchanged directly with WhatsApp (Meta), with WhatsApp's end-to-end encryption. For how WhatsApp itself handles your data, see [WhatsApp's privacy policy](https://www.whatsapp.com/legal/privacy-policy).
+Bellcote runs WhatsApp Web in a hidden Apple WebKit view (the engine behind Safari) and draws its own native interface from what that page shows. Messages, contacts and photos are exchanged directly with WhatsApp (Meta), with WhatsApp's end-to-end encryption. For how WhatsApp itself handles your data, see [WhatsApp's privacy policy](https://www.whatsapp.com/legal/privacy-policy).
 
 Bellcote is not made by, affiliated with or endorsed by WhatsApp or Meta.
 
@@ -22,8 +22,8 @@ Bellcote is not made by, affiliated with or endorsed by WhatsApp or Meta.
 | --- | --- | --- |
 | The WhatsApp Web session (cookies, local storage, IndexedDB) | `~/Library/WebKit/io.github.ahmetmemiguven.bellcote` and `~/Library/HTTPStorages/io.github.ahmetmemiguven.bellcote` | So you stay signed in. |
 | WebKit's encryption key for that data | Your login keychain (`com.apple.WebKit.WebCrypto.master+io.github.ahmetmemiguven.bellcote`) | Created and used by WebKit to protect the session data. At launch Bellcote checks whether macOS will ask for access to it, to explain that window first; it never keeps the key. |
-| Photos and videos you open | `~/Library/Caches/io.github.ahmetmemiguven.bellcote/Media` | So they open quickly again. At most 1 GB; files unused for 7 days are removed, and the whole cache is wiped when you log out (whenever the sign-in QR code appears). |
-| Files you save | The folder you pick in Customization → Chats & Media (Downloads by default) | Because you asked to save them. They are marked as downloaded from the internet, as Safari's downloads are. |
+| Photos and videos you open | `~/Library/Caches/io.github.ahmetmemiguven.bellcote/Media` | So they open quickly again. At most 1 GB; files unused for 7 days are removed, and the whole cache is wiped when you log out (whenever the sign-in QR code appears). Voice messages you play are kept the same way. Settings → Chats & Media → **Clear Now** deletes them at once. With *Keep opened photos and videos on this Mac* off, they are deleted about 30 seconds after the popover closes and when you quit; those you opened in another app or dragged out are deleted when Bellcote next starts. |
+| Files you save | The folder you pick in Settings → Chats & Media (Downloads by default) | Because you asked to save them. They are marked as downloaded from the internet, as Safari's downloads are. |
 | Your settings | `~/Library/Preferences/io.github.ahmetmemiguven.bellcote.plist` | Theme, menu bar mode, shortcut and the last open chat. |
 | Notification banners, only if you turn them on | macOS Notification Center | Banners are off by default. When on, each one shows the chat name and, unless you turn off *Show message text in banners*, the message text. Bellcote removes them from Notification Center when you open the popover. |
 | Diagnostic messages | macOS's system log | Short technical events (for example "download finished"). They don't contain message text, names or phone numbers, and macOS removes them on its own after a while. |
@@ -32,7 +32,7 @@ If macOS writes a crash report for Bellcote, it stays in `~/Library/Logs/Diagnos
 
 ## Microphone
 
-Bellcote uses the microphone only while you record a voice message, and macOS asks for your permission the first time, or earlier if you choose **Allow Microphone** in the Welcome window or in Customization → Chats & Media. WhatsApp Web, inside Bellcote, records the message and sends it to the chat you have open, as it would in Safari. Bellcote keeps no copy. Closing the popover pauses the recording and turns the microphone off. The camera is never used.
+Bellcote uses the microphone only while you record a voice message, and macOS asks for your permission the first time, or earlier if you choose **Allow Microphone** in the Welcome window or in Settings → Chats & Media. WhatsApp Web, inside Bellcote, records the message and sends it to the chat you have open, as it would in Safari. Bellcote keeps no copy. Closing the popover pauses the recording and turns the microphone off. The camera is never used.
 
 ## What Bellcote sends over the network
 

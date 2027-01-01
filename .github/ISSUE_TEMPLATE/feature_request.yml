@@ -18,7 +18,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: How should it look and behave? Mention whether it affects the popover, the menu bar icon or the Customization window.
+      description: How should it look and behave? Mention whether it affects the popover, the menu bar icon or the Settings window.
     validations:
       required: true
   - type: textarea

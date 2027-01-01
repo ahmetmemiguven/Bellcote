@@ -93,10 +93,17 @@ import Observation
         return DecodedImage(image: image, size: NSSize(width: image.width, height: image.height))
     }
 
-    func localFile(named name: String) -> URL? {
-        guard !name.isEmpty, let url = localFiles[name],
-              FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return url
+    /// A saved document that is still there. One whose volume doesn't answer is forgotten, so it is downloaded
+    /// again and the next click doesn't wait for that volume too.
+    func localFile(named name: String, within limit: Duration = .seconds(8), // an external disk may have to spin up
+                   exists: @escaping @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) async -> URL? {
+        guard !name.isEmpty, let url = localFiles[name] else { return nil }
+        let path = url.path
+        guard let found = await SystemCall.run(within: limit, { exists(path) }) else {
+            localFiles = localFiles.filter { $0.value != url }
+            return nil
+        }
+        return found ? url : nil
     }
 
     func register(_ url: URL, as name: String? = nil) {
@@ -130,6 +137,12 @@ import Observation
         }
     }
 
+    /// Drops the confirmation card, along with the temporary files of images pasted into it.
+    func cancelPendingSend() {
+        if let pendingSend { PastedImageFiles.shared.discard(pendingSend.plan.files) }
+        pendingSend = nil
+    }
+
     func reset() {
         generation += 1
         decoding = []
@@ -139,7 +152,7 @@ import Observation
         downloading = []
         fetching = []
         upload = .idle
-        pendingSend = nil
+        cancelPendingSend()
     }
 }
 

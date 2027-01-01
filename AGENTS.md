@@ -9,9 +9,9 @@ This document defines the architectural principles, technology stack, UI/Liquid 
   - Open-source on GitHub.
   - Completely free for end users on GitHub, with a voluntary donation (Buy Me a Coffee) link inside the app.
   - Core development is maintained by the project team while keeping the codebase open for inspection and download.
-- **Single-App Architecture (Menu Bar + Independent Customization Window):**
+- **Single-App Architecture (Menu Bar + Independent Settings Window):**
   - **Menu Bar Popover:** Lives in the macOS top menu bar without occupying space in the Dock (`LSUIElement = true`).
-  - **Customization Window:** A standalone macOS `Window` / `Settings` scene (⌘, or gear icon) inside the same `.app` bundle that opens independently even when the Dock icon is hidden, syncing instantly via shared `@Observable` state and `UserDefaults`.
+  - **Settings Window:** A standalone macOS `Window` / `Settings` scene (⌘, or gear icon) inside the same `.app` bundle that opens independently even when the Dock icon is hidden, syncing instantly via shared `@Observable` state and `UserDefaults`.
 
 ## 2. Tech Stack & Coding Standards
 
@@ -52,10 +52,10 @@ Refer to [design.md](design.md) for full visual details. Agents must enforce the
 
 ## 5. Agent Working Principles
 
-- **Visual Consistency First:** Whenever adding a feature, account for how it renders in the menu bar popover: when it is open it stays open beside the Customization window and is the live preview. A new user setting gets a control in the matching Customization section (`SettingsCategory`) and must show in the open popover at once.
-- **Instant In-Process Sync:** Any theme, icon, or animation change in the Customization window must update the active state immediately without requiring a restart.
+- **Visual Consistency First:** Whenever adding a feature, account for how it renders in the menu bar popover: when it is open it stays open beside the Settings window and is the live preview. A new user setting gets a control in the matching Settings section (`SettingsCategory`) and must show in the open popover at once.
+- **Instant In-Process Sync:** Any theme, icon, or animation change in the Settings window must update the active state immediately without requiring a restart.
 - **Privacy & Security:** Never add telemetry, analytics, or external network calls that transmit user messages or session data.
-  - **The one exception is the Sparkle update check**, and it is opt-in: `SUEnableAutomaticChecks` is `false` in `Info.plist`, so Sparkle neither checks nor asks on its own. It fetches only `SUFeedURL` (the `appcast.xml` on GitHub Releases), and only when the user picks *Check for Updates…* or turns on automatic checks, in the status item menu or in Customization → Account & System. System profiling (`SUEnableSystemProfiling`) stays off. Do not add other update, crash-report or feedback endpoints, and do not switch automatic checks on by default.
+  - **The one exception is the Sparkle update check**, and it is opt-in: `SUEnableAutomaticChecks` is `false` in `Info.plist`, so Sparkle neither checks nor asks on its own. It fetches only `SUFeedURL` (the `appcast.xml` on GitHub Releases), and only when the user picks *Check for Updates…* or turns on automatic checks, in the status item menu or in Settings → Account & System. System profiling (`SUEnableSystemProfiling`) stays off. Do not add other update, crash-report or feedback endpoints, and do not switch automatic checks on by default.
 - **Localization:** English is the source language; Turkish (`tr`) is the shipped translation, and English is the fallback.
   - Write every UI string in English in code (`Text("…")`, `String(localized: "…")`, etc.) so the compiler can extract it. Every key must be in `Resources/Localization/Localizable.xcstrings` with a translated `tr` value.
   - After adding or changing UI strings, run `scripts/sync-strings.sh` and commit the updated catalog with its translations. There is no CI, so run it before every pull request: it must leave the catalog unchanged. `swift test` (`LocalizationCatalogTests`) fails on keys without a `tr` translation or with mismatched format specifiers.

@@ -7,9 +7,10 @@ enum AwaySignal: CaseIterable {
     case locked
 }
 
-/// Decides when the hidden WhatsApp Web page is torn down and when it is rebuilt. The page costs about
-/// 1 GB and a steady trickle of CPU even when idle, and nothing can shrink it while it runs, so it is
-/// closed only while nobody can see the screen: display asleep, another user's session in front, or
+/// Decides when the hidden WhatsApp Web page is torn down and when it is rebuilt. The page costs
+/// 0.75–1.25 GB (physical footprint, macOS 26.7) and a steady trickle of CPU even when idle.
+/// WebKit and `PageTrimPolicy` take some of that back while it runs, but most of it is the page's live data, so the
+/// page is closed while nobody can see the screen: display asleep, another user's session in front, or
 /// the screen locked. Locking always counts: banners are opt-in and the menu bar is Bellcote's main
 /// signal, which nobody sees on a locked screen. Mouse and keyboard idle time never count.
 struct PagePausePolicy {

@@ -40,6 +40,7 @@ struct ChatMessage: Identifiable, Equatable {
     var day: String = ""
     /// WhatsApp Web shows only the start of a long text; the rest comes with `WebController.readMore`.
     var truncated = false
+    var reactions: MessageReactions? = nil
 }
 
 /// The bridge sends a token for a message with no text; the label is built here so it follows
@@ -64,6 +65,9 @@ extension ChatMessage {
         guard text.isEmpty, media else { return text }
         return (MediaPlaceholder(rawValue: placeholder) ?? .message).label
     }
+
+    /// An older album is several messages, so there is no single one to react to.
+    var canReact: Bool { !system && canReply }
 
     /// The older album shape ("album-<id>-…-N", separate messages grouped by WhatsApp Web) has no Reply
     /// in WhatsApp's menu. The newer one (photos sent together, one message) does (live, 2026-12).

@@ -183,8 +183,8 @@ struct SettingsTabView: View {
                     .contrastBorder(Circle())
             }
             .buttonStyle(.plain)
-            .help("Customize (⌘,)")
-            .accessibilityLabel("Open the Customization window")
+            .help("Settings (⌘,)")
+            .accessibilityLabel("Open the Settings window")
             .padding(model.side == .trailing ? .leading : .trailing, SettingsTabLayout.gap)
             .offset(x: offset)
             .opacity(reduceMotion && !model.revealed ? 0.55 : 1)

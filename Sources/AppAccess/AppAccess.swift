@@ -14,7 +14,7 @@ public enum AccessState: String, Sendable, Equatable, CaseIterable {
 public struct AccessPolicy: Equatable, Sendable {
     /// Load WhatsApp Web in the hidden web view.
     public let loadsWhatsApp: Bool
-    /// Show the provider's `lockCard()` in the popover and the Customization window.
+    /// Show the provider's `lockCard()` in the popover and the Settings window.
     public let showsLockCard: Bool
     /// Blur the popover's chat content and hide it from hit testing and VoiceOver.
     public let blursContent: Bool
@@ -54,9 +54,9 @@ public struct AccessPolicy: Equatable, Sendable {
     var onChange: ((AccessState) -> Void)? { get set }
     /// Starts the provider; called once at launch.
     func activate()
-    /// The card shown over the popover and at the top of the Customization window.
+    /// The card shown over the popover and at the top of the Settings window.
     func lockCard() -> AnyView
-    /// A page of the provider's own in the Customization window, with its own sidebar entry (nil: none).
+    /// A page of the provider's own in the Settings window, with its own sidebar entry (nil: none).
     func providerPage() -> ProviderPage?
     /// A section of the provider's own at the end of the Welcome window (nil: none).
     func onboardingSection() -> AnyView?
@@ -75,7 +75,7 @@ public extension AccessProvider {
     public static var open: () -> Void = {}
 }
 
-/// A Customization page supplied by the access provider: its sidebar title, SF Symbol and content.
+/// A Settings page supplied by the access provider: its sidebar title, SF Symbol and content.
 public struct ProviderPage {
     public let title: String
     public let symbol: String

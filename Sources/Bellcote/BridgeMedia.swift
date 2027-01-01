@@ -1185,10 +1185,72 @@ enum BridgeMedia {
     return (await waitFor(footerQuote, 1500)) ? 'ok' : 'no-quote';
   }
 
+  // Reacts through WhatsApp's own React button, which it draws only while the pointer is over the message. It opens
+  // a role=dialog with six emoji buttons, where aria-pressed marks your own reaction (live, 2026-12). Choosing
+  // the emoji you already reacted with takes the reaction back, as in WhatsApp.
+  // The skin tone chosen in WhatsApp and the variation selector don't matter for finding the button.
+  const plainEmoji = (s) => String(s || '').replace(/\uFE0F|\uD83C[\uDFFB-\uDFFF]/g, '');
+  const trayButtons = () => Array.from(document.querySelectorAll('[role="dialog"] button[aria-pressed]'))
+    .filter((b) => b.querySelector('img[alt]') && visible(b));
+  // The page doesn't say which message a tray belongs to. So a call uses only a tray that opened after its own
+  // click, and after a tray that never came no other reaction starts until a late one can't be taken for its own.
+  const TRAY_WAIT_MS = 4000, TRAY_LATE_MS = 10000;
+  let trayLateUntil = 0;
+  async function react(title, id, emoji) {
+    if (window.__bellcote && !window.__bellcote.matches(title)) return 'wrong-chat';
+    if (Date.now() < trayLateUntil) return 'busy';
+    if (trayButtons().length) {
+      escapeMenu();
+      if (!(await waitFor(() => !trayButtons().length, 1500))) return 'busy';
+    }
+    const clean = String(id || '').replace(/#\d+$/, '');
+    let el = null;
+    try { el = clean ? document.querySelector('#main [data-id="' + CSS.escape(clean) + '"]') : null; } catch (e) {}
+    if (!el) return 'no-message';
+    const row = el.closest('[role="row"]') || el;
+    const inner = el.firstElementChild;
+    const targets = [el, inner, inner && inner.firstElementChild, row.querySelector('[data-testid="msg-container"]')].filter(Boolean);
+    const point = (types) => { for (const t of types) for (const x of targets) x.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window })); };
+    const shown = () => {
+      const b = row.querySelector('[data-testid="reaction-bubble"]');
+      return b ? Array.from(b.querySelectorAll('img[alt]')).map((x) => x.getAttribute('alt')).join() + '|' + b.textContent : '';
+    };
+    point(['mouseover', 'mouseenter', 'mousemove']);
+    try {
+      const open = await waitFor(() => row.querySelector('[data-testid="reaction-entry-point"]'), 1500);
+      if (!open) return 'no-react-button';
+      press(open);
+      const buttons = await waitFor(() => { const b = trayButtons(); return b.length ? b : null; }, TRAY_WAIT_MS);
+      if (!buttons) {
+        trayLateUntil = Date.now() + TRAY_LATE_MS;
+        waitFor(() => trayButtons().length > 0, TRAY_LATE_MS).then((late) => { if (late) escapeMenu(); });
+        return 'no-tray';
+      }
+      const button = buttons.find((b) => plainEmoji(b.querySelector('img[alt]').getAttribute('alt')) === plainEmoji(emoji));
+      if (!button) { escapeMenu(); return 'no-emoji'; }
+      if (!el.isConnected || (window.__bellcote && !window.__bellcote.matches(title))) { escapeMenu(); return 'wrong-chat'; }
+      const before = shown();
+      press(button);
+      // The message says whether it worked; the tray may go a moment before or after it changes.
+      const changed = () => shown() !== before;
+      await waitFor(() => changed() || !trayButtons().length, 5000);
+      const done = await waitFor(changed, 1500);
+      // Published now: `withRowShown` scrolls away next, and WhatsApp may empty the row before the timer reads it.
+      if (done && window.__bellcote) window.__bellcote.refreshMessages();
+      // Esc only for a tray that stays: with nothing else open, WhatsApp may close the chat on it.
+      const closed = await waitFor(() => !trayButtons().length, 1500);
+      if (!closed) escapeMenu();
+      if (done) return 'ok';
+      // Also when a group's emoji and number stay the same after a swap, so this isn't an error.
+      return closed ? 'unchanged' : 'not-confirmed';
+    } finally { point(['mouseout', 'mouseleave']); }
+  }
+
   window.__wbMedia = { describe, begin, append, discard, send, closePreview, closeViewer, readHeld, releaseHeld, albumRoute,
                        download: (id, name) => withRowShown(id, () => download(id, name)),
                        clickDocument,
                        reply: (title, id) => withRowShown(id, () => reply(title, id)),
+                       react: (title, id, emoji) => withRowShown(id, () => react(title, id, emoji)),
                        clearReply: () => clearReply(),
                        abandonVoice: () => { voiceRound++; return true; },
                        voicePlayed: (id) => voiceShown(id, voicePlayed),

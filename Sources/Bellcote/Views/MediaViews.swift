@@ -15,9 +15,12 @@ struct MediaMessageRow: View {
     var opensInApp = false
     var loadFile: MediaFileLoader? = nil
     var onReply: (() -> Void)? = nil
+    var onReact: ((String) -> Void)? = nil
     var onCellAction: ((Int, FileAction) -> Void)? = nil
     /// Loads the next part of a caption WhatsApp Web cut.
     var readMore: () async -> String? = { nil }
+    /// Loads the whole caption.
+    var readAll: () async -> String? = { nil }
 
     private var caption: String {
         msg.media ? "" : msg.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -47,9 +50,15 @@ struct MediaMessageRow: View {
                     .padding(.vertical, 7)
                     .glassEffect(msg.outgoing ? outgoingGlass : .regular,
                                  in: RoundedRectangle(cornerRadius: 16))
+                    .messageMenu {
+                        if let onReply { Button("Reply", action: onReply) }
+                        if let onReact { ReactMenu(onReact: onReact) }
+                        MessageTextItems(text: caption, truncated: msg.truncated, readAll: readAll)
+                    }
                 }
             }
             .modifier(OptionalSwipeToReply(outgoing: msg.outgoing, onReply: onReply))
+            .modifier(ReactionBadge(msg: msg, onReact: onReact))
             if !msg.outgoing { Spacer(minLength: 48) }
         }
     }
@@ -59,30 +68,36 @@ struct MediaMessageRow: View {
         case .photo where attachment.isAlbum:
             AlbumTile(msg: msg, attachment: attachment, store: store, saveTitle: saveTitle,
                       onCellAction: onCellAction ?? { _, action in onAction(action) },
-                      onReply: onReply)
+                      onReply: onReply, onReact: onReact)
         case .photo, .video:
             PhotoTile(msg: msg, attachment: attachment, image: store.thumbnail(attachment.thumbKey),
                       fetching: store.isFetching(messageID: msg.id), opensInApp: opensInApp)
                 .onTapGesture { onAction(.open) }
                 .modifier(TileHoverActions(saveTitle: saveTitle, onAction: onAction))
-                .contextMenu { MediaContextMenu(kind: attachment.kind, saveTitle: saveTitle, onAction: onAction,
-                                                onReply: onReply, opensInApp: opensInApp) }
+                .messageMenu { MediaContextMenu(kind: attachment.kind, saveTitle: saveTitle, onAction: onAction,
+                                                onReply: onReply, onReact: onReact, opensInApp: opensInApp) }
                 .mediaDraggable(kind: attachment.kind, store: store, load: loadFile)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onAction(.open) }
                 .accessibilityAction(named: Text(saveTitle)) { onAction(.save) }
                 .accessibilityAction(named: "Show in Finder") { onAction(.reveal) }
+                .accessibilityActions { if let onReact { ReactActions(onReact: onReact) } }
         case .sticker:
             StickerTile(msg: msg, image: store.thumbnail(attachment.thumbKey))
-                .contextMenu { if let onReply { Button("Reply", action: onReply) } }
+                .messageMenu {
+                    if let onReply { Button("Reply", action: onReply) }
+                    if let onReact { ReactMenu(onReact: onReact) }
+                }
+                .accessibilityActions { if let onReact { ReactActions(onReact: onReact) } }
         default:
             FileCard(msg: msg, attachment: attachment,
                      preview: store.thumbnail(attachment.thumbKey),
                      downloading: store.downloading.contains(attachment.fileName),
                      outgoingGlass: outgoingGlass,
                      onAction: onAction)
-                .contextMenu { MediaContextMenu(kind: .document, saveTitle: saveTitle, onAction: onAction, onReply: onReply) }
+                .messageMenu { MediaContextMenu(kind: .document, saveTitle: saveTitle, onAction: onAction, onReply: onReply, onReact: onReact) }
                 .mediaDraggable(kind: .document, store: store, load: loadFile)
+                .accessibilityActions { if let onReact { ReactActions(onReact: onReact) } }
         }
     }
 }
@@ -126,6 +141,7 @@ struct AlbumTile: View {
     var saveTitle: String = SaveFolder.menuTitle(for: SaveFolder.downloads)
     let onCellAction: (Int, FileAction) -> Void
     var onReply: (() -> Void)? = nil
+    var onReact: ((String) -> Void)? = nil
 
     static let side: CGFloat = (PhotoTile.maxWidth - 3) / 2
 
@@ -188,9 +204,9 @@ struct AlbumTile: View {
         .frame(width: Self.side, height: Self.side)
         .contentShape(Rectangle())
         .onTapGesture { onCellAction(index, .open) }
-        .contextMenu {
+        .messageMenu {
             MediaContextMenu(kind: .photo, saveTitle: saveTitle,
-                             onAction: { onCellAction(index, $0) }, onReply: onReply)
+                             onAction: { onCellAction(index, $0) }, onReply: onReply, onReact: onReact)
         }
         .help(isLast ? String(localized: "Open photo (+\(overflow) more in WhatsApp)") : String(localized: "Open photo"))
         .accessibilityElement(children: .ignore)
@@ -199,6 +215,7 @@ struct AlbumTile: View {
         .accessibilityAction { onCellAction(index, .open) }
         .accessibilityAction(named: Text(saveTitle)) { onCellAction(index, .save) }
         .accessibilityAction(named: "Show in Finder") { onCellAction(index, .reveal) }
+        .accessibilityActions { if let onReact { ReactActions(onReact: onReact) } }
     }
 }
 

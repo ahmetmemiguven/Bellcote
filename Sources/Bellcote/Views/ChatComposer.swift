@@ -8,7 +8,10 @@ struct ChatComposer: View {
     let state: AppState
     let web: WebController
     let openPendingLink: () -> Void
+    let confirmPendingSend: () -> Void
     let chooseFiles: (_ asDocuments: Bool) -> Void
+    /// Takes images and files from the pasteboard; false leaves a text paste to the text field.
+    let pasteFiles: (_ pasteboard: NSPasteboard, _ isRepeat: Bool) -> Bool
 
     private var draft: Binding<String> {
         Binding(get: { state.draft(for: state.currentKey) },
@@ -53,6 +56,7 @@ struct ChatComposer: View {
         .padding(.bottom, 12)
         .padding(.top, 4)
         .reportsContentHeight()
+        .background(PasteCatcher(onPaste: pasteFiles).accessibilityHidden(true))
         .disabled(!chatReady)
     }
 
@@ -97,9 +101,18 @@ struct ChatComposer: View {
                     return .handled
                 }
                 .onKeyPress(.return, phases: .down) { press in
+                    // An input method (e.g. Japanese) is composing: this Return ends the word, it sends nothing.
+                    if let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.hasMarkedText() {
+                        return .ignored
+                    }
                     if !press.modifiers.contains(.shift), pickHighlightedMention() == .handled { return .handled }
-                    // The composer keeps focus while the link card is up, so Return confirms the link here.
-                    if !press.modifiers.contains(.shift), media.pendingLink != nil, media.pendingSend == nil {
+                    // The composer keeps focus while a card is up, so Return confirms the card here; a typed
+                    // draft stays for the next Return.
+                    if !press.modifiers.contains(.shift), media.pendingSend != nil {
+                        confirmPendingSend()
+                        return .handled
+                    }
+                    if !press.modifiers.contains(.shift), media.pendingLink != nil {
                         openPendingLink()
                         return .handled
                     }

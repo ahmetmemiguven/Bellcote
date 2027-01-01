@@ -141,6 +141,7 @@ final class PopoverController: NSViewController {
             _ = state.searchActive
             _ = state.chatReady
             _ = state.current
+            _ = state.showsNoChat
             _ = state.access
         } onChange: { [weak self] in
             DispatchQueue.main.async {
@@ -156,7 +157,7 @@ final class PopoverController: NSViewController {
 
     private func contentMeasured(_ height: CGFloat) {
         tracker.measured(height, chat: state.current,
-                         accepted: state.chatReady || state.searchActive)
+                         accepted: state.chatReady || state.searchActive || state.showsNoChat)
         scheduleHeight()
     }
 
@@ -183,6 +184,7 @@ final class PopoverController: NSViewController {
             chatsLoaded: !state.chats.isEmpty,
             searchActive: state.searchActive,
             chatReady: state.chatReady,
+            noChat: state.showsNoChat,
             chromeHeight: stripHeight,
             contentHeight: tracker.contentHeight(for: state.current)
         )

@@ -18,7 +18,7 @@ struct ViewerPanelLayoutTests {
         let frame = ViewerPanelLayout.frame(popover: pop, screen: screen)
         #expect(frame.maxX == pop.minX - GlassPopoverLayout.gap)
         #expect(frame.maxY == pop.maxY)
-        #expect(frame.height == pop.height)
+        #expect(frame.height == ViewerPanelLayout.height)
         #expect(frame.width == ViewerPanelLayout.width)
         #expect(insideScreen(frame, screen))
     }
@@ -39,17 +39,26 @@ struct ViewerPanelLayoutTests {
         #expect(insideScreen(frame, narrow))
     }
 
-    @Test func followsPopoverHeight() {
-        let pop = popover(minX: 1000, height: 360)
-        let frame = ViewerPanelLayout.frame(popover: pop, screen: screen)
-        #expect(frame.height == 360)
-        #expect(frame.maxY == pop.maxY)
-    }
-
     @Test func clampsToVisibleScreen() {
         let tiny = CGRect(x: 0, y: 0, width: 500, height: 944)
         let frame = ViewerPanelLayout.frame(popover: popover(minX: 40), screen: tiny)
         #expect(frame.minX >= tiny.minX + GlassPopoverLayout.margin)
         #expect(frame.width <= tiny.width - 2 * GlassPopoverLayout.margin)
+    }
+
+    @Test func aShortPopoverStillGetsATallViewer() {
+        let short = CGRect(x: 900, y: 500, width: 420, height: 360)
+        let frame = ViewerPanelLayout.frame(popover: short, screen: CGRect(x: 0, y: 0, width: 1440, height: 875))
+        #expect(frame.height == PopoverHeight.max)
+        #expect(frame.maxY == short.maxY)
+    }
+
+    @Test func aLowScreenLimitsTheHeight() {
+        let short = CGRect(x: 900, y: 230, width: 420, height: 360)
+        let screen = CGRect(x: 0, y: 0, width: 1440, height: 600)
+        let frame = ViewerPanelLayout.frame(popover: short, screen: screen)
+        #expect(frame.maxY == short.maxY)
+        #expect(frame.minY >= screen.minY)
+        #expect(frame.height > short.height)
     }
 }

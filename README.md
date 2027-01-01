@@ -28,7 +28,7 @@
   <img src="docs/images/demo.webp" width="800" alt="Bellcote in action: a new message appears in the menu bar, the popover opens on the chat, a reply is sent and the menu bar icon shows the latest senders">
 </p>
 
-Bellcote is a lightweight macOS menu bar client. It runs WhatsApp Web hidden in the background and shows your chats in a 100% native Swift and SwiftUI popover, so WhatsApp is always one click away without a browser tab. It stays out of the Dock (it shows there only while its Customization window is open). There is no telemetry: apart from WhatsApp's own traffic, the only request Bellcote makes is the update check, and only when you ask for it.
+Bellcote is a lightweight macOS menu bar client. It runs WhatsApp Web hidden in the background and shows your chats in a 100% native Swift and SwiftUI popover, so WhatsApp is always one click away without a browser tab. It stays out of the Dock (it shows there only while its Settings window is open). There is no telemetry: apart from WhatsApp's own traffic, the only request Bellcote makes is the update check, and only when you ask for it.
 
 **Quick install** (macOS 26 or later): download the dmg from [Releases](https://github.com/ahmetmemiguven/Bellcote/releases/latest), or use Homebrew:
 
@@ -79,18 +79,20 @@ Then scan the QR code once from the popover. See [Installation](#-installation) 
 - **Pinned and recent bubble strip:** switch between chats with unread badges, or press `+` to morph the strip into a live search field.
 - **Rich messages:** text bubbles, full-resolution photo and video thumbnails, photo albums as a 2×2 grid with a +N count, boxless stickers (animated stickers show as a still frame), voice messages you can play, seek in and record, and compact file cards, with the first page shown on PDFs. Documents you sent from this Mac open too.
 - **Reply:** swipe a bubble right with two fingers, or use the hover button, the right-click menu or the VoiceOver action. A reply bar above the composer shows the quoted message.
+- **Emoji reactions:** reactions show on the bubble. Right-click a message → **React** to add yours (👍 ❤️ 😂 😮 😢 🙏); the same emoji again takes it back.
 - **@mentions:** in a group chat, type @ and the start of a name to pick a member from the list above the composer (↑/↓, Return or Tab picks, Esc closes). It goes out as a real WhatsApp mention, so the person is notified; if a name can't be found in the group, nothing is sent and your text stays.
 - **Clickable links:** links in messages and photo captions open in your default browser. The right-click menu and VoiceOver actions also offer Open Link and Copy Link.
 - **Older messages:** scroll to the top, or click **Earlier messages**, to load older messages from WhatsApp. A chat holds up to 2,000 rows and says when it goes no further back.
 - **Automatic recovery:** a load that failed or stalled while offline is retried when the network comes back or the Mac wakes; on a network that is only slow, it is retried with growing pauses. If WebKit's page process stops, WhatsApp Web reloads on its own (Retry appears only if it keeps stopping). Under memory pressure Bellcote frees WebKit's cache and decoded avatars and keeps you signed in.
-- **Pause while away:** when the screen has been locked, the display asleep or another user in front for a minute, Bellcote closes the hidden WhatsApp Web page, so it uses almost no memory or CPU. It comes back in the background when you return, still signed in and without a QR code, and messages that arrived meanwhile don't set off banners, haptics or sounds. Nothing pauses while a send, upload, download or logout is in flight. On by default; turn it off in Customization → Account & System.
+- **Pause while away:** when the screen has been locked, the display asleep or another user in front for a minute, Bellcote closes the hidden WhatsApp Web page, so it uses almost no memory or CPU. It comes back in the background when you return, still signed in and without a QR code, and messages that arrived meanwhile don't set off banners, haptics or sounds. Nothing pauses while a send, upload, download or logout is in flight. On by default; turn it off in Settings → Account & System.
 
 ### Media and sending
 
-- **Drag-and-drop sending:** drop photos, videos or files on the popover, or drag them over the menu bar icon to open it first. A glass card shows who gets them, with thumbnails, names and sizes; Return sends and Esc cancels. Turn the card off in Customization → Chats & Media (**Show a confirmation card before sending**).
+- **Drag-and-drop sending:** drop photos, videos or files on the popover, or drag them over the menu bar icon to open it first. A glass card shows who gets them, with thumbnails, names and sizes; Return sends and Esc cancels. Turn the card off in Settings → Chats & Media (**Show a confirmation card before sending**).
+- **Paste to send:** press ⌘V with a screenshot, a copied image or files copied in Finder, and they appear on the same card. If the clipboard also holds text, as with cells from a spreadsheet, the text is pasted.
 - **Separate photo and document buttons:** the photo button sends images and videos as media; the paperclip sends any file as a document, so photos keep their original size.
-- **Media viewer:** a photo or video you click opens in a viewer beside the popover. Pinch to zoom, double-click to zoom in or back to fit, and in an album use ‹ › or ←/→ to move through its photos, including those past the first four. Save, Show in Finder and Open in Preview or QuickTime sit in its toolbar. To open them in Preview and QuickTime Player instead, turn off **Open photos and videos in Bellcote** in Customization → Chats & Media.
-- **Save and drag out:** hover a tile for Save and Show in Finder, right-click for **Save As…**, or drag a bubble straight to Finder or the desktop. Saved files go to Downloads or a folder you pick in Customization → Chats & Media. Downloaded media stays in a local cache that is capped and cleared when you log out.
+- **Media viewer:** a photo or video you click opens in a viewer beside the popover. Pinch to zoom, double-click to zoom in or back to fit, and in an album use ‹ › or ←/→ to move through its photos, including those past the first four. Save, Show in Finder and Open in Preview or QuickTime sit in its toolbar. To open them in Preview and QuickTime Player instead, turn off **Open photos and videos in Bellcote** in Settings → Chats & Media.
+- **Save and drag out:** hover a tile for Save and Show in Finder, right-click for **Save As…**, or drag a bubble straight to Finder or the desktop. Saved files go to Downloads or a folder you pick in Settings → Chats & Media. Downloaded media stays in a local cache that is capped and cleared when you log out; Settings → Chats & Media can clear it now or stop keeping it.
 
 <p align="center"><img src="docs/images/media-viewer.webp" width="640" alt="A photo from an album open in the media viewer beside the popover"></p>
 
@@ -98,9 +100,9 @@ Then scan the QR code once from the popover. See [Installation](#-installation) 
 
 - **4 notification modes:** minimal badge or dot, sender label pill, icon fill or accent shift, or an avatar stack of the latest senders. Right-click the menu bar icon → **Notification Mode**.
 - **Avatar stack:** the latest five senders overlap in the menu bar. Hover or scroll over the stack to bring one to the front, and click it to open the popover on that chat.
-- **Quiet notifications:** new messages show up in the menu bar, with WhatsApp's own sound played through WebAudio, so WhatsApp never appears in Now Playing. Notification Center banners are off unless you turn them on in Customization → Notifications. Banners are silent, grouped per chat, follow Focus, can hide the message text and open the chat when clicked.
-- **Message preview:** when a message arrives while the popover is closed, the menu bar icon widens for a few seconds to show the sender and the start of the message, up to 8 characters each. In avatar mode the avatar of a known chat already says who wrote, so the message shows alone, up to 16 characters. Click it to open that chat. If macOS would hide the wider icon in a crowded menu bar (next to the notch), Bellcote drops the preview so the plain icon stays on screen. Turn it off or pick 3, 5, 8 or 12 seconds in Customization → Notifications.
-- **Trackpad haptics (optional):** feel a tick on a Force Touch trackpad when a message arrives. Pick the pattern and strength in Customization → Notifications. Off by default.
+- **Quiet notifications:** new messages show up in the menu bar, with WhatsApp's own sound played through WebAudio, so WhatsApp never appears in Now Playing. Notification Center banners are off unless you turn them on in Settings → Notifications. Banners are silent, grouped per chat, follow Focus, can hide the message text, open the chat when clicked and take a reply: the popover opens on that chat to send it, then closes again.
+- **Message preview:** when a message arrives while the popover is closed, the menu bar icon widens for a few seconds to show the sender and the start of the message, up to 8 characters each. In avatar mode the avatar of a known chat already says who wrote, so the message shows alone, up to 16 characters. Click it to open that chat. If macOS would hide the wider icon in a crowded menu bar (next to the notch), Bellcote drops the preview so the plain icon stays on screen. Turn it off or pick 3, 5, 8 or 12 seconds in Settings → Notifications.
+- **Trackpad haptics (optional):** feel a tick on a Force Touch trackpad when a message arrives. Pick the pattern and strength in Settings → Notifications. Off by default.
 - **Right-click menu:** Refresh, Launch at Login, Notification Mode, Shortcut, Check for Updates…, Settings…, How to Use Bellcote, Copy Diagnostic Info, Log Out of WhatsApp… and Quit.
 
 <p align="center">
@@ -112,16 +114,16 @@ Then scan the QR code once from the popover. See [Installation](#-installation) 
 
 ### Keyboard and accessibility
 
-- **Keyboard first:** open or close the popover from anywhere with ⌃⌥W (change it or turn it off in Customization → Keyboard, or under **Shortcut** in the menu bar icon's right-click menu). Jump to the Nth chat in the strip with ⌘1…⌘9, search with ⌘F (press it again to close) and the arrow keys plus Return, send with Return or ⌘↩, and press Esc to close search and then the popover.
+- **Keyboard first:** open or close the popover from anywhere with ⌃⌥W (change it or turn it off in Settings → Keyboard, or under **Shortcut** in the menu bar icon's right-click menu). Jump to the Nth chat in the strip with ⌘1…⌘9, search with ⌘F (press it again to close) and the arrow keys plus Return, send with Return or ⌘↩, and press Esc to close search and then the popover.
 - **Accessible:** VoiceOver reads the menu bar unread count and latest sender, chat bubbles, messages and search results. Media and link actions are available as VoiceOver actions. Reduce Motion and Increase Contrast are respected.
 
-### Customization window (⌘,)
+### Settings window (⌘,)
 
 While it is open, Bellcote also shows in the Dock and gets its app menus. Every change applies to the running popover at once; an open popover stays open beside the window, so you see each change there. Five settings sections, plus How to Use and About & Support:
 
 - **Appearance:** theme, Liquid Glass density and tint, outgoing bubble color, animation style A or B.
 - **Notifications:** menu bar icon mode, the message preview next to the icon (on or off, 3–12 seconds), optional Notification Center banners and trackpad haptics.
-- **Chats & Media:** strip order, unread badge, media viewer, send confirmation, microphone access for voice messages, save folder.
+- **Chats & Media:** strip order, unread badge, media viewer, keeping or clearing opened photos and videos, send confirmation, microphone access for voice messages, save folder.
 - **Keyboard:** the global shortcut.
 - **Account & System:** Log Out of WhatsApp, launch at login, pausing while the screen is off or locked, loading percentage, updates.
 - **How to Use:** a short illustrated guide to every part of the app.
@@ -129,19 +131,19 @@ While it is open, Bellcote also shows in the Dock and gets its app menus. Every 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/settings-appearance.webp" width="400" alt="Customization window: Appearance"><br><sub>Appearance</sub></td>
-    <td align="center"><img src="docs/images/settings-notifications.webp" width="400" alt="Customization window: Notifications"><br><sub>Notifications</sub></td>
+    <td align="center"><img src="docs/images/settings-appearance.webp" width="400" alt="Settings window: Appearance"><br><sub>Appearance</sub></td>
+    <td align="center"><img src="docs/images/settings-notifications.webp" width="400" alt="Settings window: Notifications"><br><sub>Notifications</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/settings-chats-media.webp" width="400" alt="Customization window: Chats & Media"><br><sub>Chats & Media</sub></td>
-    <td align="center"><img src="docs/images/settings-keyboard.webp" width="400" alt="Customization window: Keyboard"><br><sub>Keyboard</sub></td>
+    <td align="center"><img src="docs/images/settings-chats-media.webp" width="400" alt="Settings window: Chats & Media"><br><sub>Chats & Media</sub></td>
+    <td align="center"><img src="docs/images/settings-keyboard.webp" width="400" alt="Settings window: Keyboard"><br><sub>Keyboard</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/settings-account.webp" width="400" alt="Customization window: Account & System"><br><sub>Account & System</sub></td>
-    <td align="center"><img src="docs/images/settings-guide.webp" width="400" alt="Customization window: How to Use"><br><sub>How to Use</sub></td>
+    <td align="center"><img src="docs/images/settings-account.webp" width="400" alt="Settings window: Account & System"><br><sub>Account & System</sub></td>
+    <td align="center"><img src="docs/images/settings-guide.webp" width="400" alt="Settings window: How to Use"><br><sub>How to Use</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/settings-about.webp" width="400" alt="Customization window: About & Support"><br><sub>About & Support</sub></td>
+    <td align="center"><img src="docs/images/settings-about.webp" width="400" alt="Settings window: About & Support"><br><sub>About & Support</sub></td>
   </tr>
 </table>
 
@@ -157,6 +159,7 @@ Bellcote keeps a full WhatsApp Web page alive in the background, so most of the 
 - **The page never re-lays out on resize.** The hidden web view has a fixed size. When the popover grows or shrinks with its content, only the native views change.
 - **Only what's needed is read.** Bellcote reads at most 30 chats from the list and watches only the open chat, for the few attributes it needs. Changes are batched, and the chat list and messages are passed to the app only when they differ from the last time.
 - **Bounded caches.** Up to 2,000 rows per chat, 120 thumbnails in memory, and a media cache capped at 1 GB and 7 days that is cleared when you log out.
+- **Trims itself.** While the popover stays closed, WebKit frees what the hidden page can rebuild, about 10 minutes after it closes and then every half hour. The page stays connected and alerts keep arriving. In our measurements that took 120–230 MB (16–20%) off a page of 770–1,190 MB.
 - **Sleeps when you're away.** After a minute with the screen locked, the display asleep or another user in front, the hidden page is closed and comes back when you return, still signed in (see [Pause while away](#popover-and-chats); on by default). Under memory pressure Bellcote frees caches that rebuild on their own.
 
 **A popover that is cheap to draw**
@@ -212,7 +215,7 @@ Install Bellcote with Homebrew: run `brew tap ahmetmemiguven/bellcote https://gi
 
 ### Updates
 
-Right-click the menu bar icon → **Check for Updates…** checks GitHub for a newer signed release (via [Sparkle](https://sparkle-project.org)) and installs it. Nothing is checked unless you ask, or turn on **Check for Updates Automatically** in the same menu (or **Check automatically** in Customization → Account & System). Homebrew users can keep using `brew upgrade`.
+Right-click the menu bar icon → **Check for Updates…** checks GitHub for a newer signed release (via [Sparkle](https://sparkle-project.org)) and installs it. Nothing is checked unless you ask, or turn on **Check for Updates Automatically** in the same menu (or **Check automatically** in Settings → Account & System). Homebrew users can keep using `brew upgrade`.
 
 ### Permissions and privacy
 

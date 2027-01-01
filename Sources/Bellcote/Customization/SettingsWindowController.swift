@@ -2,7 +2,7 @@ import AppAccess
 import AppKit
 import SwiftUI
 
-// MARK: - Customization window
+// MARK: - Settings window
 
 @MainActor struct SettingsServices {
     var updatesAvailable: Bool
@@ -11,6 +11,8 @@ import SwiftUI
     var automaticallyChecks: () -> Bool
     var setAutomaticallyChecks: (Bool) -> Void
     var applyGlobalShortcut: () -> Void
+    var openedMediaBytes: () async -> Int64 = { 0 }
+    var clearOpenedMedia: (_ sparingHandedOut: Bool) async -> Void = { _ in }
     var logOut: () -> Void = {}
     /// The access provider's card, shown at the top of General while the app is locked.
     var lockCard: () -> AnyView = { AnyView(EmptyView()) }
@@ -28,7 +30,7 @@ import SwiftUI
         // Let SwiftUI set only the minimum size, not the window size.
         hosting.sizingOptions = [.minSize]
         let window = NSWindow(contentViewController: hosting)
-        window.title = String(localized: "Bellcote Customization")
+        window.title = String(localized: "Bellcote Settings")
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.toolbarStyle = .unified

@@ -70,6 +70,11 @@ enum AccessibilityText {
         return out
     }
 
+    static func reactions(_ reactions: MessageReactions) -> String {
+        String(localized: "Reactions: \(reactions.emoji.joined(separator: " ")), \(reactions.count)",
+               comment: "Accessibility label: the emoji people reacted with, then how many reacted.")
+    }
+
     // MARK: Search
 
     static func searchRow(title: String, subtitle: String) -> String {

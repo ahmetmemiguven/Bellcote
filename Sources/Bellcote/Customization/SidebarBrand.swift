@@ -12,7 +12,7 @@ enum AppVersion {
     }
 }
 
-/// Top of the Customization sidebar: the app icon and name.
+/// Top of the Settings sidebar: the app icon and name.
 struct SidebarHeader: View {
     var body: some View {
         HStack(spacing: 10) {
@@ -32,7 +32,7 @@ struct SidebarHeader: View {
     }
 }
 
-/// Bottom of the Customization sidebar: version, donation and source links.
+/// Bottom of the Settings sidebar: version, donation and source links.
 struct SidebarFooter: View {
     @Environment(\.openURL) private var openURL
 

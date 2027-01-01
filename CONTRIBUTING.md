@@ -75,7 +75,7 @@ AI coding agents must not add themselves as co-authors. Do not add `Co-Authored-
 
 ## Code and design standards
 
-- **Design alignment:** UI changes follow [design.md](design.md) and [AGENTS.md](AGENTS.md). Check how a change looks in the menu bar popover, which stays open beside the Customization window.
+- **Design alignment:** UI changes follow [design.md](design.md) and [AGENTS.md](AGENTS.md). Check how a change looks in the menu bar popover, which stays open beside the Settings window.
 - **100% native Swift and SwiftUI:** No third-party UI libraries. Use Apple's frameworks.
 - **Legibility and contrast:** Test Liquid Glass against light, dark and vivid wallpapers so text and badges stay readable.
 - **Motion:** Keep both animation modes (A and B) working and respect the Reduce Motion setting.

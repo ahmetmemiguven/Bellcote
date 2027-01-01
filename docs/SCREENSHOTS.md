@@ -11,7 +11,7 @@ instead. It is the same every time, so screenshots can be retaken after a UI cha
 - WhatsApp Web is not loaded at all: no web view, no network, no WebKit data. The app shows as
   signed in.
 - Preferences (theme, glass, tint, badge style…) are stored in a separate defaults domain,
-  `io.github.ahmetmemiguven.bellcote.demo`. Changing them in Customization for a screenshot leaves your
+  `io.github.ahmetmemiguven.bellcote.demo`. Changing them in Settings for a screenshot leaves your
   real settings alone. To start over: `defaults delete io.github.ahmetmemiguven.bellcote.demo`.
 - The popover opens on the *Weekend Trip* group. It has a reply with a quote, a PDF file card, a
   2×2 photo album with +3, sender names in colour, read ticks and a sticker. The strip shows two
@@ -21,7 +21,7 @@ instead. It is the same every time, so screenshots can be retaken after a UI cha
   The file card's icon is the Mac's icon for PDF files, so it shows your default PDF app; set it to
   Preview (Finder → Get Info → Open with → Change All) for a neutral look.
 - Two things still act on the real app:
-  the Customization window remembers its frame, and *Launch at login* would register the debug
+  the Settings window remembers its frame, and *Launch at login* would register the debug
   build, so leave that toggle alone.
 - People's names are English in every language; group names and messages follow the app language. Screenshots for the README and the website
   are **English only**; the Turkish scene is there for checking the translation, not for publishing.
@@ -67,7 +67,7 @@ without the wallpaper, so it looks darker than on screen.
 
 **Scripted:** a debug build also reads commands from a folder named in `BELLCOTE_DEV_EVAL_DIR`.
 Dropping a file named `show-popover.cmd` there opens the popover (`show-settings.cmd` opens the
-Customization window), so the capture needs no clicks. Adjust the `-R x,y,width,height` frame to where the popover opens on your screen:
+Settings window), so the capture needs no clicks. Adjust the `-R x,y,width,height` frame to where the popover opens on your screen:
 
 ```bash
 mkdir -p /tmp/bellcote-eval
@@ -104,4 +104,4 @@ python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.
 | `search.webp` | Search open after `+` or ⌘F |
 | `media-viewer.webp` | An album photo in the viewer beside the popover |
 | `menubar-*.webp` | The menu bar icon: message preview, badge, icon fill, avatar preview and avatar stack (cropped to the right of the menu bar) |
-| `settings-*.webp` | One window capture (⌘⇧4, Space) per Customization section |
+| `settings-*.webp` | One window capture (⌘⇧4, Space) per Settings section |

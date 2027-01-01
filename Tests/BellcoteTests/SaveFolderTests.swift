@@ -51,11 +51,11 @@ struct SaveFolderTests {
         #expect(defaults.object(forKey: "saveFolderBookmark") == nil)
     }
 
-    @MainActor @Test func chosenFolderSurvivesARelaunch() throws {
+    @MainActor @Test func chosenFolderSurvivesARelaunch() async throws {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         let a = try tempDir("A")
         AppState(defaults: defaults).chooseSaveFolder(a)
-        #expect(same(AppState(defaults: defaults).saveFolder, a))
+        #expect(same(await AppState(defaults: defaults).refreshSaveFolder(), a))
     }
 
     @Test func folderMovedToTheTrashFallsBackToDownloads() throws {
@@ -69,23 +69,83 @@ struct SaveFolderTests {
         #expect(SaveFolder.resolve(path: a.path, bookmark: bookmark) == SaveFolder.downloads)
     }
 
-    @MainActor @Test func existingPathGetsABookmarkAtLaunch() throws {
+    @MainActor @Test func existingPathGetsABookmarkAtLaunch() async throws {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         let a = try tempDir("A")
         defaults.set(a.path, forKey: "saveFolderPath")      // settings from before bookmarks existed
-        _ = AppState(defaults: defaults)
+        await AppState(defaults: defaults).refreshSaveFolder()
         #expect(defaults.data(forKey: "saveFolderBookmark") != nil)
         let b = a.deletingLastPathComponent().appendingPathComponent("B", isDirectory: true)
         try FileManager.default.moveItem(at: a, to: b)
-        #expect(same(AppState(defaults: defaults).saveFolder, b))
+        let state = AppState(defaults: defaults)
+        #expect(same(await state.refreshSaveFolder(), b))
+        #expect(same(URL(fileURLWithPath: try #require(state.saveFolderPath)), b))
     }
 
     @MainActor @Test func saveFolderIsNotResolvedOnEveryRead() throws {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         let state = AppState(defaults: defaults)
         state.chooseSaveFolder(try tempDir("A"))
-        let before = SaveFolder.bookmarkResolutions
-        for _ in 0..<5 { _ = state.saveFolder }
-        #expect(SaveFolder.bookmarkResolutions == before)
+        // Counts only this test's reads; others run at the same time.
+        SaveFolder.$onResolve.withValue({ Issue.record("the bookmark was resolved again") }) {
+            for _ in 0..<5 { _ = state.saveFolder }
+        }
+    }
+
+    @MainActor @Test func aFolderThatDisappearsIsReportedAndComesBack() async throws {
+        let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let a = try tempDir("A")
+        state.chooseSaveFolder(a)
+        try FileManager.default.removeItem(at: a)
+        #expect(await state.refreshSaveFolder() == SaveFolder.downloads)
+        #expect(state.saveFolderMissing)
+        #expect(state.saveFolderPath != nil) // still chosen
+        try FileManager.default.createDirectory(at: a, withIntermediateDirectories: true)
+        #expect(same(await state.refreshSaveFolder(), a))
+        #expect(!state.saveFolderMissing)
+    }
+
+    /// A network volume that went away: saving gives up, and repeated checks don't pile up blocked threads.
+    @MainActor @Test func aSilentVolumeIsAskedOnceAndSavingGivesUp() async throws {
+        let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let a = try tempDir("A")
+        state.chooseSaveFolder(a)
+        let gate = DispatchSemaphore(value: 0), asked = Counter()
+        state.checkFolder = { path, bookmark in
+            asked.add()
+            gate.wait()
+            return SaveFolder.check(path: path, bookmark: bookmark)
+        }
+        for _ in 0..<5 { #expect(await state.saveFolderForSaving(within: .milliseconds(20)) == .silent(name: "A")) }
+        let late = Task { await state.refreshSaveFolder() }
+        await Task.yield()
+        for _ in 0..<10 { gate.signal() }
+        #expect(same(await late.value, a))
+        #expect(asked.value == 1)
+        #expect(same(try #require(await state.saveFolderForSaving().url), a)) // asked again once it answered
+        #expect(asked.value == 2)
+    }
+
+    @MainActor @Test func aFolderChosenWhileTheOldOneIsSilentIsUsed() async throws {
+        let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let dead = try tempDir("Dead"), good = try tempDir("Good")
+        state.chooseSaveFolder(dead)
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
+        state.checkFolder = { path, bookmark in
+            if path == dead.path { gate.wait() }
+            return SaveFolder.check(path: path, bookmark: bookmark)
+        }
+        let saving = Task { await state.saveFolderForSaving(within: .seconds(1)) }
+        try await Task.sleep(for: .milliseconds(50))
+        state.chooseSaveFolder(good)
+        #expect(same(try #require(await saving.value.url), good))
+    }
+
+    private final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        func add() { lock.withLock { count += 1 } }
+        var value: Int { lock.withLock { count } }
     }
 }

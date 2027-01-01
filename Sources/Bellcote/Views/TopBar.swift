@@ -36,6 +36,13 @@ struct TopBar: View {
                         SearchField(state: state, coordinator: coordinator, opener: opener,
                                     glassSpace: glassSpace)
                             .transition(transition)
+                    } else if state.chats.isEmpty && state.chatListEmpty {
+                        Text("No chats", comment: "Top bar: WhatsApp Web shows no chats (all archived, or a new account).")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.primary.opacity(0.75))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                            .transition(transition)
                     } else if state.chats.isEmpty {
                         ChatsLoadingText(couldNotRead: state.webChangedParts.contains(.chatList), onReload: onRetry)
                             .frame(maxWidth: .infinity)

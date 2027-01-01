@@ -87,6 +87,12 @@ enum DemoMode {
         return true
     }
 
+    func close() {
+        state.applyChatList(chats, current: nil, currentID: nil, loggedIn: true)
+        state.messagesChat = nil
+        state.messages = []
+    }
+
     func send(_ text: String, to title: String, replyTo: String?) -> Bool {
         guard let chat = chats.first(where: { $0.title == title }) else { return false }
         let quoted = replyTo.flatMap { id in conversations[chat.jid]?.first { $0.id == id } }
@@ -152,6 +158,17 @@ enum DemoMode {
                             day: Self.today))
         }
         if state.messagesChat == chat.title { state.messages = conversations[chat.jid] ?? [] }
+    }
+
+    /// Your reaction joins the ones there; the same emoji again takes it back.
+    func react(_ emoji: String, to id: String, in title: String) {
+        guard let chat = chats.first(where: { $0.title == title }), var messages = conversations[chat.jid],
+              let i = messages.firstIndex(where: { $0.id == id }) else { return }
+        var all = messages[i].reactions?.emoji ?? []
+        if all.contains(emoji) { all.removeAll { $0 == emoji } } else { all.append(emoji) }
+        messages[i].reactions = all.isEmpty ? nil : MessageReactions(emoji: all, count: all.count)
+        conversations[chat.jid] = messages
+        if state.messagesChat == chat.title { state.messages = messages }
     }
 
     // MARK: Recording: nothing is heard, only the time runs
@@ -300,9 +317,9 @@ enum DemoMode {
                                         albumThumbs: ["photo-sunset", "photo-mountains", "photo-beach", "photo-night",
                                                       "photo-mountains", "photo-beach", "photo-sunset"],
                                         albumCount: 7)),
-                text("t5", in: nicePhotos, "09:33", from: sam),
+                text("t5", in: nicePhotos, "09:33", from: sam).reacted(["❤️"], 2),
                 text("t6", out: String(localized: "Love the sunset one! 😍", comment: "Demo-mode chat message for screenshots."),
-                     "09:35"),
+                     "09:35").reacted(["😂", "👍"], 2),
                 attachment("t7", .sticker, "09:36", from: emma, MessageMedia(kind: .sticker, thumbKey: "sticker-sun")),
             ],
             "demo-emma@c.us": [
@@ -357,6 +374,14 @@ enum DemoMode {
             return "data:\(mime);base64,\(data.base64EncodedString())"
         }
         return nil
+    }
+}
+
+private extension ChatMessage {
+    func reacted(_ emoji: [String], _ count: Int) -> ChatMessage {
+        var copy = self
+        copy.reactions = MessageReactions(emoji: emoji, count: count)
+        return copy
     }
 }
 #endif

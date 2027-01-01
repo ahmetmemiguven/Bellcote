@@ -4,7 +4,6 @@ import AppKit
 import BellcoteExtras
 #endif
 import Carbon.HIToolbox
-import ServiceManagement
 import SwiftUI
 import os
 
@@ -46,6 +45,14 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     private let state = AppState()
     #endif
     private lazy var notifier = SystemNotifier()
+    private var lastReply: Task<Void, Never>?
+    private var waitingReplies = 0
+    /// Counts the popover's closings, so a banner reply knows whether it is still the one it opened.
+    private var popoverSession = 0
+    /// The session a banner reply opened; nil once the user is working in the popover.
+    private var replySession: Int?
+    /// False also while the popover is open only for a banner reply: the other chats' alerts still count then.
+    private var userSeesPopover: Bool { popover.isShown && replySession == nil }
     #if canImport(BellcoteExtras)
     private lazy var access: AccessProvider = Extras.makeAccessProvider()
     #else
@@ -55,7 +62,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     private lazy var welcomeWindow: WelcomeWindowController = {
         let controller = WelcomeWindowController(state: state,
                                                  providerSection: { [weak self] in self?.access.onboardingSection() })
-        // The Dock icon stays while the Customization window is still open.
+        // The Dock icon stays while the Settings window is still open.
         controller.onClose = { [weak self] in
             if self?.createdSettingsWindow?.window?.isVisible != true { SettingsWindowController.showInDock(false) }
         }
@@ -92,6 +99,11 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         automaticallyChecks: { [weak self] in self?.updates.automaticallyChecks ?? false },
         setAutomaticallyChecks: { [weak self] in self?.updates.automaticallyChecks = $0 },
         applyGlobalShortcut: { [weak self] in self?.registerHotKey() },
+        openedMediaBytes: { [weak self] in await self?.web.openedMediaBytes() ?? 0 },
+        clearOpenedMedia: { [weak self] sparingHandedOut in
+            self?.viewer.close() // it may show one of the files
+            await self?.web.clearOpenedMedia(sparingHandedOut: sparingHandedOut)
+        },
         logOut: { [weak self] in self?.confirmLogOut() },
         lockCard: { [weak self] in self?.access.lockCard() ?? AnyView(EmptyView()) },
         providerPage: { [weak self] in self?.access.providerPage() }
@@ -137,8 +149,8 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
 
     // MARK: - Launch
 
-    /// A click on the Dock icon (shown while Customization is open), or opening the running app again from
-    /// Finder or Spotlight, brings up the Customization window, also from the minimized state. With the menu
+    /// A click on the Dock icon (shown while Settings is open), or opening the running app again from
+    /// Finder or Spotlight, brings up the Settings window, also from the minimized state. With the menu
     /// bar icon hidden, opening the app again is the only way in, so it first says how to bring the icon back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard statusItem != nil else { return false } // still explaining the key access at launch
@@ -180,7 +192,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         alert.messageText = String(localized: "Bellcote's menu bar icon is hidden")
         alert.informativeText = String(localized: "Turn on Bellcote in System Settings → Menu Bar. If the menu bar is full, its icon can also be hidden behind the camera; quitting another menu bar app makes room.")
         alert.addButton(withTitle: String(localized: "Open Menu Bar Settings"))
-        alert.addButton(withTitle: String(localized: "Open Customization"))
+        alert.addButton(withTitle: String(localized: "Open Settings"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
@@ -198,6 +210,8 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     }
 
     /// ⌘Q is in the main menu now; quitting halfway through a logout could leave the local session half deleted.
+    func applicationWillTerminate(_ notification: Notification) { web.discardOpenedMediaAtQuit() }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard state.loggingOut else { return .terminateNow }
         NSSound.beep()
@@ -206,6 +220,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupMainMenu()
+        Task { await LoginItem.shared.refresh() } // for the status item menu
         explainKeyAccessIfNeeded() // before anything touches the popover: that creates the page
         setupStatusItem()
         _ = updates
@@ -229,7 +244,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         popover.setPageHold(web.needsWindow)
         web.onUnreadChange = { [weak self] count in
             guard let self else { return }
-            self.badge.update(total: count, popoverOpen: self.popover.isShown)
+            self.badge.update(total: count, popoverOpen: self.userSeesPopover)
             self.refreshStatusItem()
         }
         observeStatusItem()
@@ -238,6 +253,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             guard let self, self.popover.isShown, self.state.accessPolicy.deliversAlerts else { return }
             self.playHapticIfDue()
         }
+        notifier.onReply = { [weak self] key, title, text in self?.replyFromBanner(key: key, title: title, text: text) }
         notifier.onOpen = { [weak self] key, title in self?.openChatFromBanner(key: key, title: title) }
 
         hotKey.onPress = { [weak self] in self?.hotKeyPressed() }
@@ -464,7 +480,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     }
 
     /// A hidden Edit menu so ⌘C / ⌘V / ⌘A work in a menu bar app.
-    /// macOS shows this menu while Bellcote is in the Dock (the Customization window is open). Its key
+    /// macOS shows this menu while Bellcote is in the Dock (the Settings window is open). Its key
     /// equivalents also work in the popover. Close and Minimize go to the key window; the borderless popover
     /// has neither, so there they only beep.
     private func setupMainMenu() {
@@ -597,6 +613,102 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         web.openChat(title: shownTitle, key: chat?.jid ?? (key == shownTitle ? "" : key))
     }
 
+    /// Replies run one after another: they share the page's one open chat and compose box.
+    private func replyFromBanner(key: String, title: String, text: String) {
+        let reply = BannerReply(key: key, title: title, text: text)
+        waitingReplies += 1
+        let previous = lastReply
+        lastReply = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            await self.deliver(reply)
+            self.waitingReplies -= 1
+            if self.waitingReplies == 0 { await self.closeAfterReplies(to: reply) }
+        }
+    }
+
+    private func deliver(_ reply: BannerReply) async {
+        let shownTitle = state.chats.first(where: { $0.key == reply.key })?.title ?? reply.title
+        // Opening another chat would throw an unfinished recording away.
+        if web.recorder.isActive, !web.recorder.isFor(title: shownTitle, key: reply.key) {
+            replyFailed(reply, String(localized: "Your reply wasn't sent because a voice message is being recorded · it's in the chat's message box"))
+            return
+        }
+        // Another chat on the page would make the files being sent fail.
+        if web.media.upload.isSending {
+            replyFailed(reply, String(localized: "Your reply wasn't sent because files are being sent · it's in the chat's message box"))
+            return
+        }
+        if !popover.isShown {
+            replySession = popoverSession
+            web.holdsPageInactive = true
+            web.skipNextAutoOpen()
+            showPopover(forReplyTo: reply.key)
+        }
+        let session = popoverSession
+        let sent = await reply.run(state: state, actions: BannerReply.Actions(
+            isLive: { [weak self] in
+                guard let self else { return false }
+                return self.popover.window.isKeyWindow && self.state.showsChatStrip && !self.state.chats.isEmpty
+                    && !self.web.isSendingText && !self.web.media.upload.isSending
+            },
+            // Closed or reopened by the user: don't switch chats under them.
+            isAbandoned: { [weak self] in
+                guard let self else { return true }
+                return !self.popover.isShown || self.popoverSession != session
+            },
+            openChat: { [weak self] in
+                guard let self else { return false }
+                let opened = await withCheckedContinuation { done in
+                    self.web.openChat(title: shownTitle, key: reply.key) { done.resume(returning: $0) }
+                }
+                if !opened { self.web.holdsPageInactive = false } // the next try goes through an active page
+                return opened
+            },
+            send: { [weak self] text, title in
+                guard let self else { return false }
+                self.web.holdsPageInactive = false // the reply's chat is open, and answering it reads it
+                return await withCheckedContinuation { done in
+                    self.web.send(text, to: title, key: reply.key) { done.resume(returning: $0 == .ok) }
+                }
+            }))
+        if !sent { replyFailed(reply, String(localized: "Your reply wasn't sent · it's in the chat's message box")) }
+    }
+
+    private func replyFailed(_ reply: BannerReply, _ reason: String) {
+        reply.keepAsDraft(in: state)
+        NSSound.beep()
+        if popover.isShown {
+            keepPopoverOpen() // so the user sees it
+        }
+        if popover.isShown, !web.media.upload.isSending {
+            web.media.upload = .failed("\(reply.title): \(reason)")
+        } else {
+            notifier.postReplyFailed(key: reply.key, title: reply.title, reason: reason)
+        }
+    }
+
+    /// The user is working in a popover that opened only for a reply.
+    private func keepPopoverOpen() {
+        replySession = nil
+        web.holdsPageInactive = false
+        acknowledgeAlerts()
+    }
+
+    /// A popover opened only to send goes away again, unless the user went on in it.
+    private func closeAfterReplies(to reply: BannerReply) async {
+        guard let session = replySession, session == popoverSession, popover.isShown else { return }
+        try? await Task.sleep(for: .seconds(1))
+        guard waitingReplies == 0, popover.isShown, session == popoverSession, replySession == session else { return }
+        guard state.currentKey == reply.key, state.draft(for: reply.key).isEmpty, !state.searchActive,
+              web.media.pendingSend == nil, !web.recorder.isActive else {
+            keepPopoverOpen()
+            return
+        }
+        let otherWindow = NSApp.windows.contains { $0 !== popover.window && $0.isVisible && $0.styleMask.contains(.titled) }
+        if otherWindow { popover.performClose(nil) } else { closePopoverReturningFocus() }
+    }
+
     @objc private func statusClicked(_ sender: NSStatusBarButton) {
         if NSApp.currentEvent?.type == .rightMouseUp {
             showContextMenu(sender)
@@ -681,7 +793,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             case .closeViewer:
                 self.closeViewerReturningFocus()
             case .cancelSend:
-                self.web.media.pendingSend = nil
+                self.web.media.cancelPendingSend()
                 self.web.focus()
             case .cancelLink:
                 self.web.media.pendingLink = nil
@@ -692,8 +804,8 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         }
     }
 
-    private func showPopover() {
-        guard let button = statusItem.button else { return }
+    /// The user sees the chats now, so nothing counts as new any more.
+    private func acknowledgeAlerts() {
         badge.acknowledge()
         newSenders = []
         senderTitles = [:]
@@ -701,6 +813,20 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         preview = nil
         if state.systemNotifications { notifier.removeDelivered() }
         refreshStatusItem()
+    }
+
+    /// `forReplyTo`: opened for a moment to send a banner reply, so the other chats' alerts stay.
+    private func showPopover(forReplyTo replyKey: String? = nil) {
+        guard let button = statusItem.button else { return }
+        if let replyKey {
+            newSenders.removeAll { $0 == replyKey }
+            stackFocus = nil
+            if preview?.key == replyKey { preview = nil }
+            notifier.removeDelivered(chat: replyKey)
+            refreshStatusItem()
+        } else {
+            keepPopoverOpen()
+        }
         // Activate first so the panel can become key (compose box).
         NSApp.activate(ignoringOtherApps: true)
         if !popover.isShown {
@@ -712,10 +838,13 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     }
 
     private func popoverDidClose() {
+        popoverSession += 1
+        replySession = nil
         web.media.pendingLink = nil
         viewer.close()
         if state.searchActive { badge.popoverClosedDuringSearch() }
         web.isVisible = false
+        web.holdsPageInactive = false
         if state.searchActive { searchCoordinator.exitSearch() }
     }
 
@@ -724,7 +853,12 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         menu.addItem(withTitle: String(localized: "Refresh", comment: "Status item menu: reload WhatsApp Web."), action: #selector(reload), keyEquivalent: "r").target = self
         let login = menu.addItem(withTitle: String(localized: "Launch at Login"), action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        // The last known state; the answer corrects it while the menu is open.
+        login.state = LoginItem.shared.isEnabled == true ? .on : .off
+        Task {
+            await LoginItem.shared.refresh()
+            login.state = LoginItem.shared.isEnabled == true ? .on : .off
+        }
         let modeItem = menu.addItem(withTitle: String(localized: "Notification Mode"), action: nil, keyEquivalent: "")
         let modeMenu = NSMenu()
         for mode in Self.menuModes {
@@ -803,10 +937,10 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
 
     @objc private func logOutClicked() { confirmLogOut() }
 
-    /// Read when the status menu is built, so the menu doesn't create the Customization window.
+    /// Read when the status menu is built, so the menu doesn't create the Settings window.
     private var logOutSheetOpen = false
 
-    /// The confirmation is a sheet on the Customization window (Account & System pane). From the status item menu a
+    /// The confirmation is a sheet on the Settings window (Account & System pane). From the status item menu a
     /// menu bar app isn't active, and a free-standing `runModal` alert disappeared at once while its modal
     /// session stayed open; a sheet stays with its window, and the menu can't stack a second one.
     private func confirmLogOut() {
@@ -889,7 +1023,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
 
     private var tintRefocus: DispatchWorkItem?
 
-    /// macOS draws glass untinted in a window without focus, so a tint picked in the Customization window
+    /// macOS draws glass untinted in a window without focus, so a tint picked in the Settings window
     /// wouldn't show in the popover. Once the tint stops changing (the color panel sends many), focus the popover.
     private func showTintInPopover() {
         tintRefocus?.cancel()
@@ -903,19 +1037,16 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
 
-    /// The popover stays open, so changes made in the Customization window show in it at once.
+    /// The popover stays open, so changes made in the Settings window show in it at once.
     @objc private func openSettings() {
         settingsWindow.present()
     }
 
     @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
+        Task {
+            // Not known yet: macOS hasn't answered, so there is nothing to switch.
+            guard let enabled = LoginItem.shared.isEnabled, !LoginItem.shared.isBusy else { NSSound.beep(); return }
+            guard let error = await LoginItem.shared.set(!enabled) else { return }
             let alert = NSAlert()
             alert.messageText = String(localized: "Couldn't set Bellcote to launch at login")
             alert.informativeText = String(localized: "Move the app to the Applications folder and try again.\n\n\(error.localizedDescription)")
@@ -995,7 +1126,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
                 }
                 let unread = Dictionary(self.state.chats.map { ($0.key, $0.unread) },
                                         uniquingKeysWith: { a, _ in a })
-                let risen = self.badge.update(chatUnread: unread, popoverOpen: self.popover.isShown,
+                let risen = self.badge.update(chatUnread: unread, popoverOpen: self.userSeesPopover,
                                               openChat: self.openChatKey ?? "")
                 // While the popover is open WhatsApp Web posts no notifications, so a message in another
                 // chat shows up only as a rising unread count. It still belongs in the menu bar.
@@ -1184,7 +1315,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     private func playHapticIfDue() {
         let now = Date.now
         if HapticSchedule.shouldPlay(pattern: state.hapticPattern, onlyWhenClosed: state.hapticOnlyWhenClosed,
-                                     popoverOpen: popover.isShown, now: now, lastPlayed: lastHaptic) {
+                                     popoverOpen: userSeesPopover, now: now, lastPlayed: lastHaptic) {
             HapticPlayer.play(state.hapticPattern, strength: state.hapticStrength)
             lastHaptic = now
         }
@@ -1213,14 +1344,15 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     private func deliver(_ msg: IncomingNotification) {
         guard state.accessPolicy.deliversAlerts else { return }
         playHapticIfDue()
-        badge.noteIncoming(popoverOpen: popover.isShown)
-        if !popover.isShown {
+        badge.noteIncoming(popoverOpen: userSeesPopover)
+        if !userSeesPopover {
             let key = MenuBarPresentation.senderKey(tag: msg.tag, title: msg.title, chats: state.chats)
             senderTitles[key] = msg.title
             newSenders = MenuBarPresentation.recording(sender: key, in: newSenders)
             stackFocus = nil
             if state.systemNotifications {
-                notifier.post(msg, key: key, showsPreview: state.notificationPreviews)
+                notifier.post(msg, key: key, showsPreview: state.notificationPreviews,
+                              canReply: !msg.tag.isEmpty && key == msg.tag)
             }
             flashPreview(msg, key: key)
         }

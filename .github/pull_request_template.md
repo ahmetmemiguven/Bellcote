@@ -8,7 +8,7 @@
 
 ## Screenshots
 
-<!-- For UI changes: before and after, in the popover and in the Customization window preview if it shows there. Blur chat names and messages. -->
+<!-- For UI changes: before and after, in the popover and in the Settings window preview if it shows there. Blur chat names and messages. -->
 
 ## Checklist
 

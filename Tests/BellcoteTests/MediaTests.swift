@@ -186,15 +186,25 @@ struct UploadChunksTests {
         #expect(store.thumbnail("") == nil)
     }
 
-    @Test func localFilesMustStillExist() throws {
+    @Test func localFilesMustStillExist() async throws {
         let store = MediaStore()
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("wb-\(UUID().uuidString).txt")
         try Data("x".utf8).write(to: file)
         store.register(file)
-        #expect(store.localFile(named: file.lastPathComponent) == file)
+        #expect(await store.localFile(named: file.lastPathComponent) == file)
         try FileManager.default.removeItem(at: file)
-        #expect(store.localFile(named: file.lastPathComponent) == nil)
-        #expect(store.localFile(named: "") == nil)
+        #expect(await store.localFile(named: file.lastPathComponent) == nil)
+        #expect(await store.localFile(named: "") == nil)
+    }
+
+    /// A document saved on a network volume that went away must not freeze the app, or make every click wait.
+    @Test func aFileOnASilentVolumeIsForgotten() async {
+        let store = MediaStore(), gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
+        store.register(URL(fileURLWithPath: "/Volumes/gone/a.pdf"))
+        store.register(URL(fileURLWithPath: "/Volumes/gone/a.pdf"), as: "card.pdf")
+        #expect(await store.localFile(named: "a.pdf", within: .milliseconds(20), exists: { _ in gate.wait(); return true }) == nil)
+        #expect(store.localFiles.isEmpty)
     }
 
     @Test func resetForgetsEverything() {

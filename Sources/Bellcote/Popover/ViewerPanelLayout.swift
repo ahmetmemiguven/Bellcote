@@ -3,6 +3,9 @@ import CoreGraphics
 enum ViewerPanelLayout {
     static let width: CGFloat = 560
 
+    /// Always the popover's full height, also beside a short chat's small popover: the photo would be small too.
+    static let height: CGFloat = PopoverHeight.max
+
     static func frame(popover: CGRect, screen: CGRect, width: CGFloat = width) -> CGRect {
         let gap = GlassPopoverLayout.gap
         let margin = GlassPopoverLayout.margin
@@ -18,6 +21,10 @@ enum ViewerPanelLayout {
         } else {
             x = min(max(popover.midX - w / 2, minX), maxX - w)
         }
-        return CGRect(x: x.rounded(), y: popover.minY.rounded(), width: w, height: popover.height)
+        // Top edges line up; the rest hangs below the popover as far as the screen allows.
+        let top = popover.maxY
+        let room = screen.height > 0 ? top - (screen.minY + margin) : height
+        let h = max(popover.height, min(height, room))
+        return CGRect(x: x.rounded(), y: (top - h).rounded(), width: w, height: h)
     }
 }
