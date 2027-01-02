@@ -642,14 +642,38 @@ enum BridgeMedia {
       .find((x) => /download/i.test(x.textContent || '') && !inChatRow(x) && visible(x.closest('svg')));
     return t ? (t.closest('button, [role="button"]') || t.closest('svg')) : null;
   }
-  function viewerBlob(kind) {
+  // Left on the page by a viewer that would not close: most likely not the media being opened now.
+  let leftover = new Set();
+  const onScreen = (r) => {
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
+  };
+  // The lengths written on a video itself, in seconds (not in its caption, and not the message's time).
+  function bubbleLengths(scope) {
+    const meta = firstOutside(scope, '[data-testid="msg-meta"]');
+    const clock = meta ? (meta.textContent || '').trim() : '';
+    const video = firstOutside(scope, '[data-testid="video-content"]');
+    return !video ? [] : Array.from(video.querySelectorAll('span, div')).filter((el) => el.children.length === 0 && outsideQuote(el) &&
+      !el.closest('[data-testid="msg-meta"]')).map((el) => (el.textContent || '').trim())
+      .filter((t) => /^(\d+:)?\d{1,2}:\d{2}$/.test(t) && t !== clock)
+      .map((t) => t.split(':').reduce((sum, n) => sum * 60 + (+n), 0));
+  }
+  // Whether the video with this address is as long as the bubble says: true, false, or null when one isn't known.
+  function rightLength(src, lengths) {
+    const el = Array.from(document.querySelectorAll('video')).find((v) => (v.currentSrc || v.src) === src);
+    if (!el || !lengths.length || !isFinite(el.duration) || el.duration <= 0) return null;
+    return lengths.some((n) => Math.abs(n - el.duration) <= 1.5);
+  }
+  function viewerBlob(kind, old) {
     const sel = kind === 'video' ? 'video' : 'img';
     let best = null, bestArea = 0;
     for (const el of document.querySelectorAll(sel)) {
       if (inChatRow(el)) continue;
       const src = el.currentSrc || el.src || '';
-      if (!src.startsWith('blob:')) continue;
+      if (!src.startsWith('blob:') || (!old && leftover.has(src))) continue;
       const r = el.getBoundingClientRect();
+      // The viewer may keep the videos before and after this one beside the screen.
+      if (kind === 'video' && !onScreen(r)) continue;
       if (r.width * r.height > bestArea) { best = src; bestArea = r.width * r.height; }
     }
     return best;
@@ -731,7 +755,12 @@ enum BridgeMedia {
       return el ? (el.closest('[role="row"]') || el) : null;
     };
     if (!row()) return 'no-message';
-    if (viewerOpen()) await closeViewer();
+    leftover = new Set();
+    if (viewerOpen()) {
+      await closeViewer();
+      leftover = new Set(Array.from(document.querySelectorAll('video'))
+        .filter((el) => !inChatRow(el)).map((el) => el.currentSrc || el.src || '').filter(Boolean));
+    }
 
     // Media not downloaded yet has a download button on the bubble: press it first. In an album,
     // only the requested cell's.
@@ -754,13 +783,25 @@ enum BridgeMedia {
     const target = Array.from(scope.querySelectorAll('[data-testid="video-content"], [data-testid="image-thumb"]')).find(outsideQuote) ||
       bigImage(scope);
     if (!target || !target.isConnected) return 'no-media ' + (p ? 'after-download' : 'no-thumb');
+    const lengths = kind === 'video' && route.open < 0 ? bubbleLengths(scope) : [];
     press(target.closest('[role="button"]') || target);
+    const pressedAt = Date.now();
 
     const hushTimer = setInterval(hush, 150);
     try {
       // An album cell can be a video; a photo request also accepts a video.
       const grab = route.open >= 0 ? anyBlob
-        : () => viewerBlob(kind) || (kind === 'photo' ? viewerBlob('video') : null);
+        : () => {
+            if (kind !== 'video') return viewerBlob(kind) || (kind === 'photo' ? viewerBlob('video') : null);
+            const late = Date.now() - pressedAt > 4000;
+            const src = viewerBlob('video');
+            // A stuck viewer may hold the very video that was asked for.
+            const old = !src && late && viewerBlob('video', true);
+            if (old) return rightLength(old, lengths) ? old : null;
+            const right = src ? rightLength(src, lengths) : false;
+            // The length is known only a moment after the address; don't wait for it for ever.
+            return right || (right === null && (!lengths.length || late)) ? src : null;
+          };
       const ready = await waitFor(() => viewerDownload() || grab(), 10000);
       if (!ready) {
         const dl = document.querySelectorAll(downloadSelectors).length;
@@ -792,6 +833,12 @@ enum BridgeMedia {
           }
           why = 'empty';
         } catch (e) { why = 'fetch-failed'; } // a MediaSource stream can't be read with fetch
+      }
+      // Download would save the video on screen: not when that is another one.
+      if (kind === 'video' && route.open < 0) {
+        const shown = viewerBlob('video');
+        const old = Array.from(document.querySelectorAll('video')).some((el) => leftover.has(el.currentSrc || el.src));
+        if (shown ? rightLength(shown, lengths) === false : old) { await closeViewer(); return 'other-video ' + why; }
       }
       const button = viewerDownload();
       if (!button) { await closeViewer(); return 'no-download ' + why; }
@@ -921,8 +968,46 @@ enum BridgeMedia {
   const live = (stream) => stream.getTracks().some((t) => t.readyState === 'live');
   const listening = () => Array.from(mics).some(live);
   const silence = (stream) => stream.getTracks().forEach((t) => t.stop());
+  // How loud the microphone is, for the waveform in Bellcote's bar. It only listens in on the stream WhatsApp
+  // records, plays nothing, and closes with it; without it the recording works the same.
+  let meter = null;
+  function closeContext(context) {
+    try { Promise.resolve(context.close()).catch(() => {}); } catch (e) {}
+  }
+  function closeMeter() {
+    if (!meter) return;
+    const old = meter;
+    meter = null;
+    try { old.source.disconnect(); } catch (e) {}
+    closeContext(old.context);
+  }
+  function openMeter(stream) {
+    closeMeter();
+    let context = null;
+    try {
+      context = new (window.AudioContext || window.webkitAudioContext)();
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 8192; // about the 200 ms between two looks
+      source.connect(analyser);
+      if (context.state === 'suspended') context.resume().catch(() => {});
+      meter = { context: context, source: source, analyser: analyser, samples: new Float32Array(analyser.fftSize) };
+    } catch (e) { if (context) closeContext(context); }
+  }
+  // The loudness of the older and the newer half of the last look.
+  function loudness() {
+    if (!meter || meter.context.state !== 'running') return null; // suspended: only silence to read
+    const s = meter.samples, half = s.length / 2;
+    try { meter.analyser.getFloatTimeDomainData(s); } catch (e) { return null; }
+    return [0, half].map((from) => {
+      let sum = 0;
+      for (let i = from; i < from + half; i++) sum += s[i] * s[i];
+      return Math.sqrt(sum / half);
+    });
+  }
   function releaseMic() {
     micWanted = false;
+    closeMeter();
     mics.forEach(silence);
     mics.clear();
   }
@@ -941,7 +1026,7 @@ enum BridgeMedia {
       return real.apply(devices, arguments).then((stream) => {
         micPending--;
         // Too late: hand it over silent, so WhatsApp opens its recorder as usual and it can be closed.
-        if (micWanted) mics.add(stream); else silence(stream);
+        if (micWanted) { mics.add(stream); openMeter(stream); } else silence(stream);
         return stream;
       }, (e) => { micPending--; throw e; });
     };
@@ -968,6 +1053,8 @@ enum BridgeMedia {
         last = state + seconds;
         post({ type: 'voiceRecording', state: state, seconds: seconds });
       }
+      const levels = state === 'recording' && loudness();
+      if (levels) post({ type: 'voiceLevels', levels: levels });
       if (missing) { watchRecorder(false); releaseMic(); }
     }, 200);
   }
@@ -1100,7 +1187,16 @@ enum BridgeMedia {
     return run;
   }
 
-  // A filled (or missing) row runs fn right away, in the same call; only a scroll returns a Promise.
+  // A filled (or unknown) row runs fn right away, in the same call; only a scroll returns a Promise. That path
+  // doesn't take the lock, so it is counted: the bridge's catchUp must not scroll the row away meanwhile.
+  function rowInUse(fn) {
+    scrollLock.rows = (scrollLock.rows || 0) + 1;
+    const done = () => { scrollLock.rows--; };
+    let result;
+    try { result = fn(); } catch (e) { done(); throw e; }
+    if (result && typeof result.then === 'function') result.then(done, done); else done();
+    return result;
+  }
   function withRowShown(id, fn) {
     const clean = String(id || '').replace(/@\d+$/, '').replace(/#\d+$/, '');
     let el = null;
@@ -1110,7 +1206,11 @@ enum BridgeMedia {
     const filled = () => {
       try { return !!row.querySelector('[data-testid="msg-container"], [data-testid="image-album"], [data-testid="media-album"], .message-in, .message-out'); } catch (e) { return true; }
     };
-    if (!row || filled()) return fn();
+    if (!row) {
+      const back = clean && window.__bellcote && window.__bellcote.withRowBack && window.__bellcote.withRowBack(clean, fn);
+      return back || rowInUse(fn);
+    }
+    if (filled()) return rowInUse(fn);
     let scroller = row.parentElement;
     while (scroller && scroller !== document.body) {
       const cs = getComputedStyle(scroller);
@@ -1124,6 +1224,16 @@ enum BridgeMedia {
         if (scroller && scroller !== document.body) scroller.scrollTop = scroller.scrollHeight;
       }
     });
+  }
+
+  // loadOlder moves the row of a photo or video away while it is being opened: let it finish first, and try
+  // once more when it started in between.
+  async function mediaShown(id, fn) {
+    if (scrollLock.busy > 0) await locked(() => {});
+    const result = await withRowShown(id, fn);
+    if (result !== 'no-message' && result !== 'no-media after-download') return result;
+    await locked(() => {});
+    return withRowShown(id, fn);
   }
 
   // Reply: right-click the message → Reply. The quote appears above the composer, and the normal
@@ -1258,7 +1368,7 @@ enum BridgeMedia {
                        voicePause: () => voiceToggle(false),
                        voiceResume: () => voiceToggle(true),
                        fetchMedia: (id, kind, name) => kind === 'audio' ? voiceShown(id, fetchVoice)
-                         : withRowShown(id, () => fetchMedia(id, kind, name)) };
+                         : mediaShown(id, () => fetchMedia(id, kind, name)) };
 })();
 """#
 }

@@ -236,22 +236,6 @@ extension HapticStrength {
     }
 }
 
-extension AnimationCharacter {
-    var displayName: String {
-        switch self {
-        case .a: return String(localized: "A: Calm bounce and shimmer")
-        case .b: return String(localized: "B: Fluid slide")
-        }
-    }
-
-    var detail: String {
-        switch self {
-        case .a: return String(localized: "New items settle into place with a light spring, and the glass shimmers briefly.")
-        case .b: return String(localized: "No bounce; items sharpen out of a blur and slide in smoothly.")
-        }
-    }
-}
-
 extension GlassDensity {
     /// Describes the range the slider is in.
     var detail: String {
@@ -445,13 +429,13 @@ enum GlassTint {
 
 /// Sample chats for demo mode. (The name is from the removed Customization preview, which used them first.)
 enum MenuBarPreviewModel {
-    /// People's names stay in English in every language, like real contact names; group names are translated.
+    /// The names follow the app language, so the store screenshots look at home in every language.
     static let sampleChats: [ChatSummary] = [
-        ChatSummary(title: "Alex Morgan", avatar: "", pinned: true, unread: 0),
+        ChatSummary(title: String(localized: "Alex Morgan", comment: "Person in demo mode; use a name common in the language."), avatar: "", pinned: true, unread: 0),
         ChatSummary(title: String(localized: "Family", comment: "Sample group chat in demo mode."), avatar: "", pinned: true, unread: 0),
-        ChatSummary(title: "Emma Wilson", avatar: "", pinned: false, unread: 0),
-        ChatSummary(title: "Sam Carter", avatar: "", pinned: false, unread: 0),
+        ChatSummary(title: String(localized: "Emma Wilson", comment: "Person in demo mode; use a name common in the language."), avatar: "", pinned: false, unread: 0),
+        ChatSummary(title: String(localized: "Sam Carter", comment: "Person in demo mode; use a name common in the language."), avatar: "", pinned: false, unread: 0),
         ChatSummary(title: String(localized: "Project Team", comment: "Sample group chat in demo mode."), avatar: "", pinned: false, unread: 0),
-        ChatSummary(title: "Zoe", avatar: "", pinned: false, unread: 0),
+        ChatSummary(title: String(localized: "Zoe", comment: "Person in demo mode; use a name common in the language."), avatar: "", pinned: false, unread: 0),
     ]
 }

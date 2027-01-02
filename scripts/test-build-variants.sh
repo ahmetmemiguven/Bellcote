@@ -1,6 +1,6 @@
 #!/bin/bash
-# Checks the build switches: a default build, a build with BELLCOTE_NO_SPARKLE, BELLCOTE_NO_DONATION
-# and BUNDLE_ID, a default build again (no cache bleed between them) and a build with an Extras/
+# Checks the build switches: a default build, a build with BELLCOTE_NO_SPARKLE, BELLCOTE_NO_DONATION,
+# BELLCOTE_NO_PRIVATE_API and BUNDLE_ID, a default build again (no cache bleed between them) and a build with an Extras/
 # target. Runs in a temp copy of the working tree, so the checkout and its Bellcote.app are untouched.
 #
 #   bash scripts/test-build-variants.sh
@@ -37,19 +37,21 @@ default_checks() {
     check "$1: Sparkle is embedded"        '[[ -d "$APP/Contents/Frameworks/Sparkle.framework" ]]'
     check "$1: default bundle ID"          '[[ "$(plutil -extract CFBundleIdentifier raw "$PLIST")" == io.github.ahmetmemiguven.bellcote ]]'
     check "$1: donation link is built in"  'LC_ALL=C grep -q "buymeacoffee.com/" "$BIN"'
+    check "$1: active look methods are built in" 'LC_ALL=C grep -q "_hasActiveAppearance" "$BIN"'
 }
 
 build
 default_checks "default"
 check "default: no extras target is linked" '! nm "$BIN" | grep -c BellcoteExtras >/dev/null'
 
-build BELLCOTE_NO_SPARKLE=1 BELLCOTE_NO_DONATION=1 BUNDLE_ID=io.github.example.variant
+build BELLCOTE_NO_SPARKLE=1 BELLCOTE_NO_DONATION=1 BELLCOTE_NO_PRIVATE_API=1 BUNDLE_ID=io.github.example.variant
 check "variant: Package.resolved is kept"   'cmp -s Package.resolved "$WORK/Package.resolved.orig"'
 check "variant: no Sparkle.framework"       '[[ ! -d "$APP/Contents/Frameworks/Sparkle.framework" ]]'
 check "variant: binary does not link Sparkle" '! otool -L "$BIN" | grep -c Sparkle >/dev/null'
 check "variant: no SUFeedURL"               '! plutil -extract SUFeedURL raw "$PLIST" >/dev/null 2>&1'
 check "variant: bundle ID override"         '[[ "$(plutil -extract CFBundleIdentifier raw "$PLIST")" == io.github.example.variant ]]'
 check "variant: no donation link"           '! LC_ALL=C grep -q "buymeacoffee.com/" "$BIN"'
+check "variant: no private AppKit methods"  '! LC_ALL=C grep -q "_hasActiveAppearance" "$BIN"'
 check "variant: signature verifies"         'codesign --verify --deep --strict "$APP" 2>/dev/null'
 
 build

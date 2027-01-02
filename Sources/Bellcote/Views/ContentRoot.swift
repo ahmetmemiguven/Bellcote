@@ -14,13 +14,8 @@ struct ContentRoot: View {
     @State private var chatHeight: CGFloat = 0
     @State private var searchHeight: CGFloat = 0
 
-    private var currentChat: ChatSummary? {
-        guard let key = state.currentKey else { return nil }
-        return state.chats.first { $0.key == key }
-    }
-
     private var transition: AnyTransition {
-        Motion.transition(state.animationCharacter, reduceMotion: reduceMotion)
+        Motion.transition(reduceMotion: reduceMotion)
     }
 
     var body: some View {
@@ -32,22 +27,18 @@ struct ContentRoot: View {
                     status: state.searchStatus,
                     onOpen: { opener.open($0) }
                 )
+                .padding(.top, PopoverController.stripHeight)
                 .transition(transition)
             } else {
-                VStack(spacing: 0) {
-                    if state.webChanged {
-                        WebChangedBanner(parts: state.webChangedParts, onReload: { web.reload() })
-                            .reportsContentHeight()
-                    }
+                Group {
                     if state.showsNoChat {
-                        NoChatCard(empty: state.chatListEmpty)
-                            .reportsContentHeight()
-                    } else {
-                        if let current = state.current {
-                            ChatHeader(state: state, title: current, chat: currentChat,
-                                       onClose: { web.closeChat() })
+                        VStack(spacing: 0) {
+                            WebChangedRow(state: state, web: web)
+                            NoChatCard(empty: state.chatListEmpty)
                                 .reportsContentHeight()
                         }
+                        .padding(.top, PopoverController.stripHeight)
+                    } else {
                         NativeChatView(state: state, web: web)
                     }
                 }
@@ -55,7 +46,8 @@ struct ContentRoot: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(Motion.morph(state.animationCharacter, reduceMotion: reduceMotion),
+        .containerShape(.rect(cornerRadius: GlassPopoverLayout.cornerRadius))
+        .animation(Motion.morph(reduceMotion: reduceMotion),
                    value: state.searchActive)
         .onPreferenceChange(ContentHeightKey.self) { height in
             chatHeight = height
@@ -70,6 +62,25 @@ struct ContentRoot: View {
 
     private func reportHeight() {
         onContentHeight(state.searchActive ? searchHeight : chatHeight)
+    }
+}
+
+/// The web-changed banner. Its container stays while the banner comes and goes, so its glass can animate.
+struct WebChangedRow: View {
+    let state: AppState
+    let web: WebController
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GlassEffectContainer {
+            if state.webChanged {
+                WebChangedBanner(parts: state.webChangedParts, onReload: { web.reload() })
+                    .reportsContentHeight()
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.morph(reduceMotion: reduceMotion), value: state.webChanged)
     }
 }
 

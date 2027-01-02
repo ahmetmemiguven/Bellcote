@@ -189,6 +189,16 @@
         }
       }
     },
+    "%lld new messages" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld yeni mesaj"
+          }
+        }
+      }
+    },
     "%lld percent" : {
       "localizations" : {
         "tr" : {
@@ -417,16 +427,6 @@
         }
       }
     },
-    "A: Calm bounce and shimmer" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A: Sakin sekme ve parıltı"
-          }
-        }
-      }
-    },
     "About & Support" : {
       "localizations" : {
         "tr" : {
@@ -517,6 +517,17 @@
         }
       }
     },
+    "Alex Morgan" : {
+      "comment" : "Person in demo mode; use a name common in the language.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emre Yılmaz"
+          }
+        }
+      }
+    },
     "All are optional. You can change them later in Settings." : {
       "localizations" : {
         "tr" : {
@@ -599,17 +610,8 @@
         }
       }
     },
-    "Animation style" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animasyon karakteri"
-          }
-        }
-      }
-    },
     "Answer a message right in its Notification Center banner." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -694,22 +696,23 @@
         }
       }
     },
-    "B: Fluid slide" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "B: Akışkan kayma"
-          }
-        }
-      }
-    },
     "Back to Downloads" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "İndirilenler'e dön"
+          }
+        }
+      }
+    },
+    "Back to the latest" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yeniye tek tıkla"
           }
         }
       }
@@ -845,6 +848,7 @@
       }
     },
     "Bellcote uses less memory while the popover is closed, and messages no longer arrive late." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -1240,11 +1244,22 @@
       }
     },
     "Click a photo or video to open it in the viewer. Hover it for the save and Show in Finder buttons, or drag it to Finder." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bir fotoğrafa veya videoya tıklayınca görüntüleyicide açılır. Kaydet ve Finder'da Göster düğmeleri için üzerine gelin ya da Finder'a sürükleyin."
+          }
+        }
+      }
+    },
+    "Click a photo or video to open it in the viewer. Hover it for the Save button, or drag it to Finder." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir fotoğrafa veya videoya tıklayınca görüntüleyicide açılır. Kaydet düğmesi için üzerine gelin ya da Finder'a sürükleyin."
           }
         }
       }
@@ -1699,6 +1714,17 @@
         }
       }
     },
+    "Design review moved to Thursday" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasarım toplantısı perşembeye alındı"
+          }
+        }
+      }
+    },
     "Document" : {
       "localizations" : {
         "tr" : {
@@ -1824,8 +1850,20 @@
         }
       }
     },
+    "Emma Wilson" : {
+      "comment" : "Person in demo mode; use a name common in the language.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elif Kaya"
+          }
+        }
+      }
+    },
     "Emoji reactions" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -1907,6 +1945,17 @@
         }
       }
     },
+    "Glass in the menu bar" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğunda cam"
+          }
+        }
+      }
+    },
     "Glass tint" : {
       "localizations" : {
         "tr" : {
@@ -1976,6 +2025,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yardım"
+          }
+        }
+      }
+    },
+    "Here's the plan. Notes by tomorrow?" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan burada. Notlar yarına yetişir mi?"
           }
         }
       }
@@ -2059,7 +2119,18 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gelecek hafta sonu için kulübeyi ayırtıyorum"
+            "value" : "Gelecek hafta sonu için dağ evini ayırtıyorum"
+          }
+        }
+      }
+    },
+    "I'll print it for her 🖼️" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ben bastırırım ona 🖼️"
           }
         }
       }
@@ -2191,6 +2262,17 @@
         }
       }
     },
+    "Launch-Plan.pdf" : {
+      "comment" : "Demo-mode file name for screenshots; keep the .pdf extension.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lansman-Plani.pdf"
+          }
+        }
+      }
+    },
     "Lets the most wallpaper through; suits plain wallpapers." : {
       "localizations" : {
         "tr" : {
@@ -2214,6 +2296,7 @@
     },
     "Lighter in the background" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2398,6 +2481,17 @@
         }
       }
     },
+    "Look at this view!" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu manzaraya bakın!"
+          }
+        }
+      }
+    },
     "Love the sunset one! 😍" : {
       "comment" : "Demo-mode chat message for screenshots.",
       "localizations" : {
@@ -2566,6 +2660,17 @@
         }
       }
     },
+    "Mom wants to frame the first one" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annem ilkini çerçeveletmek istiyor"
+          }
+        }
+      }
+    },
     "More than 99 unread messages" : {
       "localizations" : {
         "tr" : {
@@ -2602,16 +2707,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nötr"
-          }
-        }
-      }
-    },
-    "New items settle into place with a light spring, and the glass shimmers briefly." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni öğeler hafif bir yay ile yerine oturur, cam kısa bir parıltı alır."
           }
         }
       }
@@ -2675,16 +2770,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sonraki"
-          }
-        }
-      }
-    },
-    "No bounce; items sharpen out of a blur and slide in smoothly." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sekme yok; öğeler bulanıklıktan netleşerek akıcı biçimde kayar."
           }
         }
       }
@@ -3178,6 +3263,7 @@
       }
     },
     "Paste a screenshot, react to a message and answer one from its banner. Does each arrive on your phone?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3189,6 +3275,7 @@
     },
     "Paste pictures and files" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3516,6 +3603,7 @@
       }
     },
     "Press ⌘V in a chat to send a screenshot, a copied picture or files copied in Finder." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3598,6 +3686,7 @@
       }
     },
     "Reactions show on the bubble. Right-click a message and choose React to add yours." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3669,6 +3758,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Okundu bilgisi, okunmamış sayıları ve yazıyor göstergesi artık Mac'inizin veya telefonunuzun diline bağlı değil."
+          }
+        }
+      }
+    },
+    "Reading it now" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi okuyorum"
           }
         }
       }
@@ -3751,16 +3851,6 @@
         }
       }
     },
-    "Reduce Motion is on: both styles use only a fade." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hareketi Azalt açık: iki karakter de yalnızca solma geçişi kullanır."
-          }
-        }
-      }
-    },
     "Refresh" : {
       "comment" : "Status item menu: reload WhatsApp Web.",
       "localizations" : {
@@ -3813,8 +3903,20 @@
         }
       }
     },
+    "Reply and react in one place" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıt ve tepki tek yerde"
+          }
+        }
+      }
+    },
     "Reply from the banner" : {
       "comment" : "What's New item title.",
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3846,6 +3948,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sorun bildir"
+          }
+        }
+      }
+    },
+    "Rest the pointer on a message to reply or react. You can also swipe a bubble to the right with two fingers, or right-click it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtlamak ya da tepki vermek için imleci bir mesajın üzerinde bekletin. Baloncuğu iki parmakla sağa kaydırabilir ya da sağ tıklayabilirsiniz."
+          }
+        }
+      }
+    },
+    "Rest the pointer on a message: one small glass capsule holds both, with the emojis right below." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmleci bir mesajın üzerinde bekletin: küçük bir cam kapsülde ikisi de var, emojiler hemen altında açılır."
           }
         }
       }
@@ -3886,6 +4008,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menü çubuğu simgesine sağ tıklayıp WhatsApp'tan Çıkış Yap…'ı seçin ya da Hesap ve Sistem'deki WhatsApp hesabı bölümünü kullanın."
+          }
+        }
+      }
+    },
+    "Sam Carter" : {
+      "comment" : "Person in demo mode; use a name common in the language.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kerem Demir"
           }
         }
       }
@@ -3971,12 +4104,32 @@
         }
       }
     },
+    "Scroll to latest" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yeniye git"
+          }
+        }
+      }
+    },
     "Scroll to the top of a chat, or click Earlier messages, to load older messages." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eski mesajları yüklemek için sohbetin en üstüne kaydırın ya da Önceki mesajlar'a tıklayın."
+          }
+        }
+      }
+    },
+    "Scroll up and a button counts the new messages and takes you back. A small pill shows the day." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarı kaydırınca bir düğme yeni mesajları sayar ve sizi en alta götürür. Küçük bir etiket günü gösterir."
           }
         }
       }
@@ -4444,6 +4597,17 @@
         }
       }
     },
+    "Smoother chats" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha akıcı sohbetler"
+          }
+        }
+      }
+    },
     "Soft" : {
       "comment" : "Haptic feedback strength.",
       "localizations" : {
@@ -4589,6 +4753,26 @@
         }
       }
     },
+    "Switch between a few long chats and scroll up through older messages. Does anything jump or stall?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birkaç uzun sohbet arasında geçiş yapın ve eski mesajlara doğru kaydırın. Atlayan ya da takılan bir yer var mı?"
+          }
+        }
+      }
+    },
+    "Switching chats and loading older messages no longer stutters or jumps." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbet değiştirirken ve eski mesajlar yüklenirken takılma ya da atlama olmaz."
+          }
+        }
+      }
+    },
     "Switching to another Customization page starts it from the top." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4617,6 +4801,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sistem: macOS açık/koyu görünümünü izler."
+          }
+        }
+      }
+    },
+    "Take a jacket, we'll sit outside" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üstüne bir şey al, dışarıda oturacağız"
           }
         }
       }
@@ -4744,6 +4939,16 @@
         }
       }
     },
+    "The icon sits in clear glass. New senders fly in as a drop, and the popover pours out of the icon." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simge şeffaf camın içinde. Yeni yazanlar damla gibi süzülür, pencere simgeden akarak açılır."
+          }
+        }
+      }
+    },
     "The icon stays the same, with the unread count next to it." : {
       "localizations" : {
         "tr" : {
@@ -4770,16 +4975,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avatarların köşesindeki gösterge. Menü çubuğu simgesini etkilemez."
-          }
-        }
-      }
-    },
-    "The loading indicator, the search transition and new messages follow this style." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yükleme göstergesi, arama geçişi ve yeni mesajlar bu stili izler."
           }
         }
       }
@@ -4826,6 +5021,16 @@
         }
       }
     },
+    "The open chat leads the strip with its name and ×, and messages run under it edge to edge." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık sohbet, adı ve × düğmesiyle şeridin başına geçer; mesajlar altından kenardan kenara akar."
+          }
+        }
+      }
+    },
     "The outgoing bubble color also applies to file cards and photo captions. Photos and stickers stay unboxed." : {
       "localizations" : {
         "tr" : {
@@ -4843,6 +5048,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fotoğraflar çok güzel olmuş"
+          }
+        }
+      }
+    },
+    "The place by the sea, the one you like" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deniz kenarındaki, senin sevdiğin yer"
           }
         }
       }
@@ -4868,11 +5084,22 @@
       }
     },
     "The strip at the top shows pinned and recent chats, with a badge for unread messages. Click a bubble to open the chat." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Üstteki şerit sabitlenmiş ve son sohbetleri, okunmamış mesajlar için bir rozetle gösterir. Sohbeti açmak için bir baloncuğa tıklayın."
+          }
+        }
+      }
+    },
+    "The strip at the top shows pinned and recent chats, with a badge for unread messages. Click one to open it: it moves to the front and shows its name and a × to close it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üstteki şerit sabitlenmiş ve son sohbetleri, okunmamış mesajlar için bir rozetle gösterir. Birine tıklayınca açılır: başa geçer, adını ve kapatmak için × düğmesini gösterir."
           }
         }
       }
@@ -4948,6 +5175,7 @@
       }
     },
     "To reply, swipe a bubble to the right with two fingers, or use its hover button or right-click menu." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -5230,7 +5458,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hafta Sonu Gezisi"
+            "value" : "Hafta Sonu"
           }
         }
       }
@@ -5482,6 +5710,17 @@
         }
       }
     },
+    "Works for me 👍" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bana uyar 👍"
+          }
+        }
+      }
+    },
     "Works from any app. Closing with the keyboard takes you back to the previous app." : {
       "localizations" : {
         "tr" : {
@@ -5514,6 +5753,17 @@
         }
       }
     },
+    "Yes! I booked a table for eight" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evet! Sekize masa ayırttım"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "localizations" : {
         "tr" : {
@@ -5542,6 +5792,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sen: %@"
+          }
+        }
+      }
+    },
+    "You're the best" : {
+      "comment" : "Demo-mode chat message for screenshots.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harikasın"
+          }
+        }
+      }
+    },
+    "Your chat is the header" : {
+      "comment" : "What's New item title.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sohbetiniz artık başlık"
           }
         }
       }
@@ -5593,6 +5865,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dosya gönderimi sürdüğü için yanıtınız gönderilmedi · sohbetin mesaj kutusunda duruyor"
+          }
+        }
+      }
+    },
+    "Zoe" : {
+      "comment" : "Person in demo mode; use a name common in the language.",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derya"
           }
         }
       }

@@ -15,6 +15,58 @@ import QuartzCore
     static var totalRows = 0
     /// When the list kept its offset after rows went in or out above (CACurrentMediaTime).
     static var offsetFixes: [CFTimeInterval] = []
+    /// Row bodies built since launch.
+    static var rowBodies = 0
+    /// Row id and top edge of every drawn row, in the list's own coordinates. Set by the chat list.
+    static var rowTops: (() -> [(id: String, top: CGFloat)])?
+    private static var events: [(time: CFTimeInterval, name: String)] = []
+    private static var measuring = false
+
+    /// Something the list did (rows in or out, a load), to line up with the frames. Never message content.
+    static func note(_ name: String) {
+        if measuring { events.append((CACurrentMediaTime(), name)) }
+    }
+
+    static func countRow() -> Bool { rowBodies += 1; return true }
+
+    /// What went to the screen: sampled after each Core Animation commit, not at the start of the frame.
+    private struct Commit {
+        var time: CFTimeInterval
+        var offset: CGFloat
+        var height: CGFloat
+        var bodies: Int
+        /// How far the row in the middle of the screen moved on screen since the last commit, without the
+        /// movement the flicks asked for. Only when the content height changed.
+        var jump: CGFloat?
+    }
+    private var commits: [Commit] = []
+    private var sent: CGFloat = 0
+    private var sentAtCommit: CGFloat = 0
+    private var tops: [(id: String, top: CGFloat)] = []
+    private var observer: CFRunLoopObserver?
+
+    private func sampleCommit() {
+        guard let scroll, let doc = scroll.documentView else { return }
+        let offset = scroll.contentView.bounds.minY, height = doc.frame.height
+        if let last = commits.last, last.offset == offset, last.height == height { return }
+        var jump: CGFloat?
+        if let last = commits.last, last.height != height {
+            let now = Self.rowTops?() ?? []
+            let places = Dictionary(now.map { ($0.id, $0.top) }, uniquingKeysWith: { a, _ in a })
+            let middle = last.offset + scroll.contentView.bounds.height / 2
+            if let anchor = tops.last(where: { $0.top <= middle && places[$0.id] != nil }) ?? tops.first(where: { places[$0.id] != nil }),
+               let top = places[anchor.id] {
+                let moved = sent - sentAtCommit
+                // From the list's start and from its end: a row that changed away from the screen only upsets one.
+                let fromStart = (top - offset) - (anchor.top - last.offset) - moved
+                let fromEnd = (height - offset) - (last.height - last.offset) - moved
+                jump = abs(fromStart) < abs(fromEnd) ? fromStart : fromEnd
+            }
+            tops = now
+        } else if tops.isEmpty { tops = Self.rowTops?() ?? [] }
+        sentAtCommit = sent
+        commits.append(Commit(time: CACurrentMediaTime(), offset: offset, height: height, bodies: Self.rowBodies, jump: jump))
+    }
 
     private let out: URL
     private var frames: [CFTimeInterval] = []
@@ -63,26 +115,26 @@ import QuartzCore
         let tick = 1.0 / 120
         // Not measured: long pulls to the bottom with pauses, so every run starts at the newest message.
         for _ in 0..<8 {
-            plan.append((tick, { Self.event(dy: 0, phase: .began, momentum: 0, at: cgPoint) }))
-            for _ in 0..<20 { plan.append((tick, { Self.event(dy: -500, phase: .changed, momentum: 0, at: cgPoint) })) }
-            plan.append((tick, { Self.event(dy: 0, phase: .ended, momentum: 0, at: cgPoint) }))
+            plan.append((tick, { self.event(dy: 0, phase: .began, momentum: 0, at: cgPoint) }))
+            for _ in 0..<20 { plan.append((tick, { self.event(dy: -500, phase: .changed, momentum: 0, at: cgPoint) })) }
+            plan.append((tick, { self.event(dy: 0, phase: .ended, momentum: 0, at: cgPoint) }))
             plan.append((0.5, { nil }))
         }
         plan.append((1.0, { nil }))
         plan.append((0, { [weak self] in self?.startMeasuring(); return nil }))
         for flick in 0..<(upOnly ? flicks : flicks * 2) {
             let sign: Double = flick < flicks ? 1 : -1
-            plan.append((tick, { Self.event(dy: 0, phase: .mayBegin, momentum: 0, at: cgPoint) }))
-            plan.append((tick, { Self.event(dy: 0, phase: .began, momentum: 0, at: cgPoint) }))
-            for _ in 0..<30 { plan.append((tick, { Self.event(dy: sign * 24, phase: .changed, momentum: 0, at: cgPoint) })) }
-            plan.append((tick, { Self.event(dy: 0, phase: .ended, momentum: 0, at: cgPoint) }))
+            plan.append((tick, { self.event(dy: 0, phase: .mayBegin, momentum: 0, at: cgPoint) }))
+            plan.append((tick, { self.event(dy: 0, phase: .began, momentum: 0, at: cgPoint) }))
+            for _ in 0..<30 { plan.append((tick, { self.event(dy: sign * 24, phase: .changed, momentum: 0, at: cgPoint) })) }
+            plan.append((tick, { self.event(dy: 0, phase: .ended, momentum: 0, at: cgPoint) }))
             var v = 24.0
-            plan.append((tick, { [v] in Self.event(dy: sign * v, phase: [], momentum: 1, at: cgPoint) }))
+            plan.append((tick, { [v] in self.event(dy: sign * v, phase: [], momentum: 1, at: cgPoint) }))
             for _ in 0..<72 {
                 v *= 0.95
-                plan.append((tick, { [v] in Self.event(dy: sign * v, phase: [], momentum: 2, at: cgPoint) }))
+                plan.append((tick, { [v] in self.event(dy: sign * v, phase: [], momentum: 2, at: cgPoint) }))
             }
-            plan.append((tick, { Self.event(dy: 0, phase: [], momentum: 3, at: cgPoint) }))
+            plan.append((tick, { self.event(dy: 0, phase: [], momentum: 3, at: cgPoint) }))
             plan.append((0.3, { nil }))
         }
         steps = plan
@@ -97,6 +149,14 @@ import QuartzCore
     private func startMeasuring() {
         startRows = Self.rowCount
         Self.offsetFixes = []
+        Self.events = []
+        Self.measuring = true
+        // After Core Animation's own observer (order 2000000).
+        let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity([.beforeWaiting, .exit]).rawValue, true, 2_000_001) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.sampleCommit() }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        self.observer = observer
         startCPU = Self.processCPU()
         startWall = CACurrentMediaTime()
         guard let view = window?.contentView else { return }
@@ -113,7 +173,10 @@ import QuartzCore
         let step = steps.removeFirst()
         // Straight to the list's scroll view: posting to the app's own queue drops events that have no window,
         // and posting through the window server needs the Accessibility permission.
-        if let event = step.make() { scroll?.scrollWheel(with: event) }
+        if let event = step.make() {
+            sent += event.scrollingDeltaY
+            scroll?.scrollWheel(with: event)
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + step.delay) { self.next() }
     }
 
@@ -125,6 +188,8 @@ import QuartzCore
     private func finish(error: String?) {
         link?.invalidate()
         link = nil
+        if let observer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
+        Self.measuring = false
         var result: [String: Any] = [:]
         if let error {
             result["ok"] = false
@@ -153,6 +218,14 @@ import QuartzCore
                 "totalRows": Self.totalRows,
                 // Seconds since the epoch, to line up with screen captures taken alongside.
                 "offsetFixes": Self.offsetFixes.map { Date().timeIntervalSince1970 - (CACurrentMediaTime() - $0) },
+                "events": Self.events.map { ["t": round(($0.time - startWall) * 10000) / 10000, "name": $0.name] as [String: Any] },
+                "commits": commits.map { c -> [Any] in
+                    [round((c.time - startWall) * 10000) / 10000, Int(c.offset), Int(c.height), c.bodies, c.jump.map { Int($0.rounded()) as Any } ?? NSNull()]
+                },
+                "frameTimes": frames.map { round(($0 - startWall) * 10000) / 10000 },
+                "viewHeight": Int(scroll?.contentView.bounds.height ?? 0),
+                "maxJump": Int(commits.compactMap { $0.jump.map(abs) }.max() ?? 0),
+                "rowBodies": (commits.last?.bodies ?? 0) - (commits.first?.bodies ?? 0),
                 "offsetMin": Int(offsets.min() ?? 0),
                 "offsetMax": Int(offsets.max() ?? 0),
                 "travel": Int(zip(offsets.dropFirst(), offsets).map { abs($0 - $1) }.reduce(0, +))
@@ -167,7 +240,7 @@ import QuartzCore
         self_ = nil
     }
 
-    private static func event(dy: Double, phase: NSEvent.Phase, momentum: Int64, at point: CGPoint) -> NSEvent? {
+    private func event(dy: Double, phase: NSEvent.Phase, momentum: Int64, at point: CGPoint) -> NSEvent? {
         guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
                                wheel1: Int32(dy.rounded()), wheel2: 0, wheel3: 0) else { return nil }
         cg.location = point
@@ -181,6 +254,13 @@ import QuartzCore
         if phase.contains(.ended) { p = 4 }
         cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: p)
         cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
+        // The window under the pointer: without it AppKit dropped the momentum events.
+        if let window {
+            for field in [CGEventField.mouseEventWindowUnderMousePointer, .mouseEventWindowUnderMousePointerThatCanHandleThisEvent] {
+                cg.setIntegerValueField(field, value: Int64(window.windowNumber))
+            }
+        }
+        cg.timestamp = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
         return NSEvent(cgEvent: cg)
     }
 

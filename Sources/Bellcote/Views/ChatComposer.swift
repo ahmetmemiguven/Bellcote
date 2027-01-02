@@ -24,34 +24,70 @@ struct ChatComposer: View {
     /// The draft at which Esc closed the list; it reopens once the draft changes.
     @State private var mentionDismissedAt: String?
     @FocusState private var composerFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    /// The mic/send button and the recorder take one glass shape in turn (`actionGlassID`).
+    @Namespace private var composerGlass
 
     private var media: MediaStore { web.media }
     private var chatReady: Bool { state.chatReady }
 
     // No stack: both lay out as rows of the chat view's own VStack.
     @ViewBuilder var body: some View {
-        mentionList
+        GlassEffectContainer { mentionList }
+            .animation(Motion.morph(reduceMotion: reduceMotion), value: mentionsShown)
         composer
             .task(id: mentionLookupID) { await lookUpMentions() }
             // Another chat's members must not be offered here while this chat's lookup is pending.
             .onChange(of: state.currentKey) { mentionNames = [] }
-            .onChange(of: state.focusRequest) { composerFocused = true }
+            .onChange(of: state.focusRequest) { if !composerFocused { focusBox() } }
+            .onChange(of: composerFocused) { _, focused in if focused { keepDraft() } }
+            // While a picked chat opens the box is off, and a focus request then is lost.
+            .onChange(of: state.opening == nil) { _, done in if done { DispatchQueue.main.async { focusBox() } } }
             // The text field comes back only after this update.
             .onChange(of: web.recorder.isActive) { _, active in
-                if !active { DispatchQueue.main.async { composerFocused = true } }
+                if !active { DispatchQueue.main.async { focusBox() } }
             }
             // Returning from search rebuilds the view, so a focus request at that moment never reaches onChange.
-            .onAppear { DispatchQueue.main.async { composerFocused = true } }
+            .onAppear { DispatchQueue.main.async { focusBox() } }
+    }
+
+    private func focusBox() {
+        composerFocused = true
+        keepDraft()
+    }
+
+    /// A text field that gets the focus selects its whole text, and the next key would replace the draft: the caret
+    /// goes to its end instead. The field gets the focus a moment after it was asked for, so this looks a few times.
+    private func keepDraft() {
+        for delay in [0, 0.03, 0.08, 0.15] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                let text = draft.wrappedValue
+                guard composerFocused, !text.isEmpty,
+                      let editor = NSApp.windows.lazy.compactMap({ $0.firstResponder as? NSTextView })
+                          .first(where: { $0.string == text }) else { return }
+                let length = (text as NSString).length
+                if editor.selectedRange() == NSRange(location: 0, length: length) {
+                    editor.setSelectedRange(NSRange(location: length, length: 0))
+                }
+            }
+        }
     }
 
     private var composer: some View {
         GlassEffectContainer(spacing: 8) {
-            if web.recorder.isActive {
-                VoiceRecorderBar(recorder: web.recorder, onSend: web.sendRecording)
-            } else {
-                textComposer
+            HStack(alignment: .bottom, spacing: 8) {
+                if web.recorder.isActive {
+                    VoiceRecorderBar(recorder: web.recorder, onSend: web.sendRecording,
+                                     glassID: actionGlassID, glassNamespace: composerGlass)
+                } else {
+                    textComposer
+                    actionButton
+                }
             }
         }
+        .animation(Motion.morph(reduceMotion: reduceMotion), value: web.recorder.isActive)
+        .animation(Motion.morph(reduceMotion: reduceMotion), value: recordsInstead)
         .padding(.horizontal, 12)
         .padding(.bottom, 12)
         .padding(.top, 4)
@@ -60,13 +96,22 @@ struct ChatComposer: View {
         .disabled(!chatReady)
     }
 
+    /// With Reduce Motion the shapes only crossfade: no shared ID, so nothing morphs across the bar.
+    private var actionGlassID: String? {
+        Motion.style(reduceMotion: reduceMotion) == .crossfade ? nil : "composerAction"
+    }
+
+    private var glassTransition: GlassEffectTransition {
+        Motion.glassTransition(reduceMotion: reduceMotion)
+    }
+
     /// With nothing typed the send button records a voice message instead, as in WhatsApp.
     private var recordsInstead: Bool {
         !sending && draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var textComposer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        Group {
             Button { chooseFiles(false) } label: {
                 Image(systemName: "photo.on.rectangle")
                     .font(.system(size: 13, weight: .semibold))
@@ -76,6 +121,7 @@ struct ChatComposer: View {
             .buttonBorderShape(.circle)
             .help("Add photos or videos")
             .accessibilityLabel("Add photos or videos")
+            .glassEffectTransition(glassTransition)
 
             Button { chooseFiles(true) } label: {
                 Image(systemName: "paperclip")
@@ -86,6 +132,7 @@ struct ChatComposer: View {
             .buttonBorderShape(.circle)
             .help("Add documents (photos keep their original size)")
             .accessibilityLabel("Add documents")
+            .glassEffectTransition(glassTransition)
 
             TextField("Type a message", text: draft, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -126,36 +173,43 @@ struct ChatComposer: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
+                .glassEffectTransition(glassTransition)
                 .contrastBorder(RoundedRectangle(cornerRadius: 18))
                 .accessibilityLabel(state.current.map { String(localized: "Message to \($0)") }
                                     ?? String(localized: "Type a message"))
 
-            if recordsInstead {
-                Button { web.startRecording() } label: {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .disabled(media.upload.isSending)
-                .help("Record a voice message")
-                .accessibilityLabel("Record a voice message")
-            } else {
-                Button(action: send) {
-                    Image(systemName: sending ? "ellipsis" : "arrow.up")
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .tint(.green)
-                .disabled(!canSend)
-                .keyboardShortcut(.return, modifiers: .command)
-                .help("Send (⌘↩)")
-                .accessibilityLabel(sending ? String(localized: "Sending") : String(localized: "Send"))
-            }
         }
+    }
+
+    /// Mic with nothing typed, send otherwise: one glass circle whose icon crossfades and whose tint turns green.
+    /// When recording starts the same glass grows into the recorder (`VoiceRecorderBar` takes its ID).
+    private var actionButton: some View {
+        let records = recordsInstead
+        let icon = records ? "mic.fill" : (sending ? "ellipsis" : "arrow.up")
+        return Button { records ? web.startRecording() : send() } label: {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                .foregroundStyle(records ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+                .frame(width: 22, height: 22)
+                .padding(6)
+                .background {
+                    if reduceTransparency {
+                        Circle().fill(records ? GlassStyle.solidColor(tint: nil) : Color.green)
+                    }
+                }
+                .glassEffect(reduceTransparency ? .identity
+                             : (records ? Glass.regular : Glass.regular.tint(.green)).interactive(), in: Circle())
+                .glassEffectID(actionGlassID, in: composerGlass)
+                .glassEffectTransition(glassTransition)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(records ? media.upload.isSending : !canSend)
+        .keyboardShortcut(records ? nil : KeyboardShortcut(.return, modifiers: .command))
+        .help(records ? String(localized: "Record a voice message") : String(localized: "Send (⌘↩)"))
+        .accessibilityLabel(records ? String(localized: "Record a voice message")
+                            : (sending ? String(localized: "Sending") : String(localized: "Send")))
     }
 
     private var canSend: Bool {
@@ -174,7 +228,7 @@ struct ChatComposer: View {
             sending = false
             switch result {
             case .ok:
-                if state.replyTarget == reply { state.replyTarget = nil }
+                if state.replyTarget == reply { state.setReply(nil) }
                 if state.draft(for: draftKey).trimmingCharacters(in: .whitespacesAndNewlines) == text {
                     state.setDraft("", for: draftKey)
                 }

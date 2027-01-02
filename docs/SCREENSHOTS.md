@@ -18,13 +18,11 @@ instead. It is the same every time, so screenshots can be retaken after a UI cha
   pinned chats and unread badges. The other chats open with a few messages each, search filters
   the chats, and anything you send or drop is added to the open chat (nothing leaves the Mac).
   The album's photos open in the viewer; the sample PDF and the sticker have no file behind them.
-  The file card's icon is the Mac's icon for PDF files, so it shows your default PDF app; set it to
-  Preview (Finder → Get Info → Open with → Change All) for a neutral look.
+  The PDF's file card shows Preview's icon, whatever your default PDF app is.
 - Two things still act on the real app:
   the Settings window remembers its frame, and *Launch at login* would register the debug
   build, so leave that toggle alone.
-- People's names are English in every language; group names and messages follow the app language. Screenshots for the README and the website
-  are **English only**; the Turkish scene is there for checking the translation, not for publishing.
+- Names and messages follow the app language. Screenshots for the README are **English only**.
 
 The avatars, photos and sticker in `Resources/Demo/` are drawn by
 `scripts/make-demo-images.swift` and are CC0 (see `Resources/Demo/LICENSE.md`).
@@ -44,7 +42,7 @@ open -n Bellcote.app --args -DemoMode YES -AppleLanguages "(en)"
 
 `-AppleLanguages "(en)"` keeps it in English even when the Mac is set to another language.
 
-To check the Turkish strings (not for published screenshots):
+For the Turkish scene:
 
 ```bash
 open -n Bellcote.app --args -DemoMode YES -AppleLanguages "(tr)"
@@ -77,7 +75,22 @@ screencapture -R 1400,30,460,750 popover-en.png
 ```
 
 `incoming-message.cmd` makes a sample chat receive a message, for the menu bar preview, and
-`close-popover.cmd` closes the popover. Capture in English only.
+`close-popover.cmd` closes the popover. Capture the README images in English only.
+
+Commands that take an argument read it from the file's text:
+
+| File | Text | What it does |
+| --- | --- | --- |
+| `theme.cmd` | `dark`, `light` or `system` | The theme |
+| `density.cmd` | `0`–`100` | Liquid Glass density; the published images use `0` (clear) and no tint |
+| `scroll.cmd` | points, negative for up | Scrolls the message list |
+| `click.cmd` | `x y` from the popover's top left corner | A real click, e.g. on an album photo |
+| `menu-bar-mode.cmd` | `badge`, `label`, `fill` or `avatar` | The menu bar icon's mode |
+| `settings.cmd` | `appearance`, `notifications`, `chatsMedia`, `keyboard`, `account`, `guide` or `about` | Opens Settings on that section |
+| `welcome.cmd` | `whatsNew`, or empty for the welcome | The Welcome window |
+
+The 1.2 images use `promo-video/motion/film/wall.jpg` (drawn by `make_wall.py` there) as the wallpaper: its sharp
+lines show how the glass bends what is behind it.
 
 Hide the desktop icons while you capture, or they show through the glass
 (`defaults write com.apple.finder CreateDesktop false; killall Finder`, and
@@ -99,8 +112,10 @@ python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.
 | File | What it shows |
 | --- | --- |
 | `popover.webp` | *Weekend Trip* scrolled to the reply and the PDF (the README's top image) |
-| `popover-media.webp` | *Weekend Trip* at the bottom: the album and the sticker |
+| `popover-media.webp` | *Weekend Trip* at the bottom: the album, the sticker, and the Reply and React capsule (rest the pointer on a message) |
 | `popover-light.webp` | The same chat in the light theme |
+| `social-preview.jpg` | The link preview of the GitHub repository, 1280 × 640. Upload it by hand: repository Settings → General → Social preview |
+| `reactions.webp` | The emoji picker open below a message (used for the website only) |
 | `search.webp` | Search open after `+` or ⌘F |
 | `media-viewer.webp` | An album photo in the viewer beside the popover |
 | `menubar-*.webp` | The menu bar icon: message preview, badge, icon fill, avatar preview and avatar stack (cropped to the right of the menu bar) |

@@ -8,12 +8,13 @@ import SwiftUI
 /// while a horizontally locked gesture and its momentum are swallowed.
 struct SwipeToReply: ViewModifier {
     let outgoing: Bool
+    /// Whether the pointer rests on the row.
+    let showsActions: Bool
+    var react: MessageActionBar.React?
     let onReply: () -> Void
 
     @State private var swipe = ReplySwipe()
     @State private var hovering = false
-    @State private var buttonHovered = false
-    @State private var buttonVisible = false
     @State private var monitor: Any?
     @State private var owning = false
     @State private var swallowMomentum = false
@@ -22,7 +23,7 @@ struct SwipeToReply: ViewModifier {
     func body(content: Content) -> some View {
         content
             .offset(x: swipe.offset)
-            // The arrow and the button are built only while they show. Kept in the tree at opacity 0 they were two
+            // The arrow and the action bar are built only while they show. Kept in the tree at opacity 0 they were two
             // more glass views per row, and a long chat redrew all of them on every scrolled frame.
             .background(alignment: .leading) {
                 if swipe.offset > 0 {
@@ -37,51 +38,29 @@ struct SwipeToReply: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
-            // An overlay, so the bubbles don't narrow. It stays while the pointer moves from the bubble to it
-            // (hideButtonSoon waits for that).
+            // An overlay, so the bubbles don't narrow. It stays inside the row, whose hover shows it.
             .overlay(alignment: outgoing ? .leading : .trailing) {
-                if buttonVisible && swipe.offset == 0 {
-                    Button(action: onReply) {
-                        Image(systemName: "arrowshape.turn.up.left")
-                            .font(.system(size: 11, weight: .semibold))
-                            .frame(width: 22, height: 22)
+                ZStack {
+                    if barShown {
+                        MessageActionBar(onReply: onReply, react: react)
+                            .padding(outgoing ? .trailing : .leading, 4)
+                            .transition(.opacity)
+                            .accessibilityHidden(react?.open != true)
                     }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                    .help("Reply")
-                    .padding(outgoing ? .trailing : .leading, 4)
-                    .contentShape(Rectangle())
-                    .onHover { inside in
-                        buttonHovered = inside
-                        if !inside { hideButtonSoon() }
-                    }
-                    // Removed while under the pointer, it never reports the exit.
-                    .onDisappear { buttonHovered = false }
-                    .offset(x: outgoing ? -26 : 26)
-                    .transition(.opacity)
-                    .accessibilityHidden(true)
                 }
+                .animation(.easeOut(duration: 0.12), value: barShown)
+                .alignmentGuide(.leading) { outgoing ? $0[.trailing] : $0[.leading] }
+                .alignmentGuide(.trailing) { outgoing ? $0[.trailing] : $0[.leading] }
             }
             .onHover { inside in
                 hovering = inside
-                // Rows sliding under a still pointer during a scroll don't show their button: each one would be
-                // built and dropped again a moment later.
-                if inside { buttonVisible = !ChatScroll.isScrolling; install() } else {
-                    hideButtonSoon()
-                    if !owning && !swallowMomentum { remove() }
-                }
+                if inside { install() } else if !owning && !swallowMomentum { remove() }
             }
-            .animation(.easeOut(duration: 0.12), value: buttonVisible)
             .onDisappear { remove() }
             .accessibilityAction(named: "Reply", onReply)
     }
 
-    private func hideButtonSoon() {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
-            if !hovering && !buttonHovered { buttonVisible = false }
-        }
-    }
+    private var barShown: Bool { showsActions && swipe.offset == 0 }
 
     private func install() {
         guard monitor == nil else { return }
@@ -140,11 +119,13 @@ struct SwipeToReply: ViewModifier {
 
 struct OptionalSwipeToReply: ViewModifier {
     let outgoing: Bool
+    let showsActions: Bool
+    var react: MessageActionBar.React?
     let onReply: (() -> Void)?
 
     func body(content: Content) -> some View {
         if let onReply {
-            content.modifier(SwipeToReply(outgoing: outgoing, onReply: onReply))
+            content.modifier(SwipeToReply(outgoing: outgoing, showsActions: showsActions, react: react, onReply: onReply))
         } else {
             content
         }
@@ -152,6 +133,34 @@ struct OptionalSwipeToReply: ViewModifier {
 }
 
 // MARK: - Reply bar
+
+/// A view of its own, because only this reads the reply: the message list isn't lazy, so a reply that reached it built
+/// every drawn bubble again, in the first frames of the bar's animation.
+struct ReplyBarHost: View {
+    let state: AppState
+    let onCancel: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if let target = state.currentReply {
+            ReplyBar(target: target, onCancel: onCancel)
+                .padding(.horizontal, 12)
+                .padding(.top, 6)
+                .reportsContentHeight()
+                .transition(.opacity)
+        }
+    }
+}
+
+extension AppState {
+    /// Sets or clears the reply with the card animation. Here and not as `.animation(value:)` on the chat view, which
+    /// would have to read the reply.
+    func setReply(_ target: ReplyTarget?) {
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(reduceMotion ? nil : Motion.morph(reduceMotion: false)) { replyTarget = target }
+    }
+}
 
 struct ReplyBar: View {
     let target: ReplyTarget
@@ -178,17 +187,18 @@ struct ReplyBar: View {
             Button(action: onCancel) {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .bold))
-                    .frame(width: 20, height: 20)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(-10) // a larger target in the same room
             .help("Cancel reply (Esc)")
             .accessibilityLabel("Cancel reply")
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14))
-        .contrastBorder(RoundedRectangle(cornerRadius: 14))
+        .glassCard()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Replying to \(target.author): \(target.excerpt)"))
     }

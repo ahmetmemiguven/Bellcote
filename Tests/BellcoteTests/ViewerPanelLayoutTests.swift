@@ -61,4 +61,36 @@ struct ViewerPanelLayoutTests {
         #expect(frame.minY >= screen.minY)
         #expect(frame.height > short.height)
     }
+
+    // MARK: Grow origin
+
+    private let popoverBounds = CGRect(x: 1000, y: 300, width: 420, height: 600)
+
+    @Test func growsFromAThumbnailInsideThePopover() {
+        let thumb = CGRect(x: 1100.4, y: 500, width: 200, height: 150)
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: thumb, shown: thumb, bounds: popoverBounds) == thumb.integral)
+    }
+
+    @Test func fadesWithoutAThumbnail() {
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: nil, shown: nil, bounds: popoverBounds) == nil)
+        let thumb = CGRect(x: 1100, y: 500, width: 200, height: 150)
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: thumb, shown: nil, bounds: popoverBounds) == nil)
+    }
+
+    @Test func fadesWhenTheThumbnailIsScrolledOff() {
+        let thumb = CGRect(x: 1100, y: 500, width: 200, height: 150)
+        // The scroll view clips all of it, or most of it.
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: thumb, shown: .zero, bounds: popoverBounds) == nil)
+        let sliver = CGRect(x: 1100, y: 500, width: 200, height: 40)
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: thumb, shown: sliver, bounds: popoverBounds) == nil)
+        let most = CGRect(x: 1100, y: 500, width: 200, height: 100)
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: thumb, shown: most, bounds: popoverBounds) == thumb)
+    }
+
+    @Test func fadesWhenTheThumbnailIsOutsideThePopover() {
+        let below = CGRect(x: 1100, y: 100, width: 200, height: 150)
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: below, shown: below, bounds: popoverBounds) == nil)
+        let tiny = CGRect(x: 1100, y: 500, width: 4, height: 4)
+        #expect(ViewerPanelLayout.growOrigin(thumbnail: tiny, shown: tiny, bounds: popoverBounds) == nil)
+    }
 }

@@ -42,8 +42,7 @@ struct LinkConfirmCard: View {
             }
         }
         .padding(12)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
-        .contrastBorder(RoundedRectangle(cornerRadius: 18))
+        .glassCard()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Link confirmation")
     }

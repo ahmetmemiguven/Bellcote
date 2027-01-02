@@ -37,6 +37,16 @@ extension OutgoingBubbleTint {
         case .untinted: return .regular
         }
     }
+
+    func bubbleStyle(glassTint: String?) -> BubbleStyle {
+        let tint: NSColor? = switch resolved(glassTint: glassTint) {
+        case .systemGreen: .systemGreen
+        case .custom(let rgb): rgb.nsColor
+        case .accent: .controlAccentColor
+        case .untinted: nil
+        }
+        return BubbleStyle(glass: glass(glassTint: glassTint), fill: GlassStyle.solidColor(tint: tint))
+    }
 }
 
 /// `updateLayer` also runs on appearance changes, so the color and opacity follow light/dark by themselves.

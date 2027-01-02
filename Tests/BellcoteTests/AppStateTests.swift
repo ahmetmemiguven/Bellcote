@@ -177,14 +177,14 @@ struct AppStateTests {
     @Test func preferencesPersist() {
         let defaults = freshDefaults()
         let state = AppState(defaults: defaults)
-        state.animationCharacter = .a
-        state.notificationMode = .avatar
+        state.themeMode = .dark
+        state.notificationMode = .badge
         let reloaded = AppState(defaults: defaults)
-        #expect(reloaded.animationCharacter == .a)
-        #expect(reloaded.notificationMode == .avatar)
+        #expect(reloaded.themeMode == .dark)
+        #expect(reloaded.notificationMode == .badge)
 
         let fresh = AppState(defaults: freshDefaults())
-        #expect(fresh.animationCharacter == .b)
+        #expect(fresh.themeMode == .system)
         #expect(fresh.notificationMode == .avatar)
     }
 
@@ -343,11 +343,9 @@ struct AppStateTests {
         let defaults = freshDefaults()
         defaults.set("compact", forKey: "themeMode")
         defaults.set("native", forKey: "notificationMode")
-        defaults.set("z", forKey: "animationCharacter")
         let state = AppState(defaults: defaults)
         #expect(state.themeMode == .system)
         #expect(state.notificationMode == .avatar)
-        #expect(state.animationCharacter == .b)
     }
 
     @Test func chatReadyOnlyWhenMessagesBelongToCurrentChat() {

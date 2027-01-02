@@ -713,7 +713,7 @@ enum Bridge {
   function readMessages(chat) {
     const main = qk('mainPanel');
     if (!main) return [];
-    if (chat !== rowCacheChat) { rowCache.clear(); opened.clear(); rowCacheChat = chat; history = []; olderLoaded = false; tailHoldUntil = 0; }
+    if (chat !== rowCacheChat) { rowCache.clear(); opened.clear(); fillTries.clear(); rowCacheChat = chat; history = []; olderLoaded = false; tailHoldUntil = 0; }
     const items = [];
     let index = 0;
     for (const row of qak('messageRow', main)) {
@@ -925,6 +925,43 @@ enum Bridge {
     }
   }
 
+  // Runs fn with a message's row on the page. The newest rows are off the page while loadOlder runs, and older
+  // ones after it, although the list still shows them. Returns null for a message the list doesn't have either.
+  function withRowBack(id, fn) {
+    const main = qk('mainPanel');
+    // Just after a chat switch the list is still the old chat's.
+    if (!main || currentTitle(paneRows()) !== rowCacheChat || !history.some((it) => it.id === id)) return null;
+    const chat = headerNames()[0] || '';
+    return locked(async () => {
+      const same = () => qk('mainPanel') === main && (headerNames()[0] || '') === chat;
+      const row = () => qak('messageRow', main).find((r) => pageRowId(r) === id);
+      const sc = same() && messageScroller(main);
+      if (!sc) return fn();
+      const lastBefore = pageRowIds(main).pop();
+      const place = (x) => history.findIndex((it) => it.id === x);
+      try {
+        await waitFor(() => {
+          if (!same() || row()) return true;
+          const last = place(pageRowIds(main).pop());
+          sc.scrollTop = last >= 0 && place(id) > last ? sc.scrollHeight : 0;
+          return false;
+        }, 10000);
+        if (same() && row()) {
+          row().scrollIntoView({ block: 'center' });
+          await waitFor(() => !same() || !row() || qk('messageContainer', row()) || qk('messageAlbum', row()), 2000);
+        }
+        return await fn();
+      } finally {
+        if (same()) {
+          // Wait only for the newest row; an older one may be gone from the page for good.
+          const newest = place(lastBefore) === history.length - 1;
+          if (!newest) tailHoldUntil = Date.now() + TAIL_HOLD_MS;
+          await backToBottom(main, sc, same, newest ? lastBefore : null);
+        }
+      }
+    });
+  }
+
   const loadOlder = () => locked(loadOlderNow);
   async function loadOlderNow() {
     const main = qk('mainPanel');
@@ -962,6 +999,57 @@ enum Bridge {
     return { status: 'start', phoneOnly: !!notice };
   }
 
+  // WhatsApp doesn't scroll to messages that arrive while the chat is unread (also your own, sent from the phone),
+  // and a row below the screen stays empty or isn't added at all. Nobody scrolls the hidden page, so while the
+  // popover is open it is brought back to the bottom and the rows skipped on the way are filled.
+  const fillTries = new Map(); // row id -> tries; a notice never fills
+  const FILL_TRIES_MAX = 3;
+  let catchingUp = false;
+  let caughtUpAt = 0;
+  const CATCH_UP_PAUSE_MS = 2000; // between runs, in case the page can't get to the bottom
+  // Scrolling would close a menu or viewer that a reply, reaction or download is using.
+  const pageInUse = () => scrollLock.rows > 0 || !!document.querySelector('[role="menu"], [role="dialog"]');
+  const offBottom = (sc) => sc.scrollHeight - sc.scrollTop - sc.clientHeight > 40;
+  // The first empty row below one that was read. Empty rows above those are older messages (loadOlder).
+  function skippedRow(main) {
+    let known = false;
+    for (const row of qak('messageRow', main)) {
+      const id = pageRowId(row);
+      if (!id) continue;
+      if (rowCache.has(id)) { known = true; continue; }
+      if (known && (fillTries.get(id) || 0) < FILL_TRIES_MAX && !textOf(row)
+          && !qk('messageContainer', row) && !qk('messageAlbum', row)) return row;
+    }
+    return null;
+  }
+  function catchUp() {
+    if (!active || catchingUp || scrollLock.busy > 0 || Date.now() - caughtUpAt < CATCH_UP_PAUSE_MS || pageInUse()) return;
+    const main = qk('mainPanel');
+    const sc = main && messageScroller(main);
+    if (!sc || (!offBottom(sc) && !skippedRow(main))) return;
+    const chat = headerNames()[0] || '';
+    const same = () => active && !pageInUse() && qk('mainPanel') === main && (headerNames()[0] || '') === chat;
+    catchingUp = true;
+    olderLoaded = true; // going down can drop the oldest rows from the page; the list keeps them
+    locked(async () => {
+      // Done once the bottom has stayed the bottom for a second: the page adds held-back rows in steps.
+      for (let i = 0, still = 0; i < 60 && still < 4 && same(); i++) {
+        const row = skippedRow(main);
+        still = row || offBottom(sc) ? 0 : still + 1;
+        if (row) {
+          const id = pageRowId(row);
+          fillTries.set(id, (fillTries.get(id) || 0) + 1);
+          row.scrollIntoView({ block: 'start' });
+        } else if (offBottom(sc)) {
+          sc.scrollTop = sc.scrollHeight;
+        }
+        await sleep(250);
+        publishMessages();
+      }
+      if (same()) sc.scrollTop = sc.scrollHeight;
+    }).catch(() => {}).then(() => { catchingUp = false; caughtUpAt = Date.now(); scheduleMessages(); });
+  }
+
   let lastMsgs = '';
   let msgTimer = null;
   function publishMessages() {
@@ -970,6 +1058,7 @@ enum Bridge {
       const rows = paneRows();
       const chat = currentTitle(rows);
       const items = readMessages(chat);
+      catchUp();
       const json = JSON.stringify([chat, items]);
       if (json === lastMsgs) return;
       lastMsgs = json;
@@ -1260,6 +1349,7 @@ enum Bridge {
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event(on ? 'focus' : 'blur'));
     watchTyping(on);
+    if (on) { fillTries.clear(); scheduleMessages(); }
     return active;
   }
 
@@ -1420,6 +1510,8 @@ enum Bridge {
     refresh: () => { lastState = ''; publish(); },
 
     matches: (title) => matchInfo(title).ok,
+
+    withRowBack: (id, fn) => withRowBack(id, fn),
 
     health: () => healthReport(),
 

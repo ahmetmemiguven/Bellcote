@@ -6,6 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-02
+
+### Added
+
+- The menu bar icon sits in clear Liquid Glass. It widens for a message preview, and a new sender's avatar flies in from below as a glass drop that melts into the stack.
+- The popover pours out of the icon and gathers back into it when it closes. With Reduce Motion or Reduce Transparency on, both effects are off; with several displays the icon stays plain.
+- A "Scroll to latest" button that counts messages arriving while you read further up, and a pill with the day while you scroll.
+- The voice recorder turns red while it listens and shows how loud you are. The levels never leave your Mac.
+
+### Changed
+
+- The open chat is now the first one in the strip and doubles as the chat's header: it opens into a glass capsule with the full name, "typing…" and ×, and shrinks back to its place when you switch. Messages run under the strip and the message box.
+- Reply and React share one small glass capsule beside the bubble, on one message at a time once the pointer rests on it. The quick emojis open right below the bubble and stay until you pick one.
+- Hovering a photo or video shows only Save, since a click opens it; Show in Finder is in the right-click menu. A file card shows Open and Show in Finder.
+- Glass morphs instead of popping: the send and microphone button, the drop area into the send card, the typing bubble into the message, the search selection, the reaction picker into its badge, and the viewer out of its thumbnail.
+- With Reduce Transparency on, bubbles and cards are solid and their text keeps its contrast.
+
+### Removed
+
+- The animation style setting. The two styles looked almost the same, so Bellcote now always uses the fluid one (B), which was the default.
+
+### Fixed
+
+- Messages you send from your phone show up in the open chat, also right after an unread message. They could stay missing until the chat was opened again.
+- Switching chats is smooth: the strip moves without stopping, on one glass capsule that only changes its width, and the messages come in once it has settled.
+- Opening a long chat always shows its newest message. Coming from a short chat, it could open near the oldest one.
+- Messages on screen stay put when older ones load above them, also when their photos arrive later, and a new message no longer pulls you down while you read further up.
+- A photo or video you click while older messages load opens instead of failing, and a video from another message is no longer played in its place.
+- The "Icon fill" menu bar mode shows the icon in the accent color; it stayed black or white.
+- Glass tint and bubble color changes show in the open popover while the Settings window is in front. The popover turned gray there, so the changes seemed to do nothing.
+- Opening and closing the reply bar no longer stalls the message list.
+- The Save button is no longer selected when a photo or video opens with keyboard navigation on. Tab still reaches the buttons.
+
 ## [1.1.2] - 2027-01-01
 
 ### Added

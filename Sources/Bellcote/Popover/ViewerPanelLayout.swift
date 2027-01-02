@@ -27,4 +27,15 @@ enum ViewerPanelLayout {
         let h = max(popover.height, min(height, room))
         return CGRect(x: x.rounded(), y: (top - h).rounded(), width: w, height: h)
     }
+
+    /// The frame the panel grows from (and shrinks back to): the thumbnail's screen rect, or nil for a plain fade when
+    /// it's unknown, too small, or mostly hidden (clipped by the scroll view, outside the popover).
+    /// `shown` is the part of the thumbnail its window actually draws; `bounds` is where it may show at all.
+    static func growOrigin(thumbnail: CGRect?, shown: CGRect?, bounds: CGRect) -> CGRect? {
+        guard let thumbnail, let shown, thumbnail.width >= 8, thumbnail.height >= 8 else { return nil }
+        let visible = shown.intersection(bounds)
+        guard !visible.isNull else { return nil }
+        let area = thumbnail.width * thumbnail.height
+        return visible.width * visible.height >= area / 2 ? thumbnail.integral : nil
+    }
 }

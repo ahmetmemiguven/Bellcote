@@ -5,17 +5,42 @@ import SwiftUI
 
 /// On a chat bubble's avatar while someone types there.
 struct TypingBadge: View {
-    let character: AnimationCharacter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TypingDots(style: Motion.style(character, reduceMotion: reduceMotion))
+        TypingDots(style: Motion.style(reduceMotion: reduceMotion))
             .frame(width: 24, height: 15)
             .background(Capsule().fill(.regularMaterial))
             .overlay(Capsule().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
             .contrastBorder(Capsule())
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// At the end of the open chat's messages while the other person types. Its glass carries `TypingBubble.glassID`;
+/// the message that arrives takes that ID over, so the capsule grows into the new bubble (see NativeChatView).
+struct TypingBubble: View {
+    static let glassID = "typing"
+    let status: TypingStatus
+    let namespace: Namespace.ID
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack {
+            TypingDots(style: Motion.style(reduceMotion: reduceMotion))
+                .frame(width: 26, height: 14)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .bubbleSurface(.incoming, in: RoundedRectangle(cornerRadius: 16))
+                .glassEffectID(Self.glassID, in: namespace)
+                .glassEffectTransition(Motion.glassTransition(reduceMotion: reduceMotion))
+                .contrastBorder(RoundedRectangle(cornerRadius: 16))
+                .accessibilityElement()
+                .accessibilityLabel(status.label)
+            Spacer(minLength: 48)
+        }
+        .transition(.opacity)
     }
 }
 
@@ -79,20 +104,14 @@ private final class TypingDotsView: NSView {
         }
     }
 
-    /// Mode A bounces the dots, mode B fades them in turn, Reduce Motion leaves them still.
+    /// Fades the dots in turn; Reduce Motion leaves them still.
     private func animate() {
         for dot in dots { dot.removeAllAnimations() }
         guard window != nil, style != .crossfade else { return }
         let start = CACurrentMediaTime()
         for (i, dot) in dots.enumerated() {
-            let animation: CAKeyframeAnimation
-            if style == .spring {
-                animation = CAKeyframeAnimation(keyPath: "transform.translation.y")
-                animation.values = [0, 2.5, 0, 0]
-            } else {
-                animation = CAKeyframeAnimation(keyPath: "opacity")
-                animation.values = [0.4, 1, 0.4, 0.4]
-            }
+            let animation = CAKeyframeAnimation(keyPath: "opacity")
+            animation.values = [0.4, 1, 0.4, 0.4]
             animation.keyTimes = [0, 0.2, 0.4, 1]
             animation.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 3)
             animation.duration = 1.2

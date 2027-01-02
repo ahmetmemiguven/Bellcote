@@ -4,7 +4,6 @@ import SwiftUI
 
 struct LoadingStatus: View {
     let loading: LoadingProgress
-    let character: AnimationCharacter
     var showsPercent = true
     var onRetry: () -> Void
 
@@ -43,7 +42,7 @@ struct LoadingStatus: View {
             Text(loading.label)
                 .font(Self.labelFont)
                 .foregroundStyle(.primary.opacity(0.75))
-                .loadingAnimation(LoadingAnimation.style(character, reduceMotion: reduceMotion))
+                .breathing(!reduceMotion)
                 .contentTransition(.opacity)
             if showsPercent, let percent = loading.percent, let text = loading.percentText {
                 Text(text)
@@ -73,6 +72,7 @@ struct LoadingStatus: View {
                     .padding(.vertical, 5)
                     .contentShape(Capsule())
                     .glassEffect(.regular.interactive(), in: Capsule())
+                    .glassEffectTransition(Motion.glassTransition(reduceMotion: reduceMotion))
                     .contrastBorder(Capsule())
             }
             .buttonStyle(.plain)
@@ -82,51 +82,10 @@ struct LoadingStatus: View {
     }
 }
 
-enum LoadingAnimation: Equatable {
-    case shimmer
-    case breathe
-    case none
-
-    static func style(_ character: AnimationCharacter, reduceMotion: Bool) -> LoadingAnimation {
-        if reduceMotion { return .none }
-        switch character {
-        case .a: return .shimmer
-        case .b: return .breathe
-        }
-    }
-}
-
-extension View {
+private extension View {
     @ViewBuilder
-    func loadingAnimation(_ style: LoadingAnimation) -> some View {
-        switch style {
-        case .shimmer: modifier(Shimmer())
-        case .breathe: modifier(Breathe())
-        case .none: self
-        }
-    }
-}
-
-private struct Shimmer: ViewModifier {
-    private static let period: TimeInterval = 1.8
-
-    func body(content: Content) -> some View {
-        content.overlay {
-            TimelineView(.animation) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
-                let phase = (t.truncatingRemainder(dividingBy: Self.period)) / Self.period
-                GeometryReader { geo in
-                    let band = max(geo.size.width * 0.35, 30)
-                    LinearGradient(colors: [.clear, .primary.opacity(0.9), .clear],
-                                   startPoint: .leading, endPoint: .trailing)
-                        .frame(width: band)
-                        .offset(x: -band + (geo.size.width + 2 * band) * phase)
-                }
-            }
-            .mask(content)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
+    func breathing(_ active: Bool) -> some View {
+        if active { modifier(Breathe()) } else { self }
     }
 }
 

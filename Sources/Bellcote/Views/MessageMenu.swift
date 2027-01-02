@@ -15,7 +15,7 @@ struct MessageMenu<Items: View>: ViewModifier {
                 // Only under the pointer: one more view in every row would slow scrolling.
                 if hovering { RightClickCatcher(items: items) }
             }
-            .onHover { hovering = $0 }
+            .hoverDwell($hovering, waitsForScroll: false)
     }
 }
 

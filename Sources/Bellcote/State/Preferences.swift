@@ -11,11 +11,6 @@ enum NotificationMode: String, CaseIterable {
     case avatar
 }
 
-enum AnimationCharacter: String, CaseIterable {
-    case a
-    case b
-}
-
 /// Default ⌃⌥W avoids system shortcuts (⌃⌥Space switches the input source, ⌥⌘W closes windows in apps).
 enum GlobalShortcut: String, CaseIterable {
     case controlOptionW

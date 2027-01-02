@@ -8,6 +8,9 @@ struct SendConfirmCard: View {
     let pending: PendingSend
     let onCancel: () -> Void
     let onSend: () -> Void
+    /// The drop overlay's glass, which shrinks into this card.
+    var glassID: String?
+    var glassNamespace: Namespace.ID?
 
     static let maxRows = 4
 
@@ -56,8 +59,8 @@ struct SendConfirmCard: View {
             }
         }
         .padding(12)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
-        .contrastBorder(RoundedRectangle(cornerRadius: 18))
+        .glassCard()
+        .modifier(SharedGlassID(id: glassID, namespace: glassNamespace))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Send confirmation")
     }

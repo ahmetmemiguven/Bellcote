@@ -22,8 +22,8 @@ Bellcote is packaged as a single native `.app` bundle (`Bellcote.app`), keeping 
 
 Because both the popover and Settings window live inside the same process, settings synchronize instantaneously with zero IPC overhead:
 
-- **Shared `@Observable` `AppState`:** Holds the bridge data (chat list, open chat, login state, messages of the open chat), per-chat drafts (in memory only, cleared on logout, capped at 50), search state, and the preferences: theme mode, glass tint and density, chat strip order, unread badge style, outgoing bubble tint, menu bar notification mode (1…4), animation character (A or B), the global shortcut and whether to confirm before sending files. It also holds the loading progress (`LoadingProgress`) and the page health result (`webChangedParts`). While search is open, incoming chat lists are buffered and applied when search ends so the selection does not jump.
-- **`UserDefaults` Persistence:** Automatically saves preferences locally on change and restores them on launch. Unknown stored values fall back to the defaults (system theme, badge mode, animation B). The last opened chat is also saved (`lastChat`) and reopened when the popover opens with no chat open.
+- **Shared `@Observable` `AppState`:** Holds the bridge data (chat list, open chat, login state, messages of the open chat), per-chat drafts (in memory only, cleared on logout, capped at 50), search state, and the preferences: theme mode, glass tint and density, chat strip order, unread badge style, outgoing bubble tint, menu bar notification mode (1…4), the global shortcut and whether to confirm before sending files. It also holds the loading progress (`LoadingProgress`) and the page health result (`webChangedParts`). While search is open, incoming chat lists are buffered and applied when search ends so the selection does not jump.
+- **`UserDefaults` Persistence:** Automatically saves preferences locally on change and restores them on launch. Unknown stored values fall back to the defaults (system theme, avatar mode). The last opened chat is also saved (`lastChat`) and reopened when the popover opens with no chat open.
 - **Zero External Servers:** No messages, contacts, or usage metrics are ever sent to third-party servers; all data remains strictly local on the user's Mac.
 
 ## 3. Module & Layer Boundaries
@@ -46,7 +46,6 @@ Because both the popover and Settings window live inside the same process, setti
                  |  - AppState (@Observable)       |
                  |  - UserDefaults Persistence     |
                  |  - NotificationMode Enum (1..4) |
-                 |  - AnimationCharacter (A / B)   |
                  +----------------+----------------+
                                   |
                  +----------------v----------------+
@@ -81,10 +80,12 @@ Sources/Bellcote/
   BridgeMedia.swift               Second injected script (`window.__wbMedia`): media detection, thumbnails, sending, downloads
   Selectors.swift                 Every selector the scripts look for in one table, with live-verified and fallback entries
   NativeChat.swift                Native message list, drop and reply handling
+  Popover/MenuBarGlass.swift      Click-through panel that draws the icon in clear glass over the status item (`MenuBarGlass`), and the popover
+                                  pouring out of it (`PopoverFlow`); rules, springs and sizes are in State/MenuBarGlassModel.swift
   Popover/GlassPopover.swift      Borderless transparent panel under the status item; its content view is the full-surface NSGlassEffectView
   Popover/PopoverController.swift Root view inside the glass: frost backing, top bar, web view, native chat, height updates
   Customization/                  Settings window: SettingsWindowController, SettingsView, PreviewStage, AppearanceSync
-  Views/                          TopBar (+ search field), BubbleStrip, SearchResultsList, ChatHeader, ChatComposer, ContentRoot, Motion,
+  Views/                          TopBar (+ search field), BubbleStrip, StripBacking, SearchResultsList, ChatComposer, ContentRoot, Motion,
                                   MediaViews, MediaDrag, DropOverlay, SendConfirmCard, LoadingStatus, WebChangedBanner, Contrast
   State/                          AppState, Models, Preferences and pure value logic (below)
   DevEval.swift                   Debug-only developer tool (file-driven JS evaluation, popover open/close)
@@ -98,24 +99,29 @@ Resources/
 scripts/, Casks/, .github/workflows/  Packaging, appcast and cask scripts, the Homebrew cask, the release workflow
 ```
 
-The pure logic lives in small value types with no AppKit dependency, so it is covered by unit tests in `Tests/BellcoteTests`: `BadgeCounter`, `MenuBarPresentation`, `AvatarStackLayout`, `PopoverHeight`, `ContentHeightTracker`, `SearchCoordinator`, `SearchOpener`, `KeyboardNav`, `AccessibilityText`, `CustomizationModel`, `DropPlan`, `MediaCache`, `LoadingProgress`, `SelectorHealth`, `SerialFetches`, `RowWindow` and `Motion.style`. `MediaBridgeContractTests` runs `BridgeMedia.script` in JavaScriptCore and checks that every `window.__wbMedia` call made from Swift is really exported by the page script.
+The pure logic lives in small value types with no AppKit dependency, so it is covered by unit tests in `Tests/BellcoteTests`: `BadgeCounter`, `MenuBarPresentation`, `AvatarStackLayout`, `PopoverHeight`, `ContentHeightTracker`, `SearchCoordinator`, `SearchOpener`, `KeyboardNav`, `AccessibilityText`, `CustomizationModel`, `DropPlan`, `MediaCache`, `LoadingProgress`, `SelectorHealth`, `SerialFetches`, `RowWindow`, `GlassSpring` and `Motion.style`. `MediaBridgeContractTests` runs `BridgeMedia.script` in JavaScriptCore and checks that every `window.__wbMedia` call made from Swift is really exported by the page script.
 
 ### Liquid Glass Surface
 
 - The popover is not an `NSPopover`: `NSPopover` draws its own opaque background, so a glass view inside it refracted that background instead of the wallpaper. `GlassPopover` is a borderless `NSPanel` with `isOpaque = false` and a clear background, and its content view is an `NSGlassEffectView` (corner radius 22). The glass samples the desktop and the wallpaper directly. Nothing opaque sits between the glass and the content.
 - It opens centred under the status item (`GlassPopoverLayout`), keeps its top edge fixed while the height changes, and closes like a transient popover: on a click outside, when the app resigns active, on Esc and on the hot key. Reduce Motion turns off the fade and the resize animation.
 - Glass density maps onto the real glass: Clear uses `NSGlassEffectView.Style.clear`, Regular uses `.regular`, and Frosted uses `.regular` plus a 30% window-colour backing (`FrostView`) under the content. The glass tint sets `tintColor`. Reduce Transparency is handled by the system glass.
+- The top bar and the native chat are two hosting views. The chat fills the whole popover and the strip sits above it in a `ClickShield`, so messages run under the strip but never get its clicks. The strip's height and the controls at the bottom (cards, reply bar, compose box) are `safeAreaBar` insets of the message list: `ScrollGeometry.containerSize` is then only the open part between them, and `contentOffset` starts at minus the top inset. Use `distanceFromStart` / `distanceToEnd` (`NativeChat.swift`) instead of raw offsets.
+- The strip draws `AppState.stripItems`: the open chat first, as the header capsule, with the shortcuts of `stripChats`. `AppState.opening` is the chat the user just picked: the strip shows it at once, while `chatReady` stays false until WhatsApp Web has it open. The capsule's glass has its own container behind the content; the top bar's container would draw it over the name. `NativeChatView.syncRows` draws an opened chat's rows after the strip's animation (`Motion.stripSettle`), only the newest `RowWindow.first`: laying out 80 rows at once blocks the main thread for about 0.4 s.
 - The top bar is a `GlassEffectContainer`. The `+` button, the gear and the search field share one `@Namespace` through `glassEffectID` and use `glassEffectTransition(.matchedGeometry)`, so the search field flows out of the `+` drop and back.
 - Message bubbles, file cards and pills stay a second, inner glass layer (`.glassEffect`), as design.md asks.
 
 ### Message List Performance
 
-- The message list is a plain `VStack`, not a `LazyVStack` (lazy stacks locked up on height estimates with mixed rows), so every row it holds is laid out and redrawn on every scrolled frame. `RowWindow` keeps that number small: the list draws the newest 80 rows, 40 more each time the user scrolls to the top of what is drawn, and at most 120 once the offset fix for rows added above has run. Past that the newest rows drop out below, far under the screen, and come back before the user scrolls down to them. Back at the bottom the window is cut back to 80. Rows going in or out above the screen keep the scroll offset with the same height correction as loaded older messages (`keepOffset`).
+- The message list is a plain `VStack`, not a `LazyVStack` (lazy stacks locked up on height estimates with mixed rows), so every row it holds is laid out and redrawn on every scrolled frame. `RowWindow` keeps that number small, and `NativeChatView.arrange()` is the only place that changes it while the user scrolls: one small step per frame, 8 rows while the list is still (up to 2.5 screens above and below) and 4 during a scroll (when less than half a screen is left). Rows more than 3.5 screens away drop out once the list is still. Older rows loaded from WhatsApp wait outside the window and come in the same way.
+- Rows going in above the screen must not move what is on it: `ListScroller.keepPlace` moves the `NSScrollView` by the added height at the moment its document is resized, in the same frame. SwiftUI's `ScrollPosition` lands a frame late, and its geometry callback is skipped for a second change in one frame. Rows that drop out above leave an empty space of the same height (`gap`), because SwiftUI undid the offset fix when the content got shorter.
+- `StillRows` and `StillRow` are equatable, so a change of the list builds only the rows that changed. Anything put in the environment around the list must stay the same value between updates, or every row is updated again (see `AskBeforeOpeningLinks`).
+- A chat opens at its newest message through `EndLanding`: a scroll asked for together with the new rows resolves against the previous chat's layout, so it is checked and repeated after the layout, until the user scrolls.
 - The draft is read only in `ChatComposer` (the compose box and the @ list), never in `NativeChatView`, so a key press doesn't build the drawn rows again (`TypingCostTests`).
 - The rows share one `GlassEffectContainer` (spacing 0). With a separate glass layer per bubble, `ScrollBench` in an 80-row demo chat showed 27% CPU and 10–28 frames over 25 ms; with the container, 15% and 0–2.
 - The swipe-to-reply arrow and the hover reply button are built only while they show, and rows that slide under a still pointer during a scroll don't show their button (`ChatScroll.isScrolling`, read in event handlers only, so it redraws nothing).
 - The popover's `NSHostingView` has no sizing options: it is pinned on all sides and the height comes from `ContentHeightKey`, so a layout pass doesn't also measure the ideal size of the whole message list.
-- To measure, build with `./build.sh --bench` (optimized, with the developer tools), open it with `BELLCOTE_DEV_EVAL_DIR` set, and create `scroll-bench.cmd` in that folder (its content may give the number of flicks, default 6). `ScrollBench` writes frame-time percentiles, frames over 25/50 ms and the app's CPU use to `scroll-bench.out.json`.
+- To measure, build with `./build.sh --bench` (optimized, with the developer tools), open it with `BELLCOTE_DEV_EVAL_DIR` set, and create `scroll-bench.cmd` in that folder (its content may give the number of flicks, default 6). `ScrollBench` writes frame-time percentiles, frames over 25/50 ms, the app's CPU use, what the list did and how far the row in the middle of the screen moved (`maxJump`) to `scroll-bench.out.json`.
 
 ### WhatsApp Web Bridge
 
@@ -128,7 +134,7 @@ The pure logic lives in small value types with no AppKit dependency, so it is co
 ### Settings Window
 
 - `SettingsWindowController` owns one standalone window. It opens from ⌘,, the popover's gear and the right-click menu, activates the app so the window comes to the front, and keeps the `.accessory` policy, so no Dock icon appears. Closing it keeps the window in memory, so it reopens on the same section.
-- `SettingsView` has five settings sections (`SettingsCategory.settings`): Appearance (theme, glass density and tint, outgoing bubble color, animation character), Notifications (menu bar icon mode, message preview, Notification Center banners, haptics), Chats & Media (strip order, unread badge, media viewer, send confirmation, save folder), Keyboard (global shortcut, re-registered at once with a warning if another app holds it, and the popover shortcut list) and Account & System (provider card, log out, launch at login, screen-off pause, loading percent, Sparkle). The Help section (`SettingsCategory.help`) holds How to Use and About & Support (version, support card). Each control binds straight to `AppState`, which saves to `UserDefaults`.
+- `SettingsView` has five settings sections (`SettingsCategory.settings`): Appearance (theme, glass density and tint, outgoing bubble color), Notifications (menu bar icon mode, message preview, Notification Center banners, haptics), Chats & Media (strip order, unread badge, media viewer, send confirmation, save folder), Keyboard (global shortcut, re-registered at once with a warning if another app holds it, and the popover shortcut list) and Account & System (provider card, log out, launch at login, screen-off pause, loading percent, Sparkle). The Help section (`SettingsCategory.help`) holds How to Use and About & Support (version, support card). Each control binds straight to `AppState`, which saves to `UserDefaults`.
 - `AppearanceSync` watches `themeMode`, `glassTint` and `glassDensity` through `@Observable` tracking and applies them at once: `NSApp.appearance` for the theme, and the popover's `NSGlassEffectView` style, tint and `FrostView` backing for the glass.
 
 ### Media in the Chat

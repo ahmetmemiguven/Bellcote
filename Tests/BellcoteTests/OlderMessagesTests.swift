@@ -83,11 +83,11 @@ struct OlderMessagesTests {
     }
 
     @Test func autoLoadNeedsUserScrollTopAndOverflow() {
-        #expect(OlderMessages.shouldAutoLoad(userScrolled: true, offsetY: 0, contentHeight: 900, containerHeight: 500))
-        #expect(OlderMessages.shouldAutoLoad(userScrolled: true, offsetY: 40, contentHeight: 900, containerHeight: 500))
+        #expect(OlderMessages.shouldAutoLoad(userScrolled: true, offsetY: 0, contentHeight: 1900, containerHeight: 500))
+        #expect(OlderMessages.shouldAutoLoad(userScrolled: true, offsetY: 1000, contentHeight: 1900, containerHeight: 500))
         // first layout at launch: the user hasn't scrolled yet
-        #expect(!OlderMessages.shouldAutoLoad(userScrolled: false, offsetY: 0, contentHeight: 900, containerHeight: 500))
-        #expect(!OlderMessages.shouldAutoLoad(userScrolled: true, offsetY: 41, contentHeight: 900, containerHeight: 500))
+        #expect(!OlderMessages.shouldAutoLoad(userScrolled: false, offsetY: 0, contentHeight: 1900, containerHeight: 500))
+        #expect(!OlderMessages.shouldAutoLoad(userScrolled: true, offsetY: 1001, contentHeight: 1900, containerHeight: 500))
         // content fits: no scrolling, the button is used instead
         #expect(!OlderMessages.shouldAutoLoad(userScrolled: true, offsetY: 0, contentHeight: 400, containerHeight: 500))
     }
@@ -103,29 +103,34 @@ struct OlderMessagesTests {
 
     @Test func autoLoadFiresOncePerGesture() {
         var older = OlderMessages()
-        older.gestureBegan(canArm: true)
+        older.gestureBegan()
         let r1 = older.beginAuto(for: "Ali")
         #expect(r1)
         // pulls while it loads are ignored, not queued
-        older.gestureBegan(canArm: true)
+        older.gestureBegan()
         let r2 = older.beginAuto(for: "Ali")
         #expect(!r2)
         older.finish(.added(20), for: "Ali")
         // the same gesture continuing after the load does not chain another one
         let r3 = older.beginAuto(for: "Ali")
         #expect(!r3)
-        // rows not applied yet: a new gesture doesn't arm
-        older.gestureBegan(canArm: false)
-        let r4 = older.beginAuto(for: "Ali")
-        #expect(!r4)
-        older.gestureBegan(canArm: true)
+        older.gestureBegan()
         let r5 = older.beginAuto(for: "Ali")
         #expect(r5)
     }
 
+    @Test func rowsFilledInAboveTheScreenAreNoticed() {
+        let old = ["a", "b", "c", "d"]
+        #expect(MessageListChange.addsAbove(2, old: old, new: ["a", "x", "b", "c", "d"]))
+        #expect(!MessageListChange.addsAbove(2, old: old, new: ["a", "b", "c", "x", "d", "e"]))
+        #expect(!MessageListChange.addsAbove(2, old: old, new: ["b", "c", "d"]))
+        #expect(!MessageListChange.addsAbove(2, old: old, new: ["a", "b", "d"]))
+        #expect(!MessageListChange.addsAbove(0, old: [], new: ["a"]))
+    }
+
     @Test func chatSwitchDisarms() {
         var older = OlderMessages()
-        older.gestureBegan(canArm: true)
+        older.gestureBegan()
         older.show("Veli")
         let r6 = older.beginAuto(for: "Veli")
         #expect(!r6)
@@ -179,7 +184,7 @@ struct OlderMessagesTests {
         #expect(!auto)
         let retried = older.begin(for: "A", retry: true)
         #expect(!retried)
-        older.gestureBegan(canArm: true)
+        older.gestureBegan()
         let pulled = older.beginAuto(for: "A")
         #expect(!pulled)
         older.show("B")

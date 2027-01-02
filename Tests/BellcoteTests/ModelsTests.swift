@@ -22,7 +22,6 @@ struct ModelsTests {
     }
 
     @Test func enumsRoundTripRawValues() {
-        #expect(AnimationCharacter(rawValue: "b") == .b)
         #expect(NotificationMode.allCases.count == 4)
         #expect(ThemeMode(rawValue: "dark") == .dark)
         #expect(SearchStatus.idle != .loading)

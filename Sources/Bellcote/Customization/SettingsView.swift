@@ -111,7 +111,6 @@ struct SettingsView: View {
 
 private struct AppearancePane: View {
     @Bindable var state: AppState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The custom color keeps its own value: picking a preset doesn't change it, and the color panel echoing
     /// the well's color back doesn't turn a preset into a custom tint.
@@ -203,24 +202,6 @@ private struct AppearancePane: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-
-            PaneSection(title: String(localized: "Animation style"),
-                        footnote: String(localized: "The loading indicator, the search transition and new messages follow this style.")) {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(AnimationCharacter.allCases, id: \.self) { character in
-                        OptionRow(title: character.displayName, detail: character.detail,
-                                  selected: state.animationCharacter == character) {
-                            state.animationCharacter = character
-                        }
-                    }
-                }
-            }
-            if reduceMotion {
-                Label("Reduce Motion is on: both styles use only a fade.",
-                      systemImage: "figure.walk.motion")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
         }
     }
 }

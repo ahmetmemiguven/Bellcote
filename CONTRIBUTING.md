@@ -78,7 +78,7 @@ AI coding agents must not add themselves as co-authors. Do not add `Co-Authored-
 - **Design alignment:** UI changes follow [design.md](design.md) and [AGENTS.md](AGENTS.md). Check how a change looks in the menu bar popover, which stays open beside the Settings window.
 - **100% native Swift and SwiftUI:** No third-party UI libraries. Use Apple's frameworks.
 - **Legibility and contrast:** Test Liquid Glass against light, dark and vivid wallpapers so text and badges stay readable.
-- **Motion:** Keep both animation modes (A and B) working and respect the Reduce Motion setting.
+- **Motion:** Use the timings and transitions in `Motion` (one fluid style, no bounce) and respect the Reduce Motion setting.
 - **Privacy first:** No telemetry, analytics, or external network calls that send user messages or session data.
 - **Tests:** Put logic that can be tested without the UI (state, layout math, search, badge counting) in `Sources/Bellcote/State/` and cover it in `Tests/BellcoteTests/`.
 - **WhatsApp Web markup changes:** Every DOM selector the injected script uses lives in one table, `Sources/Bellcote/Selectors.swift`, with a note on what it finds and any known fallbacks. When WhatsApp Web changes and the app shows "WhatsApp Web has changed; some features may not work", fix the selector there (add the new one first, keep the old one as a fallback) rather than in `Bridge.swift`.

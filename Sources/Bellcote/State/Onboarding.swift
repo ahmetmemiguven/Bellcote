@@ -62,18 +62,21 @@ enum WhatsNew {
 
     static var items: [Item] {
         [
-            Item(symbol: "doc.on.clipboard",
-                 title: String(localized: "Paste pictures and files", comment: "What's New item title."),
-                 detail: String(localized: "Press ⌘V in a chat to send a screenshot, a copied picture or files copied in Finder.")),
+            Item(symbol: "drop",
+                 title: String(localized: "Glass in the menu bar", comment: "What's New item title."),
+                 detail: String(localized: "The icon sits in clear glass. New senders fly in as a drop, and the popover pours out of the icon.")),
+            Item(symbol: "person.crop.circle",
+                 title: String(localized: "Your chat is the header", comment: "What's New item title."),
+                 detail: String(localized: "The open chat leads the strip with its name and ×, and messages run under it edge to edge.")),
             Item(symbol: "face.smiling",
-                 title: String(localized: "Emoji reactions", comment: "What's New item title."),
-                 detail: String(localized: "Reactions show on the bubble. Right-click a message and choose React to add yours.")),
-            Item(symbol: "arrowshape.turn.up.left",
-                 title: String(localized: "Reply from the banner", comment: "What's New item title."),
-                 detail: String(localized: "Answer a message right in its Notification Center banner.")),
-            Item(symbol: "leaf",
-                 title: String(localized: "Lighter in the background", comment: "What's New item title."),
-                 detail: String(localized: "Bellcote uses less memory while the popover is closed, and messages no longer arrive late.")),
+                 title: String(localized: "Reply and react in one place", comment: "What's New item title."),
+                 detail: String(localized: "Rest the pointer on a message: one small glass capsule holds both, with the emojis right below.")),
+            Item(symbol: "arrow.down.circle",
+                 title: String(localized: "Back to the latest", comment: "What's New item title."),
+                 detail: String(localized: "Scroll up and a button counts the new messages and takes you back. A small pill shows the day.")),
+            Item(symbol: "scroll",
+                 title: String(localized: "Smoother chats", comment: "What's New item title."),
+                 detail: String(localized: "Switching chats and loading older messages no longer stutters or jumps.")),
         ]
     }
 
@@ -81,7 +84,7 @@ enum WhatsNew {
     static var testNotes: [String] {
         [
             String(localized: "Allow notifications and file access here, then check that a banner appears and a saved photo lands in the folder."),
-            String(localized: "Paste a screenshot, react to a message and answer one from its banner. Does each arrive on your phone?"),
+            String(localized: "Switch between a few long chats and scroll up through older messages. Does anything jump or stall?"),
             String(localized: "Keep Bellcote running for a day, with sleep and a locked screen in between. Do your chats still show up in the strip?"),
             String(localized: "Turn Bellcote off in System Settings → Menu Bar, then open it again from Applications. Does it tell you how to bring the icon back?"),
             String(localized: "Something wrong? Choose Copy Diagnostic Info from the icon's right-click menu and paste it into your feedback."),

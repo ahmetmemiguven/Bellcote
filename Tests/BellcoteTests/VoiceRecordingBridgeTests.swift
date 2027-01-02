@@ -193,4 +193,43 @@ struct VoiceRecordingBridgeTests {
         #expect(run(ctx, "'voiceSend', 'Alex', ''") == "not-sent")
         #expect(value(ctx, "open + ' ' + " + anyLive) == "true false")
     }
+
+    /// The waveform: loudness is read from WhatsApp's own stream while it records, and closes with it.
+    @Test func reportsHowLoudTheMicrophoneIs() throws {
+        let ctx = try page()
+        ctx.evaluateScript("""
+            var closed = 0;
+            function AudioContext() { this.state = 'running'; }
+            AudioContext.prototype = {
+              createMediaStreamSource: function () { return { connect: function () {}, disconnect: function () {} }; },
+              createAnalyser: function () {
+                return { getFloatTimeDomainData: function (s) { s.fill(0.5, 0, s.length / 2); s.fill(0.1, s.length / 2); } };
+              },
+              close: function () { closed++; },
+            };
+            """)
+        #expect(run(ctx, "'voiceStart', 'Alex'") == "ok")
+        ctx.evaluateScript("posted = []; beat();")
+        let levels = ctx.evaluateScript("(posted.find((m) => m.type === 'voiceLevels') || {}).levels")?.toArray() as? [Double] ?? []
+        #expect(levels.count == 2)
+        #expect(abs((levels.first ?? 0) - 0.5) < 0.001)
+        #expect(abs((levels.last ?? 0) - 0.1) < 0.001)
+        #expect(run(ctx, "'voicePause'") == "ok")
+        #expect(ctx.evaluateScript("closed").toInt32() == 1)
+        ctx.evaluateScript("posted = []; beat();")
+        #expect(ctx.evaluateScript("posted.some((m) => m.type === 'voiceLevels')").toBool() == false)
+    }
+
+    @Test func aFailingMeterClosesAndLeavesTheRecordingAlone() throws {
+        let ctx = try page()
+        ctx.evaluateScript("""
+            var closed = 0;
+            function AudioContext() {}
+            AudioContext.prototype = { createMediaStreamSource: function () { throw new Error('no'); }, close: function () { closed++; } };
+            """)
+        #expect(run(ctx, "'voiceStart', 'Alex'") == "ok")
+        #expect(value(ctx, "closed") == "1")
+        ctx.evaluateScript("posted = []; beat();")
+        #expect(value(ctx, "posted.map((m) => m.type).join()") == "voiceRecording")
+    }
 }

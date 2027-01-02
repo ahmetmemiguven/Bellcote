@@ -29,14 +29,14 @@ Checked items are implemented in the code today. Notes in *italics* say where th
 - [x] **Real loading progress:** The top bar follows WhatsApp Web's own startup screens ("Signing in…", "Signed in %N", "Loading chats %N") and shows "Slow connection" with a "Try again" button when loading stalls (`LoadingProgress`).
 - [x] **"WhatsApp Web changed" banner:** When a core part of the page (chat list, messages, composer) keeps going missing, a banner says so instead of showing an empty list (`SelectorHealth`, `Selectors`).
 
-## Phase 3 — Menu Bar Notification Modes & Animation A/B Testing
+## Phase 3 — Menu Bar Notification Modes & Animation
 
 - [x] **4 Menu Bar Notification Modes:** *Picked from the right-click menu ("Notification Mode") and saved in `UserDefaults`.*
   1. Minimal Badge / Dot
   2. Icon + Sender / Short Label
   3. Icon Fill & Accent Shift
   4. Pinned Contact Avatar Morph *(built as a stack of the latest 5 senders since the popover was last opened, not pinned contacts; see below)*
-- [x] **Two animation characters:** Mode A (Calm Bounce & Shimmer) and Mode B (Fluid & Smooth Slide) both stay as a user setting (decided 2026-12-21). *Both are built (`Motion`) and can be switched in the Settings window (Appearance) and show in the open popover; Reduce Motion falls back to a crossfade. B is the default.*
+- [x] **One animation style:** Fluid & Smooth Slide (`Motion`); Reduce Motion falls back to a crossfade. *A second style, Calm Bounce & Shimmer, was a user setting until it was removed on 2027-01-02, because the two looked almost the same.*
 - [x] **Menu bar badge counter:** Resets when the popover opens and counts every new message that arrives while it is closed, including several from the same chat (`BadgeCounter`).
 - [x] **Avatar stack interactions:** Hovering or horizontally scrolling over the stack brings an avatar to the front; clicking it opens the popover on that chat. A repeat sender moves to the top of the stack.
 - [x] **Menu-bar-first notifications:** Notification Center banners only if you turn them on. New messages show in the menu bar, and WhatsApp Web's own notification sound plays through WebAudio while the popover is closed, so WhatsApp never appears in Now Playing.

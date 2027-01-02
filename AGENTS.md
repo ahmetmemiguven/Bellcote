@@ -35,7 +35,7 @@ Refer to [design.md](design.md) for full visual details. Agents must enforce the
 - **Chat Items (Right / Left Aligned):**
   - Text bubbles, photos/videos, boxless stickers, and file cards must follow standard right (outgoing) / left (incoming) alignment.
   - Dragging files, photos, or videos over the popover must trigger a clear drag-and-drop overlay. With "Show a confirmation card before sending" on (the default), nothing is sent until the user confirms on the `SendConfirmCard`.
-  - Media and file actions (open, save, Show in Finder) are reachable on hover, from the right-click menu and through VoiceOver actions. Saving always goes through `AppState.saveFolder`, which falls back to Downloads; never write to a hard-coded folder.
+  - Media and file actions (open, save, Show in Finder) are reachable from the right-click menu and through VoiceOver actions. On hover a photo or video shows only Save (a click opens it), and a file card shows Open and Show in Finder. Saving always goes through `AppState.saveFolder`, which falls back to Downloads; never write to a hard-coded folder.
 - **Menu Bar Icon Modes:**
   - All 4 notification modes must be supported and selectable:
     1. Minimal badge/dot
@@ -43,17 +43,15 @@ Refer to [design.md](design.md) for full visual details. Agents must enforce the
     3. Icon fill/accent shift
     4. Contact avatar stack (the latest 5 senders since the popover was last opened)
 
-## 4. Animation & Prototyping Rule
+## 4. Animation Rule
 
-- **Dual Animation Mode (A/B Testing):** Do not hardcode a single animation style; expose both behaviors behind a setting or prototype toggle so they can be compared:
-  - **Mode A (Calm Bounce & Shimmer):** Subtle bounce and glass shimmer.
-  - **Mode B (Fluid & Smooth Slide):** Bounce-free Liquid Glass morphing and materialize transitions.
+- **One Animation Style (Fluid & Smooth Slide):** Bounce-free Liquid Glass morphing and materialize transitions. There is no style setting: take timings and transitions from `Motion`, and add no bounce or shimmer variant.
 - Maintain 60/120 fps responsiveness and respect the system Reduce Motion accessibility setting.
 
 ## 5. Agent Working Principles
 
 - **Visual Consistency First:** Whenever adding a feature, account for how it renders in the menu bar popover: when it is open it stays open beside the Settings window and is the live preview. A new user setting gets a control in the matching Settings section (`SettingsCategory`) and must show in the open popover at once.
-- **Instant In-Process Sync:** Any theme, icon, or animation change in the Settings window must update the active state immediately without requiring a restart.
+- **Instant In-Process Sync:** Any theme or icon change in the Settings window must update the active state immediately without requiring a restart.
 - **Privacy & Security:** Never add telemetry, analytics, or external network calls that transmit user messages or session data.
   - **The one exception is the Sparkle update check**, and it is opt-in: `SUEnableAutomaticChecks` is `false` in `Info.plist`, so Sparkle neither checks nor asks on its own. It fetches only `SUFeedURL` (the `appcast.xml` on GitHub Releases), and only when the user picks *Check for Updates…* or turns on automatic checks, in the status item menu or in Settings → Account & System. System profiling (`SUEnableSystemProfiling`) stays off. Do not add other update, crash-report or feedback endpoints, and do not switch automatic checks on by default.
 - **Localization:** English is the source language; Turkish (`tr`) is the shipped translation, and English is the fallback.

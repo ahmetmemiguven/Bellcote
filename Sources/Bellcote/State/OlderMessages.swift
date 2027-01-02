@@ -46,9 +46,9 @@ struct OlderMessages: Equatable {
         armed = false
     }
 
-    /// A new scroll gesture. `canArm` is false while loaded rows are still waiting to be shown.
-    mutating func gestureBegan(canArm: Bool) {
-        armed = canArm && phase != .loading
+    /// A new scroll gesture.
+    mutating func gestureBegan() {
+        armed = phase != .loading
     }
 
     mutating func beginAuto(for chat: String?) -> Bool {
@@ -83,10 +83,11 @@ struct OlderMessages: Equatable {
     /// Content that fits has no scrolling; the button at the top covers that case.
     static func shouldAutoLoad(userScrolled: Bool, offsetY: CGFloat,
                                contentHeight: CGFloat, containerHeight: CGFloat) -> Bool {
-        userScrolled && offsetY <= topMargin && contentHeight > containerHeight + 1
+        userScrolled && offsetY <= containerHeight * leadScreens && contentHeight > containerHeight + 1
     }
 
-    static let topMargin: CGFloat = 40
+    /// Older rows are loaded this many screens before the user reaches the top.
+    static let leadScreens: CGFloat = 2
 }
 
 /// Compares message rows only: date dividers are keyed by their text ("Today"), so a load of the same day
@@ -105,6 +106,12 @@ enum MessageListChange {
     static func isFrontInsert(old: [String], new: [String]) -> Bool {
         guard let first = old.first, new.first != first, let index = new.firstIndex(of: first) else { return false }
         return index > 0
+    }
+
+    /// More rows are above the row at `index` of `old` than before, wherever they went in.
+    static func addsAbove(_ index: Int, old: [String], new: [String]) -> Bool {
+        guard old.indices.contains(index), let now = new.firstIndex(of: old[index]) else { return false }
+        return now > index
     }
 
     /// A row was added below the previous last row. When WhatsApp drops the newest rows from its page

@@ -19,6 +19,7 @@
 #   BUNDLE_ID=...        CFBundleIdentifier (default io.github.ahmetmemiguven.bellcote)
 #   BELLCOTE_NO_SPARKLE=1   build without Sparkle (no updater, no SU* keys, no framework)
 #   BELLCOTE_NO_DONATION=1  build without the donation link
+#   BELLCOTE_NO_PRIVATE_API=1  build with public API only, without private AppKit methods
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -41,12 +42,14 @@ done
 BUNDLE_ID="${BUNDLE_ID:-io.github.ahmetmemiguven.bellcote}"
 NO_SPARKLE="${BELLCOTE_NO_SPARKLE:-0}"
 export BELLCOTE_NO_SPARKLE="$NO_SPARKLE" BELLCOTE_NO_DONATION="${BELLCOTE_NO_DONATION:-0}"
+export BELLCOTE_NO_PRIVATE_API="${BELLCOTE_NO_PRIVATE_API:-0}"
 # Package.swift reads these switches (and whether Extras/Sources exists), so every combination other
 # than the plain build gets its own scratch path.
 VARIANT=""
 SCRATCH=".build"
 [[ "$NO_SPARKLE" == 1 ]] && VARIANT+="-nosparkle"
 [[ "$BELLCOTE_NO_DONATION" == 1 ]] && VARIANT+="-nodonation"
+[[ "$BELLCOTE_NO_PRIVATE_API" == 1 ]] && VARIANT+="-noprivateapi"
 [[ -d Extras/Sources ]] && VARIANT+="-extras"
 if [[ -n "$VARIANT" ]]; then
     SCRATCH=".build-variants/${VARIANT#-}"

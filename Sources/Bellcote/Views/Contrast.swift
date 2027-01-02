@@ -8,23 +8,22 @@ enum Contrast {
         contrast == .increased ? Color(red: 0, green: 0.41, blue: 0.18) : .green
     }
 
-    static func selectionRing(_ contrast: ColorSchemeContrast) -> Color {
-        contrast == .increased ? Color(red: 0, green: 0.41, blue: 0.18) : .green
-    }
-
-    static func secondary(_ contrast: ColorSchemeContrast) -> HierarchicalShapeStyle {
-        contrast == .increased ? .primary : .secondary
+    /// `solid`: on a solid fill (Reduce Transparency), where secondary gray falls below 4.5:1.
+    static func secondary(_ contrast: ColorSchemeContrast, solid: Bool = false) -> HierarchicalShapeStyle {
+        contrast == .increased || solid ? .primary : .secondary
     }
 }
 
-private struct ContrastBorder<S: InsettableShape>: ViewModifier {
+private struct ContrastBorder<S: Shape>: ViewModifier {
     let shape: S
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         content.overlay {
             if contrast == .increased {
-                shape.strokeBorder(Color.primary.opacity(0.55), lineWidth: 1)
+                // The inner half of a 2 pt stroke: `strokeBorder` needs an InsettableShape, which ConcentricRectangle isn't.
+                shape.stroke(Color.primary.opacity(0.55), lineWidth: 2)
+                    .clipShape(shape)
                     .allowsHitTesting(false)
             }
         }
@@ -32,7 +31,7 @@ private struct ContrastBorder<S: InsettableShape>: ViewModifier {
 }
 
 extension View {
-    func contrastBorder<S: InsettableShape>(_ shape: S) -> some View {
+    func contrastBorder<S: Shape>(_ shape: S) -> some View {
         modifier(ContrastBorder(shape: shape))
     }
 }

@@ -35,7 +35,15 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     /// The icon was on screen during the current preview or label. Only then can its going off
     /// screen mean it no longer fits; a hidden menu bar (auto-hide, full screen) hides it too.
     private var flashSeenVisible = false
+    private var systemColorsObserver: (any NSObjectProtocol)?
     private var statusOcclusionObserver: Any?
+    /// Draws the icon, the preview and the avatar stack in glass above the menu bar.
+    private lazy var menuGlass = MenuBarGlass()
+    /// The chat whose avatar should fly in with the next refresh.
+    private var glassArrival: String?
+    /// The glass icon is a little wider than the plain one. In a full menu bar macOS hid it for that.
+    private var glassDoesNotFit: (content: MenuBarPresentation, until: Date)?
+    private var drawn: MenuBarPresentation?
     private let hotKey = GlobalHotKey()
     private var hotKeyUnavailable = false
     private var escapeMonitor: Any?
@@ -223,6 +231,11 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         Task { await LoginItem.shared.refresh() } // for the status item menu
         explainKeyAccessIfNeeded() // before anything touches the popover: that creates the page
         setupStatusItem()
+        // A new accent color in System Settings: redraw the icon of the icon fill mode.
+        systemColorsObserver = NotificationCenter.default.addObserver(
+            forName: NSColor.systemColorsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshStatusItem() }
+        }
         _ = updates
 
         popover.onClose = { [weak self] in self?.popoverDidClose() }
@@ -342,6 +355,31 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
                     NSApp.postEvent(event, atStart: false)
                 }
             }
+        case "scroll":
+            // Points to move the message list by; negative goes up to older messages.
+            guard let delta = Double(arg), let root = web.view.window?.contentView else { return }
+            func scrollViews(in view: NSView) -> [NSScrollView] {
+                (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
+            }
+            guard let list = scrollViews(in: root).max(by: { $0.frame.height < $1.frame.height }) else { return }
+            let clip = list.contentView
+            let bounds = NSRect(x: clip.bounds.minX, y: clip.bounds.minY + delta, width: clip.bounds.width, height: clip.bounds.height)
+            clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
+            list.reflectScrolledClipView(clip)
+        case "settings":
+            state.settingsCategoryRequest = SettingsCategory(rawValue: arg)
+            settingsWindow.present()
+        case "menu-bar-mode":
+            if let mode = NotificationMode(rawValue: arg) { state.notificationMode = mode }
+        case "density":
+            if let percent = Double(arg) { state.glassDensity = GlassDensity(percent: percent) }
+        case "popover-interrupt":
+            // Opens, closes and opens again, each before the last one has finished.
+            // "esc": one close the way the Esc key does it, which also hides the app.
+            if arg == "esc" { return closePopoverReturningFocus() }
+            showPopover()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in self?.popover.performClose(nil) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.36) { [weak self] in self?.showPopover() }
         case "welcome":
             showWelcome(arg == "whatsNew" ? .whatsNew : .welcome)
         default:
@@ -376,6 +414,23 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
                       window === self.statusItem.button?.window else { return }
                 if self.statusItemVisible { self.flashSeenVisible = true }
                 self.dropPreviewIfHidden()
+                // Hidden right after the glass took over: without this the two icons would take turns forever.
+                if !self.statusItemVisible, self.menuGlass.justBegan, let drawn = self.drawn {
+                    self.glassDoesNotFit = (drawn, Date().addingTimeInterval(60))
+                }
+                // A hidden menu bar (full screen, auto-hide) takes the glass with it, and a shown one brings it back.
+                self.refreshStatusItem()
+            }
+        }
+        popover.onGather = { [weak self] in self?.viewer.close() }
+        popover.flowHome = { [weak self] in self?.menuGlass.pillFrame }
+        popover.flowAnchor = { [weak self] in self?.menuGlass.settledFrame }
+        // A second display or Reduce Motion / Transparency gives the real icon back at once.
+        for (center, name) in [(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification),
+                               (NSWorkspace.shared.notificationCenter,
+                                NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshStatusItem() }
             }
         }
         StatusDropSpring.install(on: button) { [weak self] in
@@ -476,6 +531,28 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
                        accessibilityDescription: "Bellcote")
         image?.size = NSSize(width: 18, height: 18)
         image?.isTemplate = true
+        return image
+    }
+
+    /// The icon in the system accent color, for the icon fill mode. macOS ignores `contentTintColor` on a status
+    /// item and draws a template in the menu bar's own color, so the color is part of a non-template image.
+    private static func accentedStatusIcon() -> NSImage? {
+        statusIcon().map { tinted($0, with: .controlAccentColor) }
+    }
+
+    /// `mask`'s shape in `color`. The color is resolved on every draw, so it follows the appearance it is drawn in.
+    static func tinted(_ mask: NSImage, with color: NSColor) -> NSImage {
+        let image = NSImage(size: mask.size, flipped: false) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            // Its own layer, so the color fills only the icon and not what is already drawn below it.
+            context.beginTransparencyLayer(in: rect, auxiliaryInfo: nil)
+            mask.draw(in: rect)
+            color.setFill()
+            rect.fill(using: .sourceAtop)
+            context.endTransparencyLayer()
+            return true
+        }
+        image.isTemplate = false
         return image
     }
 
@@ -788,7 +865,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
                 self.searchCoordinator.exitSearch()
                 self.web.focus()
             case .cancelReply:
-                self.state.replyTarget = nil
+                self.state.setReply(nil)
                 self.web.focus()
             case .closeViewer:
                 self.closeViewerReturningFocus()
@@ -818,6 +895,10 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
     /// `forReplyTo`: opened for a moment to send a banner reply, so the other chats' alerts stay.
     private func showPopover(forReplyTo replyKey: String? = nil) {
         guard let button = statusItem.button else { return }
+        if !popover.isShown {
+            popover.flowSource = menuGlass.pillFrame // before the alerts are acknowledged, which empties it
+            if popover.flowSource != nil, popover.flows { menuGlass.handOver() }
+        }
         if let replyKey {
             newSenders.removeAll { $0 == replyKey }
             stackFocus = nil
@@ -1077,7 +1158,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             self.viewerModel.open(messageID: message.id, messages: self.state.messages,
                                   chat: self.state.messagesChat)
             guard self.viewerModel.isOpen else { return false }
-            self.viewer.show(beside: self.popover)
+            self.viewer.show(beside: self.popover, from: message.id)
             return true
         }
         popover.onFrameChange = { [weak self] frame in self?.viewer.reposition(popoverFrame: frame) }
@@ -1149,12 +1230,13 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             labelSender: flashDoesNotFit ? nil : labelSender)
         let p = MenuBarPresentation.showing(state.loggedIn && !flashDoesNotFit ? preview : nil, over: base,
                                             mode: state.notificationMode, chats: state.chats)
-        button.title = p.title
-        button.contentTintColor = p.accented ? .controlAccentColor : nil
-        if !p.avatars.isEmpty {
-            button.image = Self.avatarStack(p.avatars, focus: stackFocus, size: 18)
-        } else {
-            button.image = Self.statusIcon()
+        if !drawInGlass(p, on: button) {
+            button.title = p.title
+            if !p.avatars.isEmpty {
+                button.image = Self.avatarStack(p.avatars, focus: stackFocus, size: 18)
+            } else {
+                button.image = p.accented ? Self.accentedStatusIcon() : Self.statusIcon()
+            }
         }
         let needsSync = !state.loggedIn
         button.appearsDisabled = needsSync
@@ -1169,6 +1251,21 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             button.toolTip = stackTitle.map(AccessibilityText.openChatAction)
         }
         updateStatusAccessibility(button, presentation: p, stackTitle: stackTitle)
+    }
+
+    /// False when the status item has to draw the icon itself.
+    private func drawInGlass(_ p: MenuBarPresentation, on button: NSStatusBarButton) -> Bool {
+        defer { glassArrival = nil }
+        drawn = p
+        if let blocked = glassDoesNotFit, blocked.content != p || blocked.until < Date() { glassDoesNotFit = nil }
+        guard state.loggedIn, glassDoesNotFit == nil,
+              MenuBarGlassPolicy.pill(effects: MenuBarGlassPolicy.effectsNow, displays: NSScreen.screens.count) else {
+            menuGlass.release()
+            return false
+        }
+        // The logo and its count sit in the same glass as the avatars, so the icon looks the same in every state.
+        return menuGlass.update(.init(avatars: p.avatars, text: p.title), icon: Self.statusIcon(),
+                                tint: p.accented ? .controlAccentColor : nil, focus: stackFocus, arrival: glassArrival, on: button)
     }
 
     private func updateStatusAccessibility(_ button: NSStatusBarButton, presentation p: MenuBarPresentation,
@@ -1204,7 +1301,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
         button.setAccessibilityCustomActions(actions.isEmpty ? nil : actions)
     }
 
-    private static func avatarStack(_ chats: [ChatSummary], focus: Int?, size: CGFloat) -> NSImage {
+    static func avatarStack(_ chats: [ChatSummary], focus: Int?, size: CGFloat) -> NSImage {
         let step = AvatarStackLayout.step(size: size)
         let width = AvatarStackLayout.width(count: chats.count, size: size)
         let out = NSImage(size: NSSize(width: width, height: size), flipped: false) { _ in
@@ -1350,6 +1447,7 @@ private let accountLog = Logger(subsystem: AppIdentity.bundleID, category: "acco
             senderTitles[key] = msg.title
             newSenders = MenuBarPresentation.recording(sender: key, in: newSenders)
             stackFocus = nil
+            glassArrival = key
             if state.systemNotifications {
                 notifier.post(msg, key: key, showsPreview: state.notificationPreviews,
                               canReply: !msg.tag.isEmpty && key == msg.tag)

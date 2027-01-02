@@ -191,7 +191,7 @@ struct SettingsTabView: View {
         }
         .frame(width: SettingsTabLayout.size.width, height: SettingsTabLayout.size.height,
                alignment: alignment)
-        .animation(reduceMotion ? nil : Motion.morph(state.animationCharacter, reduceMotion: false),
+        .animation(reduceMotion ? nil : Motion.morph(reduceMotion: false),
                    value: model.revealed)
     }
 }

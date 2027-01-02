@@ -47,7 +47,6 @@ struct ThemeAppearanceTests {
     @Test func everyOptionHasALabel() {
         #expect(ThemeMode.allCases.allSatisfy { !$0.displayName.isEmpty })
         #expect(NotificationMode.allCases.allSatisfy { !$0.displayName.isEmpty && !$0.detail.isEmpty })
-        #expect(AnimationCharacter.allCases.allSatisfy { !$0.displayName.isEmpty && !$0.detail.isEmpty })
         // The provider's page takes its title from the provider.
         #expect(SettingsCategory.allCases.filter { $0 != .provider }.allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty })
     }

@@ -9,7 +9,7 @@ struct MediaMessageRow: View {
     let attachment: MessageMedia
     let showSender: Bool
     let store: MediaStore
-    var outgoingGlass: Glass = .regular.tint(.green.opacity(0.35))
+    var outgoing: BubbleStyle = .outgoingGreen
     var onAction: (FileAction) -> Void = { _ in }
     var saveTitle: String = SaveFolder.menuTitle(for: SaveFolder.downloads)
     var opensInApp = false
@@ -27,8 +27,7 @@ struct MediaMessageRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if msg.outgoing { Spacer(minLength: 48) }
+        MessageRowActions(msg: msg, onReply: onReply, onReact: onReact) {
             VStack(alignment: msg.outgoing ? .trailing : .leading, spacing: 4) {
                 if showSender {
                     Text(msg.sender)
@@ -42,14 +41,14 @@ struct MediaMessageRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(MessageLinks.attributed(caption))
                             .font(.body)
+                            .solidBubbleLinks()
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                         if msg.truncated { ReadMoreButton(load: readMore) }
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .glassEffect(msg.outgoing ? outgoingGlass : .regular,
-                                 in: RoundedRectangle(cornerRadius: 16))
+                    .bubbleSurface(msg.outgoing ? outgoing : .incoming, in: RoundedRectangle(cornerRadius: 16))
                     .messageMenu {
                         if let onReply { Button("Reply", action: onReply) }
                         if let onReact { ReactMenu(onReact: onReact) }
@@ -57,9 +56,6 @@ struct MediaMessageRow: View {
                     }
                 }
             }
-            .modifier(OptionalSwipeToReply(outgoing: msg.outgoing, onReply: onReply))
-            .modifier(ReactionBadge(msg: msg, onReact: onReact))
-            if !msg.outgoing { Spacer(minLength: 48) }
         }
     }
 
@@ -72,6 +68,7 @@ struct MediaMessageRow: View {
         case .photo, .video:
             PhotoTile(msg: msg, attachment: attachment, image: store.thumbnail(attachment.thumbKey),
                       fetching: store.isFetching(messageID: msg.id), opensInApp: opensInApp)
+                .thumbnailAnchor(msg.id)
                 .onTapGesture { onAction(.open) }
                 .modifier(TileHoverActions(saveTitle: saveTitle, onAction: onAction))
                 .messageMenu { MediaContextMenu(kind: attachment.kind, saveTitle: saveTitle, onAction: onAction,
@@ -93,7 +90,7 @@ struct MediaMessageRow: View {
             FileCard(msg: msg, attachment: attachment,
                      preview: store.thumbnail(attachment.thumbKey),
                      downloading: store.downloading.contains(attachment.fileName),
-                     outgoingGlass: outgoingGlass,
+                     outgoing: outgoing,
                      onAction: onAction)
                 .messageMenu { MediaContextMenu(kind: .document, saveTitle: saveTitle, onAction: onAction, onReply: onReply, onReact: onReact) }
                 .mediaDraggable(kind: .document, store: store, load: loadFile)
@@ -105,9 +102,11 @@ struct MediaMessageRow: View {
 // MARK: Time and ticks pill
 
 struct MetaPill: View {
-    enum Style { case dark, glass }
+    /// `media` sits on a photo or video, `glass` on the popover itself.
+    enum Style { case media, glass }
     let msg: ChatMessage
-    var style: Style = .dark
+    var style: Style = .media
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let label = HStack(spacing: 3) {
@@ -120,14 +119,16 @@ struct MetaPill: View {
         .padding(.vertical, 3)
 
         switch style {
-        case .dark:
+        case .media:
+            // Not glass: readable clear glass needs a container of its own (see `mediaControl`), and one on every
+            // photo made scrolling drop more frames.
             label
                 .foregroundStyle(.white)
-                .background(Capsule().fill(.black.opacity(0.45)))
+                .background(Capsule().fill(.black.opacity(reduceTransparency ? 1 : 0.45)))
         case .glass:
             label
                 .foregroundStyle(.primary)
-                .glassEffect(.regular, in: Capsule())
+                .bubbleSurface(.incoming, in: Capsule())
         }
     }
 }
@@ -196,12 +197,12 @@ struct AlbumTile: View {
             if fetching {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(.white)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(.black.opacity(0.45)))
+                    .mediaControl()
             }
         }
         .frame(width: Self.side, height: Self.side)
+        .thumbnailAnchor(msg.albumCell(index).id)
         .contentShape(Rectangle())
         .onTapGesture { onCellAction(index, .open) }
         .messageMenu {
@@ -261,16 +262,14 @@ struct PhotoTile: View {
             if fetching {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(.white)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(.black.opacity(0.45)))
+                    .mediaControl()
                     .transition(.opacity)
             } else if attachment.kind == .video {
                 Image(systemName: "play.fill")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(.black.opacity(0.45)))
+                    .mediaControl()
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -286,6 +285,7 @@ struct PhotoTile: View {
     }
 }
 
+/// Only Save: a click on the tile opens it, and Show in Finder is in the right-click menu.
 struct TileHoverActions: ViewModifier {
     let saveTitle: String
     let onAction: (FileAction) -> Void
@@ -294,28 +294,74 @@ struct TileHoverActions: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .topTrailing) {
-                if hovering {
-                    HStack(spacing: 4) {
-                        Button { onAction(.save) } label: {
-                            Image(systemName: "arrow.down").frame(width: 14, height: 14)
-                        }
-                        .help(saveTitle)
-                        .accessibilityLabel(saveTitle)
-                        Button { onAction(.reveal) } label: {
-                            Image(systemName: "folder").frame(width: 14, height: 14)
-                        }
-                        .help("Show in Finder")
-                        .accessibilityLabel("Show in Finder")
-                    }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .controlSize(.small)
-                    .padding(6)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
+                HoverActionCapsule(shown: hovering, overMedia: true, items: [
+                    .init(symbol: "arrow.down", title: saveTitle, action: .save),
+                ], onAction: onAction)
+                .padding(6)
             }
-            .onHover { hovering = $0 && !ChatScroll.isScrolling }
-            .animation(.easeOut(duration: 0.15), value: hovering)
+            .hoverDwell($hovering)
+    }
+}
+
+/// One glass capsule holding a bubble's file actions, growing out of its corner on hover. It lives in the message
+/// list's `GlassEffectContainer`, so its glass can materialize.
+/// The same actions stay in the right-click menu and as VoiceOver actions on the bubble.
+struct HoverActionCapsule: View {
+    struct Item: Identifiable {
+        let symbol: String
+        let title: String
+        let action: FileAction
+        var id: String { symbol }
+    }
+
+    let shown: Bool
+    /// Over a photo or video: clear glass on a dim (see `mediaControl`), otherwise regular glass.
+    var overMedia = false
+    let items: [Item]
+    let onAction: (FileAction) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            if shown {
+                HStack(spacing: 2) {
+                    ForEach(items) { item in
+                        Button { onAction(item.action) } label: {
+                            Image(systemName: item.symbol)
+                                .font(.system(size: 11, weight: .semibold))
+                                .frame(width: 24, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(item.title)
+                        .accessibilityLabel(item.title)
+                    }
+                }
+                .padding(.horizontal, 3)
+                .modifier(CapsuleSurface(overMedia: overMedia, reduceTransparency: reduceTransparency))
+                .glassEffectTransition(Motion.glassTransition(reduceMotion: reduceMotion))
+                .transition(.opacity)
+            }
+        }
+        .animation(Motion.morph(reduceMotion: reduceMotion), value: shown)
+    }
+
+    private struct CapsuleSurface: ViewModifier {
+        let overMedia: Bool
+        let reduceTransparency: Bool
+
+        func body(content: Content) -> some View {
+            if overMedia {
+                content.mediaControl(in: Capsule())
+            } else {
+                content
+                    .glassEffect(reduceTransparency ? .identity : .regular.interactive(), in: Capsule())
+                    .background { if reduceTransparency { Capsule().fill(Color(nsColor: .windowBackgroundColor)) } }
+                    .contrastBorder(Capsule())
+            }
+        }
     }
 }
 
@@ -356,10 +402,11 @@ struct FileCard: View {
     let attachment: MessageMedia
     let preview: NSImage?
     let downloading: Bool
-    var outgoingGlass: Glass = .regular.tint(.green.opacity(0.35))
+    var outgoing: BubbleStyle = .outgoingGreen
     var onAction: (FileAction) -> Void
 
     @State private var hovering = false
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     static let maxWidth: CGFloat = 260
 
@@ -373,7 +420,11 @@ struct FileCard: View {
     @MainActor static func icon(forExtension ext: String) -> NSImage {
         let key = ext.lowercased()
         if let cached = icons[key] { return cached }
-        let image = NSWorkspace.shared.icon(for: UTType(filenameExtension: key) ?? .data)
+        var image = NSWorkspace.shared.icon(for: UTType(filenameExtension: key) ?? .data)
+        #if DEBUG
+        // Screenshots: the PDF icon would otherwise carry the logo of this Mac's default PDF app.
+        if DemoMode.isOn, key == "pdf" { image = NSWorkspace.shared.icon(forFile: "/System/Applications/Preview.app") }
+        #endif
         icons[key] = image
         return image
     }
@@ -406,7 +457,7 @@ struct FileCard: View {
                         if msg.outgoing { StatusIcon(status: msg.status) }
                     }
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(reduceTransparency ? .primary : .secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 actions
@@ -416,12 +467,10 @@ struct FileCard: View {
         }
         .frame(maxWidth: Self.maxWidth)
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .glassEffect(msg.outgoing ? outgoingGlass : .regular,
-                     in: RoundedRectangle(cornerRadius: 16))
+        .bubbleSurface(msg.outgoing ? outgoing : .incoming, in: RoundedRectangle(cornerRadius: 16))
         .contentShape(RoundedRectangle(cornerRadius: 16))
-        .onHover { hovering = $0 && !ChatScroll.isScrolling }
+        .hoverDwell($hovering)
         .onTapGesture(count: 2) { onAction(.open) }
-        .animation(.easeOut(duration: 0.15), value: hovering)
         .animation(.easeOut(duration: 0.15), value: downloading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "\(name), \(attachment.detailLine), \(msg.time)"))
@@ -432,21 +481,11 @@ struct FileCard: View {
     @ViewBuilder private var actions: some View {
         if downloading {
             ProgressView().controlSize(.small).frame(width: 28)
-        } else if hovering {
-            HStack(spacing: 4) {
-                Button { onAction(.open) } label: {
-                    Image(systemName: "arrow.up.forward").frame(width: 14, height: 14)
-                }
-                .help("Open")
-                Button { onAction(.reveal) } label: {
-                    Image(systemName: "folder").frame(width: 14, height: 14)
-                }
-                .help("Show in Finder")
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .controlSize(.small)
-            .transition(.opacity.combined(with: .scale(scale: 0.9)))
+        } else {
+            HoverActionCapsule(shown: hovering, items: [
+                .init(symbol: "arrow.up.forward", title: String(localized: "Open"), action: .open),
+                .init(symbol: "folder", title: String(localized: "Show in Finder"), action: .reveal),
+            ], onAction: onAction)
         }
     }
 }

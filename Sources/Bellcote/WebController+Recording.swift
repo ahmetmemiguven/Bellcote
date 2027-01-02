@@ -28,7 +28,8 @@ extension WebController {
         var permission: @MainActor () async -> Bool = { await Self.askForMicrophone() }
         #if DEBUG
         if let demo {
-            page = demo.recorderPage { [weak self] in self?.recorder.report($0, seconds: $1) }
+            page = demo.recorderPage(report: { [weak self] in self?.recorder.report($0, seconds: $1) },
+                                     hear: { [weak self] in self?.recorder.hear($0) })
             permission = { true }
         }
         #endif
@@ -69,7 +70,7 @@ extension WebController {
         guard state.accessPolicy.allowsChatActions, recorder.canSend else { return }
         let reply = state.currentReply
         Task {
-            if await recorder.send(replyTo: reply?.messageID), state.replyTarget == reply { state.replyTarget = nil }
+            if await recorder.send(replyTo: reply?.messageID), state.replyTarget == reply { state.setReply(nil) }
         }
     }
 

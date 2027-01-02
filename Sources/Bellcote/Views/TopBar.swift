@@ -7,6 +7,8 @@ struct TopBar: View {
     let state: AppState
     let coordinator: SearchCoordinator
     let opener: SearchOpener
+    /// Closes the open chat (the ✕ on its capsule, ⌘W).
+    var onClose: () -> Void
     var onSelect: (ChatSummary) -> Void
     var onRetry: () -> Void
 
@@ -14,7 +16,7 @@ struct TopBar: View {
     @Namespace private var glassSpace
 
     private var transition: AnyTransition {
-        Motion.transition(state.animationCharacter, reduceMotion: reduceMotion)
+        Motion.transition(reduceMotion: reduceMotion)
     }
 
     var body: some View {
@@ -22,7 +24,7 @@ struct TopBar: View {
             bar
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(Motion.morph(state.animationCharacter, reduceMotion: reduceMotion),
+        .animation(Motion.morph(reduceMotion: reduceMotion),
                    value: state.searchActive)
         .background(searchShortcut)
         .background(chatShortcuts)
@@ -36,19 +38,19 @@ struct TopBar: View {
                         SearchField(state: state, coordinator: coordinator, opener: opener,
                                     glassSpace: glassSpace)
                             .transition(transition)
-                    } else if state.chats.isEmpty && state.chatListEmpty {
+                    } else if state.chats.isEmpty && state.chatListEmpty && state.current == nil {
                         Text("No chats", comment: "Top bar: WhatsApp Web shows no chats (all archived, or a new account).")
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(.primary.opacity(0.75))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity)
                             .transition(transition)
-                    } else if state.chats.isEmpty {
+                    } else if state.chats.isEmpty && state.current == nil {
                         ChatsLoadingText(couldNotRead: state.webChangedParts.contains(.chatList), onReload: onRetry)
                             .frame(maxWidth: .infinity)
                             .transition(transition)
                     } else {
-                        BubbleStrip(state: state, onSelect: onSelect)
+                        BubbleStrip(state: state, onClose: onClose, onSelect: onSelect)
                             .frame(maxWidth: .infinity)
                             .transition(transition)
                     }
@@ -62,8 +64,7 @@ struct TopBar: View {
                         .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity)
                 } else {
-                    LoadingStatus(loading: state.loading, character: state.animationCharacter,
-                                  showsPercent: state.showsLoadingPercent,
+                    LoadingStatus(loading: state.loading, showsPercent: state.showsLoadingPercent,
                                   onRetry: onRetry)
                 }
             }

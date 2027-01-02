@@ -840,6 +840,9 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         loadHome(in: webView)
     }
 
+    /// × was pressed while the chat was still opening.
+    private var closesAfterOpening: UUID?
+
     func openChat(_ chat: ChatSummary, completion: ((Bool) -> Void)? = nil) {
         openChat(title: chat.title, key: chat.jid, completion: completion)
     }
@@ -858,6 +861,11 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         }
         #endif
         guard let webView else { completion?(false); return }
+        // The strip moves now, not when WhatsApp Web has opened the chat (0.1 to 0.2 s later).
+        let opening = state.beginOpening(title: title, key: key)
+        closesAfterOpening = nil
+        // The page can hang: then `current` decides again.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak state] in state?.finishOpening(opening, ok: false) }
         webView.callAsyncJavaScript(
             """
             if (drop && window.__wbMedia) await window.__wbMedia.voiceCancel();
@@ -869,6 +877,14 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
                 guard let self = self else { return }
                 let ok: Bool
                 if case .success(let value) = result, value as? String == "ok" { ok = true } else { ok = false }
+                self.state.finishOpening(opening, ok: ok)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.state.loosenOpening(opening) }
+                if self.closesAfterOpening == opening.id {
+                    self.closesAfterOpening = nil
+                    completion?(false)
+                    if ok || self.state.current != nil { self.closeOnPage() }
+                    return
+                }
                 if ok {
                     UserDefaults.standard.set(key.isEmpty ? title : key, forKey: "lastChat")
                     self.state.chatClosed = false
@@ -884,7 +900,7 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
     /// Closes the open chat on the page. The popover then shows no chat, and opening it again doesn't
     /// bring the last chat back until the user picks one.
     func closeChat() {
-        guard state.current != nil, state.accessPolicy.allowsChatActions else { return }
+        guard state.current != nil || state.opening != nil, state.accessPolicy.allowsChatActions else { return }
         #if DEBUG
         if let demo {
             voice.stop()
@@ -894,6 +910,16 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
             return
         }
         #endif
+        // Still opening: the page can only close it once it is open.
+        if let opening = state.opening {
+            state.cancelOpening()
+            closesAfterOpening = opening.id
+            return
+        }
+        closeOnPage()
+    }
+
+    private func closeOnPage() {
         guard let webView else { return }
         // Set before the page closes the chat: a list update with no open chat can arrive before this
         // call returns, and ensureChatOpen must not reopen the chat that is being closed.
@@ -947,6 +973,8 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         if demo != nil { openChat(title: title, completion: completion); return }
         #endif
         guard let webView else { completion(false); return }
+        state.cancelOpening() // this one is the last pick now
+        closesAfterOpening = nil
         webView.callAsyncJavaScript(
             """
             if (drop && window.__wbMedia) await window.__wbMedia.voiceCancel();
@@ -1083,6 +1111,10 @@ final class WebController: NSViewController, WKScriptMessageHandler, WKNavigatio
         if dict["type"] as? String == "typing" {
             // One sent just before the popover closed can arrive after it.
             state.applyTyping(isVisible ? TypingStatus.parse(dict) : [:])
+            return
+        }
+        if dict["type"] as? String == "voiceLevels" {
+            recorder.hear((dict["levels"] as? [NSNumber] ?? []).map(\.doubleValue))
             return
         }
         if dict["type"] as? String == "voiceRecording" {

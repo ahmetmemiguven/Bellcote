@@ -3,8 +3,8 @@ import Observation
 import Testing
 @testable import Bellcote
 
-/// The message list isn't lazy, so a view that builds it must not depend on the draft: each key press
-/// would build every drawn bubble again.
+/// The message list isn't lazy, so a view that builds it must not depend on the draft or the
+/// reply: each key press, and the first frames of the reply bar's animation, would build every drawn bubble again.
 @MainActor
 struct TypingCostTests {
     private func openGroup(messages: Int) -> (AppState, WebController) {
@@ -23,7 +23,7 @@ struct TypingCostTests {
 
     private final class Flag: @unchecked Sendable { var isSet = false }
 
-    @Test func typingDoesNotInvalidateTheMessageList() {
+    @Test func typingAndReplyingDoNotInvalidateTheMessageList() {
         let (state, web) = openGroup(messages: 3)
         let changed = Flag()
         withObservationTracking {
@@ -31,8 +31,11 @@ struct TypingCostTests {
         } onChange: { changed.isSet = true }
         state.setDraft("hi @a", for: state.currentKey)
         #expect(!changed.isSet)
-        // The tracking works: starting a reply does invalidate it.
-        state.replyTarget = ReplyTarget.make(state.messages[0], chatKey: "1@g.us", chatTitle: "Team")
+        state.setReply(ReplyTarget.make(state.messages[0], chatKey: "1@g.us", chatTitle: "Team"))
+        #expect(state.currentReply != nil)
+        #expect(!changed.isSet)
+        // The tracking works: a message does invalidate it.
+        state.messages.removeLast()
         #expect(changed.isSet)
     }
 }

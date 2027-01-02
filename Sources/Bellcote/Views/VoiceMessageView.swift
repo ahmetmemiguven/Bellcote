@@ -9,6 +9,8 @@ struct VoiceMessageView: View {
     let player: VoicePlayer
     let load: @MainActor () async -> URL?
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     static let barWidth: CGFloat = 120
 
     private var phase: VoicePlayer.Phase { player.phase(of: id) }
@@ -42,7 +44,7 @@ struct VoiceMessageView: View {
 
             Text(time)
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(reduceTransparency ? .primary : .secondary)
                 .frame(minWidth: 28, alignment: .leading)
         }
     }

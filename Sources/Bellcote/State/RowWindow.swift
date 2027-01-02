@@ -5,17 +5,28 @@ import Foundation
 /// costs on every scrolled frame; with a few hundred rows (glass bubbles, stickers, files) scrolling dropped
 /// to 20–40 frames a second.
 ///
-/// The window starts with the newest `initial` rows. Scrolled to its top, it grows by `step` above; once
-/// that has settled, past `maximum` rows the newest drop out below, far under the screen (`trimBelow`).
-/// Scrolled back down, they come back below (`extendDown`), and at the bottom the window is cut back to
-/// `initial` (`trim`). Rows loaded from WhatsApp while the whole list was drawn are drawn too: the user
-/// asked for them.
+/// The window starts with the newest `initial` rows. As the user scrolls, rows come in above (`reveal`) and below
+/// (`extendDown`) a few at a time, and once the scroll is still, rows far from the screen drop out on both sides.
+/// Rows loaded from WhatsApp stay above the floor at first and are drawn the same way.
 struct RowWindow: Equatable {
-    static let initial = 80
-    static let step = 40
-    static let maximum = 120
-    /// Back at the bottom, a window of more rows than this is cut back to `initial`.
-    static let trimAbove = 110
+    static let initial = 50
+    /// A chat just opened draws only this many, a screen or two. All `initial` rows at once held up the main
+    /// thread for 0.4 s, in the middle of the strip's animation.
+    static let first = 24
+    /// Rows per layout during a scroll. A new row takes about 4 ms to build, and every drawn row a little to move;
+    /// 40 at once froze the list.
+    static let step = 4
+    /// Rows per layout while the list is still, where a late frame doesn't show.
+    static let idleStep = 8
+    /// Screens of rows drawn above and below the visible ones: while the list is still, enough for a flick; during a
+    /// scroll, rows go in only when there are fewer than this left.
+    static let idleLead: CGFloat = 2.5
+    static let scrollLead: CGFloat = 0.5
+    /// The same where rows that dropped out left an empty space.
+    static let gapLead: CGFloat = 1.5
+    /// Rows further away than this drop out, once there are `trimStep` of them.
+    static let trimLead: CGFloat = 3.5
+    static let trimStep = 12
 
     /// The oldest drawn row. Nil until the first rows arrive, then pinned to a row id, so a new message
     /// grows the window instead of pushing its top row out (which moved what the user was reading).
@@ -62,9 +73,11 @@ struct RowWindow: Equatable {
         let oldStart = start(in: old)
         let oldDrawn = old.isEmpty ? [] : Array(old[oldStart...end(in: old)])
         let newSet = Set(new.map(\.id))
-        // Older rows loaded while the whole list was drawn: the user asked for them, so draw them.
-        if oldStart == 0, MessageListChange.isFrontInsert(old: oldIDs, new: newIDs) {
-            floor = new[0].id
+        // Older rows came in above: the floor is a message from now on. A notice can move up with them, to the very
+        // start of the chat, and would draw them all at once.
+        if MessageListChange.isFrontInsert(old: oldIDs, new: newIDs), oldDrawn.first?.system == true,
+           let message = oldDrawn.first(where: { !$0.system && newSet.contains($0.id) }) {
+            floor = message.id
         } else if floor.map({ !newSet.contains($0) }) ?? true {
             // The floor row is gone (deleted, or WhatsApp dropped it): keep the first drawn row that's left.
             floor = oldDrawn.first(where: { newSet.contains($0.id) })?.id ?? new[max(0, new.count - Self.initial)].id
@@ -74,60 +87,46 @@ struct RowWindow: Equatable {
         }
     }
 
-    /// Draws up to `step` more of the rows above. False when every row is drawn already.
+    /// Draws up to `count` more of the rows above. False when every row is drawn already.
     @discardableResult
-    mutating func reveal(_ rows: [ChatMessage]) -> Bool {
+    mutating func reveal(_ rows: [ChatMessage], count: Int = Self.step) -> Bool {
         let s = start(in: rows)
         guard s > 0 else { return false }
-        floor = rows[max(0, s - Self.step)].id
+        floor = rows[max(0, s - count)].id
         return true
     }
 
-    /// Draws up to `step` more of the rows below. They go in under the screen, so nothing moves.
+    /// Draws up to `count` more of the rows below. They go in under the screen, so nothing moves.
     @discardableResult
-    mutating func extendDown(_ rows: [ChatMessage]) -> Bool {
+    mutating func extendDown(_ rows: [ChatMessage], count: Int = Self.step) -> Bool {
         guard hasHiddenBelow(rows) else { return false }
-        let next = end(in: rows) + Self.step
+        let next = end(in: rows) + count
         ceiling = next >= rows.count - 1 ? nil : rows[next].id
         return true
     }
 
-    /// Cuts the rows above down to `maximum`. Call it only while the scroll is still: it moves the content,
-    /// so the caller keeps the offset.
+    /// Keeps the newest `count` of the drawn rows. It moves the content, so the caller keeps the offset.
     @discardableResult
-    mutating func trimAbove(_ rows: [ChatMessage]) -> Bool {
-        guard !rows.isEmpty else { return false }
+    mutating func trimAbove(_ rows: [ChatMessage], keeping count: Int) -> Bool {
         let s = start(in: rows), e = end(in: rows)
-        guard e - s + 1 > Self.maximum else { return false }
-        floor = rows[e - Self.maximum + 1].id
+        guard !rows.isEmpty, count > 0, e - s + 1 > count else { return false }
+        floor = rows[e - count + 1].id
         return true
     }
 
-    /// Cuts a grown window back to the newest `initial` rows. Call it only while the list is at the bottom
-    /// of the chat (nothing hidden below).
-    @discardableResult
-    mutating func trim(_ rows: [ChatMessage]) -> Bool {
-        guard !hasHiddenBelow(rows) else { return false }
-        let s = start(in: rows)
-        guard rows.count - s > Self.trimAbove else { return false }
-        floor = rows[rows.count - Self.initial].id
-        return true
-    }
-
-    /// The newest `initial` rows, as for a chat that was just opened.
-    mutating func showNewest(_ rows: [ChatMessage]) {
+    /// The newest `count` rows, as for a chat that was just opened.
+    mutating func showNewest(_ rows: [ChatMessage], count: Int = Self.initial) {
         ceiling = nil
-        floor = rows.isEmpty ? nil : rows[max(0, rows.count - Self.initial)].id
+        floor = rows.isEmpty ? nil : rows[max(0, rows.count - count)].id
     }
 
-    /// Past `maximum` rows, the newest drop out. Call it after rows went in above and the offset was kept,
-    /// never in the same step: the offset fix adds the height change, which must be the added rows alone.
+    /// Keeps the oldest `count` of the drawn rows. Never in the same step as rows going in above: the offset fix
+    /// adds the height change, which must be the added rows alone.
     @discardableResult
-    mutating func trimBelow(_ rows: [ChatMessage]) -> Bool {
-        guard !rows.isEmpty else { return false }
+    mutating func trimBelow(_ rows: [ChatMessage], keeping count: Int) -> Bool {
         let s = start(in: rows), e = end(in: rows)
-        guard e - s + 1 > Self.maximum else { return false }
-        ceiling = rows[s + Self.maximum - 1].id
+        guard !rows.isEmpty, count > 0, e - s + 1 > count else { return false }
+        ceiling = rows[s + count - 1].id
         return true
     }
 }

@@ -47,7 +47,7 @@ struct WebChangedBanner: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular.tint(.orange.opacity(0.18)), in: RoundedRectangle(cornerRadius: 14))
+        .glassCard(.regular.tint(.orange.opacity(0.18)))
         .padding(.horizontal, 10)
         .padding(.top, 8)
         .accessibilityElement(children: .contain)

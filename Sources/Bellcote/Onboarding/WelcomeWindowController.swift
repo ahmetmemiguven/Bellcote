@@ -40,7 +40,7 @@ import SwiftUI
         let wasVisible = window.isVisible
         window.contentViewController = hosting
         // Taller while What's New ends with a permission, so its button shows without scrolling.
-        let whatsNewHeight: CGFloat = WhatsNew.introducesMicrophone ? 760 : 540
+        let whatsNewHeight: CGFloat = WhatsNew.introducesMicrophone ? 760 : 660
         if !wasVisible { placeInCenter(window, height: mode == .welcome ? 640 : whatsNewHeight) }
         // A menu bar app is usually inactive; it also needs a key window for sheets the access provider shows.
         SettingsWindowController.showInDock(true)

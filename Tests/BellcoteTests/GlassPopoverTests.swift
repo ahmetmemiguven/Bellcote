@@ -76,3 +76,26 @@ struct GlassPopoverLayoutTests {
         #expect(AppearanceSync.firstView(of: FrostView.self, in: NSView()) == nil)
     }
 }
+
+#if !NO_PRIVATE_API
+/// The popover is the live preview beside Settings; it must not turn subdued (gray, untinted) when Settings is key.
+@MainActor struct GlassPanelTests {
+    @Test func appKitStillAsksForTheActiveLook() {
+        for name in GlassPanel.activeAppearanceSelectors {
+            #expect(NSWindow.instancesRespond(to: NSSelectorFromString(name)), "AppKit no longer has \(name)")
+        }
+    }
+
+    @Test func panelKeepsTheActiveLookWhenAnotherWindowIsKey() {
+        let panel = GlassPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                               backing: .buffered, defer: true)
+        #expect(!panel.isKeyWindow)
+        for name in GlassPanel.activeAppearanceSelectors {
+            let selector = NSSelectorFromString(name)
+            typealias Getter = @convention(c) (AnyObject, Selector) -> Bool
+            let getter = unsafeBitCast(panel.method(for: selector), to: Getter.self)
+            #expect(getter(panel, selector), "\(name) is false for an inactive panel")
+        }
+    }
+}
+#endif

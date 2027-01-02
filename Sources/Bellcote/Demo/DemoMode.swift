@@ -174,16 +174,27 @@ enum DemoMode {
     // MARK: Recording: nothing is heard, only the time runs
 
     private var recordTimer: Timer?
+    private var levelTimer: Timer?
     private var recorded = 0
 
     func stopRecording() {
         recordTimer?.invalidate()
         recordTimer = nil
+        levelTimer?.invalidate()
+        levelTimer = nil
     }
 
-    func recorderPage(report: @escaping @MainActor (String, Int) -> Void) -> VoiceRecorderPage {
+    func recorderPage(report: @escaping @MainActor (String, Int) -> Void,
+                      hear: @escaping @MainActor ([Double]) -> Void = { _ in }) -> VoiceRecorderPage {
         func run() {
             stopRecording()
+            // Words and short pauses, as the page measures them.
+            levelTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
+                MainActor.assumeIsolated {
+                    let loud = sin(Date.now.timeIntervalSinceReferenceDate * 2.2) > -0.6
+                    hear((0..<2).map { _ in loud ? .random(in: 0.01...0.18) : .random(in: 0.002...0.005) })
+                }
+            }
             recordTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
@@ -301,9 +312,14 @@ enum DemoMode {
                 text("a3", in: meetingTonight, "10:44"),
             ],
             "demo-family@g.us": [
-                text("f1", in: meetingTonight, "18:02", from: zoe),
-                text("f2", out: onMyWay, "18:05"),
-                text("f3", in: thanks, "18:06", from: alex),
+                attachment("f1", .photo, "16:20", from: zoe,
+                           MessageMedia(kind: .photo, thumbKey: "photo-mountains",
+                                        albumThumbs: ["photo-mountains", "photo-night", "photo-beach", "photo-sunset"],
+                                        albumCount: 4)),
+                text("f2", in: String(localized: "Look at this view!", comment: "Demo-mode chat message for screenshots."), "16:20", from: zoe).reacted(["❤️", "😮"], 4),
+                text("f3", in: String(localized: "Mom wants to frame the first one", comment: "Demo-mode chat message for screenshots."), "16:24", from: alex),
+                text("f4", out: String(localized: "I'll print it for her 🖼️", comment: "Demo-mode chat message for screenshots."), "16:26"),
+                text("f5", in: thanks, "16:27", from: alex),
             ],
             Self.tripID: [
                 text("t1", in: cabin, "09:12", from: sam),
@@ -323,14 +339,23 @@ enum DemoMode {
                 attachment("t7", .sticker, "09:36", from: emma, MessageMedia(kind: .sticker, thumbKey: "sticker-sun")),
             ],
             "demo-emma@c.us": [
-                text("e1", out: meetingTonight, "12:10"),
-                text("e2", in: sentFile, "12:15"),
-                text("e3", in: thanks, "12:16"),
+                text("e1", out: meetingTonight, "18:10"),
+                text("e2", in: String(localized: "Yes! I booked a table for eight", comment: "Demo-mode chat message for screenshots."), "18:12"),
+                text("e3", out: String(localized: "You're the best", comment: "Demo-mode chat message for screenshots."), "18:12"),
+                attachment("e4", .photo, "18:14", from: "", MessageMedia(kind: .photo, thumbKey: "photo-sunset")),
+                text("e5", in: String(localized: "The place by the sea, the one you like", comment: "Demo-mode chat message for screenshots."), "18:14"),
+                text("e6", in: String(localized: "Take a jacket, we'll sit outside", comment: "Demo-mode chat message for screenshots."), "18:15"),
             ],
             "demo-team@g.us": [
-                text("p1", in: meetingAt3, "11:00", from: alex),
-                text("p2", in: sentFile, "11:04", from: emma),
-                text("p3", out: thanks, "11:05"),
+                text("p1", in: String(localized: "Design review moved to Thursday", comment: "Demo-mode chat message for screenshots."), "10:52", from: alex),
+                text("p2", out: String(localized: "Works for me 👍", comment: "Demo-mode chat message for screenshots."), "10:54"),
+                attachment("p3", .document, "11:02", from: emma,
+                           MessageMedia(kind: .document, fileName: String(localized: "Launch-Plan.pdf", comment: "Demo-mode file name for screenshots; keep the .pdf extension."),
+                                        fileSize: ByteCountFormatter.string(fromByteCount: 860_000, countStyle: .file),
+                                        thumbKey: "doc-plan")),
+                text("p4", in: String(localized: "Here's the plan. Notes by tomorrow?", comment: "Demo-mode chat message for screenshots."), "11:03", from: emma),
+                text("p5", out: String(localized: "Reading it now", comment: "Demo-mode chat message for screenshots."), "11:05"),
+                text("p6", in: meetingAt3, "11:20", from: sam),
             ],
             "demo-sam@c.us": [
                 text("s1", out: meetingTonight, "17:40"),

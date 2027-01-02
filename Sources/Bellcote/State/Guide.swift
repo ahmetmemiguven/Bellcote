@@ -75,14 +75,14 @@ enum GuideTopic: String, CaseIterable, Identifiable {
             ]
         case .chats:
             return [
-                String(localized: "The strip at the top shows pinned and recent chats, with a badge for unread messages. Click a bubble to open the chat."),
+                String(localized: "The strip at the top shows pinned and recent chats, with a badge for unread messages. Click one to open it: it moves to the front and shows its name and a × to close it."),
                 String(localized: "Click + or press ⌘F to turn the strip into a search field. Use ↑ ↓ and Return to open a result, and Esc to go back."),
                 String(localized: "Scroll to the top of a chat, or click Earlier messages, to load older messages."),
             ]
         case .messages:
             return [
                 String(localized: "Type in the box at the bottom and press Return to send. A draft stays with its chat while you switch."),
-                String(localized: "To reply, swipe a bubble to the right with two fingers, or use its hover button or right-click menu."),
+                String(localized: "Rest the pointer on a message to reply or react. You can also swipe a bubble to the right with two fingers, or right-click it."),
                 String(localized: "The quoted message shows above the box. Esc cancels the reply."),
                 String(localized: "With nothing typed, the send button is a microphone. Click it to record a voice message, then pause, delete or send it."),
             ]
@@ -91,7 +91,7 @@ enum GuideTopic: String, CaseIterable, Identifiable {
                 String(localized: "Drop photos, videos or files on the popover, or drag them onto the menu bar icon to open it first. You can also paste them with ⌘V."),
                 String(localized: "A card shows who gets them. Return sends and Esc cancels; you can turn the card off in Chats & Media."),
                 context.opensMediaInApp
-                    ? String(localized: "Click a photo or video to open it in the viewer. Hover it for the save and Show in Finder buttons, or drag it to Finder.")
+                    ? String(localized: "Click a photo or video to open it in the viewer. Hover it for the Save button, or drag it to Finder.")
                     : String(localized: "Click a photo or video to open it in Preview or QuickTime Player. Turn on Open photos and videos in Bellcote in Chats & Media to use the viewer instead. You can also drag it to Finder."),
                 String(localized: "Saved files go to Downloads, or to the folder you choose in Chats & Media. Right-click a photo, video or file for Open, Save, Save As and Show in Finder."),
             ]

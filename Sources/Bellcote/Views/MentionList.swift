@@ -33,8 +33,7 @@ struct MentionList: View {
             }
         }
         .padding(4)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14))
-        .contrastBorder(RoundedRectangle(cornerRadius: 14))
+        .glassCard()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Group members")
     }

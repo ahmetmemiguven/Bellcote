@@ -29,6 +29,7 @@ import Observation
         loggedIn && !resuming && !searchActive && current == nil && (chatClosed || chatListEmpty)
     }
     var currentKey: String?
+    private(set) var opening: Opening?
     @ObservationIgnored private var currentKeyTitle: String?
     var loggedIn = false
     var showsQR = false
@@ -130,9 +131,6 @@ import Observation
     }
     var hapticOnlyWhenClosed: Bool {
         didSet { defaults.set(hapticOnlyWhenClosed, forKey: "hapticOnlyWhenClosed") }
-    }
-    var animationCharacter: AnimationCharacter {
-        didSet { defaults.set(animationCharacter.rawValue, forKey: "animationCharacter") }
     }
     var confirmBeforeSending: Bool {
         didSet { defaults.set(confirmBeforeSending, forKey: "confirmBeforeSending") }
@@ -252,11 +250,9 @@ import Observation
         // The old "compact" / "native" values are no longer used.
         let theme = defaults.string(forKey: "themeMode").flatMap(ThemeMode.init(rawValue:))
         let mode = defaults.string(forKey: "notificationMode").flatMap(NotificationMode.init(rawValue:))
-        let anim = defaults.string(forKey: "animationCharacter").flatMap(AnimationCharacter.init(rawValue:))
         themeMode = theme ?? .system
         glassTint = defaults.string(forKey: "glassTint")
         notificationMode = mode ?? .avatar
-        animationCharacter = anim ?? .b
         globalShortcut = defaults.string(forKey: "globalShortcut").flatMap(GlobalShortcut.init(rawValue:))
             ?? .default
         glassDensity = (defaults.object(forKey: "glassDensityPercent") as? Double).map(GlassDensity.init(percent:))
@@ -300,7 +296,55 @@ import Observation
     }
 
     var chatReady: Bool {
-        current != nil && messagesChat == current
+        current != nil && messagesChat == current && opening == nil
+    }
+
+    // MARK: Opening a chat
+
+    /// The chat the user picked, until WhatsApp Web has it open. The strip shows it as the open chat at once, and
+    /// `chatReady` is false meanwhile, so nothing can be sent to, or read as, the chat before it.
+    struct Opening: Equatable {
+        let id = UUID()
+        let title: String
+        let key: String
+        /// The page says it is open; only its state is still to come.
+        var confirmed = false
+        /// The chat that was open before, and whether any other one now counts as the picked chat.
+        var from: String?
+        var acceptsAnyChange = false
+    }
+
+    func beginOpening(title: String, key: String) -> Opening {
+        let new = Opening(title: title, key: key.isEmpty ? title : key, from: currentKey)
+        opening = new
+        return new
+    }
+
+    /// The page answered. After a failure the strip goes back to the chat that is still open. An answer for a
+    /// chat that isn't the last one picked changes nothing.
+    func finishOpening(_ chat: Opening, ok: Bool) {
+        guard opening?.id == chat.id else { return }
+        if ok { self.opening?.confirmed = true; settleOpening() } else { self.opening = nil }
+    }
+
+    /// The page said it is open, but its state still names another chat. Either that state is late, or the page
+    /// knows the chat by another ID: from here on the next chat it names counts.
+    func loosenOpening(_ chat: Opening) {
+        guard opening?.id == chat.id, opening?.confirmed == true else { return }
+        opening?.acceptsAnyChange = true
+        settleOpening()
+    }
+
+    func cancelOpening() { opening = nil }
+
+    /// Its state came: from here on `current` says which chat is open.
+    private func settleOpening() {
+        guard let opening, opening.confirmed else { return }
+        // By ID when there is one: the page can have a newer name for the chat. Without one, by name.
+        let named = current == opening.title && (opening.key == opening.title || currentKey == current)
+        let changed = opening.acceptsAnyChange && current != nil && currentKey != opening.from
+        guard currentKey == opening.key || named || changed else { return }
+        self.opening = nil
     }
 
     var searchItems: [SearchResult] {
@@ -343,6 +387,7 @@ import Observation
             }
             currentKey = key
         }
+        settleOpening()
         setLoggedIn(loggedIn)
     }
 
@@ -390,6 +435,7 @@ import Observation
         if !chats.isEmpty { chats = [] }
         chatListEmpty = false
         chatClosed = false
+        opening = nil
         current = nil
         currentKey = nil
         currentKeyTitle = nil

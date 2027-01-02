@@ -185,4 +185,23 @@ import Testing
         player.toggle("a") { nil }
         #expect(player.phase == .idle)
     }
+
+    @Test func theWaveformFillsOnlyWhileRecordingAndStartsEmpty() async {
+        let (recorder, _) = recorder()
+        recorder.hear([0.1])
+        #expect(recorder.levels.isEmpty)
+        await recorder.start(in: "Alex", key: nil)
+        recorder.hear(Array(repeating: 0.1, count: VoiceRecorder.maxLevels + 20))
+        #expect(recorder.levels.count == VoiceRecorder.maxLevels)
+        await recorder.cancel()
+        #expect(recorder.levels.isEmpty)
+    }
+
+    @Test func levelsStayBetweenSilenceAndFull() {
+        #expect(VoiceRecorder.level(0) == 0)
+        #expect(VoiceRecorder.level(.nan) == 0)
+        #expect(VoiceRecorder.level(0.0001) == 0)
+        #expect(VoiceRecorder.level(1) == 1)
+        #expect(VoiceRecorder.level(0.02) < VoiceRecorder.level(0.1))
+    }
 }

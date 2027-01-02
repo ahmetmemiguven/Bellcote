@@ -22,6 +22,9 @@ struct VoiceRecorderPage {
 
     private(set) var phase: Phase = .idle
     private(set) var seconds = 0
+    /// How loud the microphone was, 0...1, newest last: the waveform in the bar. Empty if the page can't tell.
+    private(set) var levels: [Double] = []
+    static let maxLevels = 80
     /// The chat being recorded for; the page needs the exact title.
     private(set) var chat: String?
     private var chatKey: String?
@@ -57,6 +60,7 @@ struct VoiceRecorderPage {
         let mine = round
         phase = .starting
         seconds = 0
+        levels = []
         chat = title
         chatKey = key
         guard await askPermission() else {
@@ -141,10 +145,23 @@ struct VoiceRecorderPage {
         if self.seconds != seconds { self.seconds = seconds }
     }
 
+    /// Loudness (RMS, 0...1) measured on the page while it records. Only these numbers leave the page.
+    func hear(_ loudness: [Double]) {
+        guard phase == .recording, !loudness.isEmpty else { return }
+        levels = (levels + loudness.map(Self.level)).suffix(Self.maxLevels)
+    }
+
+    /// Speech lies between about -50 and -12 dB.
+    nonisolated static func level(_ rms: Double) -> Double {
+        guard rms.isFinite, rms > 0 else { return 0 }
+        return min(max((20 * log10(rms) + 50) / 38, 0), 1)
+    }
+
     private func end(_ failure: Failure?) {
         round += 1
         phase = .idle
         seconds = 0
+        levels = []
         chat = nil
         chatKey = nil
         cancelAfterSend = false

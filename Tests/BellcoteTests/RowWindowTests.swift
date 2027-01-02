@@ -39,7 +39,7 @@ struct RowWindowTests {
 
     @Test func revealDrawsAStepMoreUntilTheStart() {
         var window = RowWindow()
-        let list = rows(1...150)
+        let list = rows(1...(RowWindow.initial + RowWindow.step + 1))
         window.update(old: [], new: list)
         let r1 = window.reveal(list)
         #expect(r1)
@@ -55,61 +55,44 @@ struct RowWindowTests {
         var window = RowWindow()
         let list = rows(1...400)
         window.update(old: [], new: list)
-        window.reveal(list)
-        window.reveal(list)
-        #expect(window.drawn(list).count == RowWindow.initial + 2 * RowWindow.step)
-        window.trimBelow(list)
-        #expect(window.drawn(list).count == RowWindow.maximum)
+        window.reveal(list, count: 80)
+        #expect(window.drawn(list).count == RowWindow.initial + 80)
+        window.trimBelow(list, keeping: 100)
+        #expect(window.drawn(list).count == 100)
         #expect(window.hasHiddenBelow(list))
-        #expect(window.drawn(list).first?.id == "m\(400 - RowWindow.initial - 2 * RowWindow.step + 1)")
+        #expect(window.drawn(list).first?.id == "m\(400 - RowWindow.initial - 80 + 1)")
     }
 
     @Test func rowsLeftOutBelowComeBackOnTheWayDown() {
         var window = RowWindow()
         let list = rows(1...400)
         window.update(old: [], new: list)
-        window.reveal(list)
-        window.reveal(list)
-        window.trimBelow(list)
+        window.reveal(list, count: 80)
+        window.trimBelow(list, keeping: 100)
         let top = window.drawn(list).first?.id
         while window.extendDown(list) {}
         #expect(!window.hasHiddenBelow(list))
         #expect(window.drawn(list).first?.id == top)
         #expect(window.drawn(list).last?.id == "m400")
-        // Not trimmed at the bottom while rows were hidden below; now it can be.
-        let r4 = window.trim(list)
-        #expect(r4)
-        #expect(window.drawn(list).count == RowWindow.initial)
     }
 
     @Test func trimAboveKeepsTheNewestDrawnRows() {
         var window = RowWindow()
         let list = rows(1...400)
         window.update(old: [], new: list)
-        window.reveal(list)
-        window.reveal(list)
-        window.trimBelow(list)
+        window.reveal(list, count: 80)
+        window.trimBelow(list, keeping: 100)
         window.extendDown(list)
-        #expect(window.drawn(list).count == RowWindow.maximum + RowWindow.step)
+        #expect(window.drawn(list).count == 100 + RowWindow.step)
         let last = window.drawn(list).last?.id
-        let r5 = window.trimAbove(list)
+        let r5 = window.trimAbove(list, keeping: 100)
         #expect(r5)
-        #expect(window.drawn(list).count == RowWindow.maximum)
+        #expect(window.drawn(list).count == 100)
         #expect(window.drawn(list).last?.id == last)
-        let r6 = window.trimAbove(list)
+        let r6 = window.trimAbove(list, keeping: 100)
         #expect(!r6)
     }
 
-    @Test func trimWaitsWhileRowsAreHiddenBelow() {
-        var window = RowWindow()
-        let list = rows(1...400)
-        window.update(old: [], new: list)
-        window.reveal(list)
-        window.reveal(list)
-        window.trimBelow(list)
-        let r7 = window.trim(list)
-        #expect(!r7)
-    }
 
     @Test func aNewMessageIsNeverCutOffBelow() {
         var window = RowWindow()
@@ -126,21 +109,36 @@ struct RowWindowTests {
         var window = RowWindow()
         let list = rows(1...400)
         window.update(old: [], new: list)
-        window.reveal(list)
-        window.reveal(list)
+        window.reveal(list, count: 80)
         window.showNewest(list)
         #expect(window.drawn(list).count == RowWindow.initial)
         #expect(window.drawn(list).last?.id == "m400")
     }
 
-    @Test func loadedOlderRowsAreDrawnWhenTheWholeListWasShown() {
+
+    @Test func loadedOlderRowsWaitAboveTheWindowAndComeInSteps() {
         var window = RowWindow()
         let before = rows(50...80)
         window.update(old: [], new: before)
         #expect(!window.hasHidden(before))
         let after = rows(1...80)
         window.update(old: before, new: after)
-        #expect(window.drawn(after).first?.id == "m1")
+        #expect(window.drawn(after).first?.id == "m50")
+        window.reveal(after)
+        #expect(window.drawn(after).first?.id == "m\(50 - RowWindow.step)")
+    }
+
+    /// A notice at the start of the chat moves up with the older rows; the window must not follow it there.
+    @Test func aNoticeThatMovesUpDoesNotPullTheWindowAlong() {
+        var window = RowWindow()
+        let notice = ChatMessage(id: "notice", system: true, outgoing: false, text: "", media: false,
+                                 time: "", sender: "", quote: "", status: "")
+        let before = [notice] + rows(50...80)
+        window.update(old: [], new: before)
+        #expect(window.drawn(before).first?.id == "notice")
+        let after = [notice] + rows(1...80)
+        window.update(old: before, new: after)
+        #expect(window.drawn(after).first?.id == "m50")
     }
 
     @Test func olderRowsStayHiddenWhileTheWindowDoesntReachTheStart() {
@@ -153,18 +151,6 @@ struct RowWindowTests {
         #expect(window.drawn(after).first?.id == top)
     }
 
-    @Test func trimCutsAGrownWindowBack() {
-        var window = RowWindow()
-        let list = rows(1...300)
-        window.update(old: [], new: list)
-        let r8 = window.trim(list)
-        #expect(!r8) // not grown
-        window.reveal(list)
-        let r9 = window.trim(list)
-        #expect(r9)
-        #expect(window.drawn(list).count == RowWindow.initial)
-        #expect(window.drawn(list).last?.id == "m300")
-    }
 
     @Test func aDeletedFloorRowKeepsTheNextDrawnRow() {
         var window = RowWindow()
@@ -194,5 +180,15 @@ struct RowWindowTests {
         window.update(old: list, new: [])
         #expect(window.floor == nil && window.ceiling == nil)
         #expect(window.drawn([]).isEmpty)
+    }
+
+    @Test func anOpenedChatDrawsAFewRowsAndMoreOnTheWayUp() {
+        var window = RowWindow()
+        let list = rows(1...200)
+        window.showNewest(list, count: RowWindow.first)
+        #expect(window.drawn(list).count == RowWindow.first)
+        #expect(window.drawn(list).last?.id == "m200")
+        window.reveal(list)
+        #expect(window.drawn(list).count == RowWindow.first + RowWindow.step)
     }
 }

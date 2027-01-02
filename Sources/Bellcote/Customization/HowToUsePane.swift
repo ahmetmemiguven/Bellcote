@@ -37,7 +37,7 @@ struct HowToUsePane: View {
                 }
             }
         }
-        .animation(reduceMotion ? nil : Motion.morph(state.animationCharacter, reduceMotion: false), value: topic)
+        .animation(reduceMotion ? nil : Motion.morph(reduceMotion: false), value: topic)
     }
 }
 

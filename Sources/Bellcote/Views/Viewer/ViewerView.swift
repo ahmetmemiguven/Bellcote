@@ -20,12 +20,13 @@ struct ViewerView: View {
                 toolbar(item)
                 content(item)
                     .id(item.id)
-                    .transition(Motion.transition(state.animationCharacter, reduceMotion: reduceMotion))
+                    .transition(Motion.transition(reduceMotion: reduceMotion))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding([.horizontal, .bottom], 10)
             }
         }
-        .animation(Motion.morph(state.animationCharacter, reduceMotion: reduceMotion), value: model.current?.id)
+        .animation(Motion.morph(reduceMotion: reduceMotion), value: model.current?.id)
+        .containerShape(.rect(cornerRadius: GlassPopoverLayout.cornerRadius))
     }
 
     // MARK: Toolbar
@@ -104,7 +105,7 @@ struct ViewerView: View {
                 ProgressView()
                     .controlSize(.regular)
                     .padding(14)
-                    .glassEffect(.regular, in: Circle())
+                    .mediaControl()
             }
             .accessibilityLabel("Loading")
         case .ready(let url, .image):
@@ -135,7 +136,7 @@ private struct ViewerFailure: View {
         }
         .foregroundStyle(Contrast.secondary(contrast))
         .padding(20)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
+        .glassEffect(.regular, in: .popoverCard)
     }
 }
 

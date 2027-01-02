@@ -48,10 +48,15 @@ final class PopoverController: NSViewController {
             state: state,
             coordinator: coordinator,
             opener: opener,
+            onClose: { [weak web] in web?.closeChat() },
             onSelect: { [weak web] chat in web?.openChat(chat) },
             onRetry: { [weak web] in web?.reload() }
         )))
         strip.translatesAutoresizingMaskIntoConstraints = false
+        // The messages run under the strip; a click or scroll in one of its gaps must not reach them.
+        let stripShield = ClickShield()
+        stripShield.translatesAutoresizingMaskIntoConstraints = false
+        stripShield.addSubview(strip)
 
         // WhatsApp Web always stays in the window (the page slows down when hidden); it only goes
         // transparent behind the native view. Fixed at 420 × (720 − strip) rather than tracking the popover
@@ -78,7 +83,7 @@ final class PopoverController: NSViewController {
         root.addSubview(frost)
         root.addSubview(webView)
         root.addSubview(native)
-        root.addSubview(strip)
+        root.addSubview(stripShield)
         // Read the card when it is drawn, not now: GlassPopover loads this view before the app delegate
         // sets `lockCard`, so a value captured here would stay the empty default.
         let lock = LockOverlay(state: state, lockCard: { [weak self] in self?.lockCard() ?? AnyView(EmptyView()) })
@@ -97,18 +102,24 @@ final class PopoverController: NSViewController {
             frost.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             frost.trailingAnchor.constraint(equalTo: root.trailingAnchor),
 
-            strip.topAnchor.constraint(equalTo: root.topAnchor),
-            strip.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            strip.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            strip.heightAnchor.constraint(equalToConstant: Self.stripHeight),
+            stripShield.topAnchor.constraint(equalTo: root.topAnchor),
+            stripShield.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            stripShield.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            stripShield.heightAnchor.constraint(equalToConstant: Self.stripHeight),
+
+            strip.topAnchor.constraint(equalTo: stripShield.topAnchor),
+            strip.bottomAnchor.constraint(equalTo: stripShield.bottomAnchor),
+            strip.leadingAnchor.constraint(equalTo: stripShield.leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: stripShield.trailingAnchor),
 
             // no bottom constraint: fixed height, clipped when the popover is shorter
-            webView.topAnchor.constraint(equalTo: strip.bottomAnchor),
+            webView.topAnchor.constraint(equalTo: stripShield.bottomAnchor),
             webView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             webView.widthAnchor.constraint(equalToConstant: PopoverHeight.width),
             webView.heightAnchor.constraint(equalToConstant: PopoverHeight.max - Self.stripHeight),
 
-            native.topAnchor.constraint(equalTo: strip.bottomAnchor),
+            // Up to the top: the messages run under the strip.
+            native.topAnchor.constraint(equalTo: root.topAnchor),
             native.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             native.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             native.trailingAnchor.constraint(equalTo: root.trailingAnchor),

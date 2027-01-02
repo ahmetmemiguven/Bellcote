@@ -192,11 +192,4 @@ struct LoadingProgressTests {
         #expect(p.accessibilityLabel(stalled: false) == "Signing in, 42 percent")
         #expect(p.accessibilityLabel(stalled: true) == "Slow connection")
     }
-
-    @Test func animationFollowsCharacterAndReduceMotion() {
-        #expect(LoadingAnimation.style(.a, reduceMotion: false) == .shimmer)
-        #expect(LoadingAnimation.style(.b, reduceMotion: false) == .breathe)
-        #expect(LoadingAnimation.style(.a, reduceMotion: true) == .none)
-        #expect(LoadingAnimation.style(.b, reduceMotion: true) == .none)
-    }
 }

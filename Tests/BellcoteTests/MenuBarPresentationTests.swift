@@ -1,3 +1,4 @@
+import AppKit
 import Testing
 @testable import Bellcote
 
@@ -120,5 +121,33 @@ struct MenuBarPresentationTests {
         #expect(MenuBarPresentation.recording(sender: "A", in: []) == ["A"])
         #expect(MenuBarPresentation.recording(sender: "C", in: ["A", "B"]) == ["A", "B", "C"])
         #expect(MenuBarPresentation.recording(sender: "B", in: ["A", "B"]) == ["A", "B"])
+    }
+}
+
+/// The icon fill mode: macOS doesn't tint status item images, so the color must be in the image itself.
+@MainActor struct TintedStatusIconTests {
+    @Test func colorFillsOnlyTheIconsShape() throws {
+        let size = NSSize(width: 18, height: 18)
+        let mask = NSImage(size: size, flipped: false) { _ in
+            NSColor.black.setFill()
+            NSRect(x: 0, y: 0, width: 9, height: 18).fill()
+            return true
+        }
+        mask.isTemplate = true
+        let icon = AppDelegate.tinted(mask, with: NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        #expect(!icon.isTemplate)
+        #expect(icon.size == size)
+
+        let bitmap = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 18, pixelsHigh: 18, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        icon.draw(in: NSRect(origin: .zero, size: size))
+        NSGraphicsContext.restoreGraphicsState()
+        let inside = try #require(bitmap.colorAt(x: 4, y: 9)), outside = try #require(bitmap.colorAt(x: 14, y: 9))
+        #expect(inside.alphaComponent > 0.99 && inside.redComponent > 0.9)
+        #expect(inside.greenComponent < 0.2 && inside.blueComponent < 0.2)
+        #expect(outside.alphaComponent < 0.01)
     }
 }

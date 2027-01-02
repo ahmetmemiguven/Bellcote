@@ -9,6 +9,8 @@ import AppKit
     let glass = NSGlassEffectView()
     var animates = true
     var onClose: (() -> Void)?
+    /// The glass starts to gather back into the icon; `onClose` follows when it is gone.
+    var onGather: (() -> Void)?
     var onFrameChange: ((NSRect) -> Void)?
     var contentSize: NSSize {
         didSet { if contentSize != oldValue { applySize() } }
@@ -35,6 +37,14 @@ import AppKit
     /// Between `show` and the end of the close; the page hold below doesn't count as shown.
     private var opened = false
     private var wantsPageHold = false
+    /// The popover pours out of the icon.
+    private let flow: PopoverFlow
+    /// What it pours out of, in screen coordinates; the icon itself when nil.
+    var flowSource: NSRect?
+    /// Where it goes back to when something other than the bare icon is there.
+    var flowHome: () -> NSRect? = { nil }
+    /// The icon's place at rest, which the popover is centered on.
+    var flowAnchor: () -> NSRect? = { nil }
 
     /// WebKit treats a page whose window is off screen as hidden: `requestAnimationFrame` never fires
     /// and WhatsApp Web stops partway through its startup (measured: 239 MB, 0 % CPU, no chat list until
@@ -82,8 +92,15 @@ import AppKit
         content.layer?.cornerRadius = GlassPopoverLayout.cornerRadius
         content.layer?.cornerCurve = .continuous
         content.layer?.masksToBounds = true
-        glass.contentView = content
-        panel.contentView = glass
+        flow = PopoverFlow(panel: panel, glass: glass, content: content)
+    }
+
+    /// One that is on its way finishes the way it started.
+    var flows: Bool { flow.running || (animates && MenuBarGlassPolicy.effectsNow) }
+
+    private func iconFrame() -> NSRect {
+        guard let window = anchor?.window else { return NSRect(x: panel.frame.midX, y: panel.frame.maxY, width: 26, height: 26) }
+        return NSRect(x: window.frame.midX - 13, y: window.frame.midY - 13, width: 26, height: 26)
     }
 
     // MARK: Open and close
@@ -94,6 +111,20 @@ import AppKit
         closing = false
         opened = true
         panel.ignoresMouseEvents = false
+        if flows {
+            let target = frame(for: contentSize)
+            onFrameChange?(target)
+            panel.alphaValue = 1
+            flow.open(from: flowSource ?? iconFrame(), home: (flowAnchor() ?? iconFrame()).midX, to: target) { [weak self] in
+                guard let self, self.isShown else { return }
+                self.settingsTab?.alphaValue = 1
+                self.settingsTab?.attach(to: self.panel)
+            }
+            flowSource = nil
+            panel.makeKeyAndOrderFront(nil)
+            installDismissMonitors()
+            return
+        }
         panel.setFrame(frame(for: contentSize), display: false)
         onFrameChange?(panel.frame)
         if animates {
@@ -133,6 +164,15 @@ import AppKit
             self.applyPageHold()
             self.onClose?()
         }
+        if flows {
+            settingsTab?.detach()
+            onGather?()
+            // Clicks meant for the icon or what is behind must not land on glass that is going away.
+            panel.ignoresMouseEvents = true
+            finishResize()
+            flow.close(to: flowHome() ?? iconFrame(), completion: finish)
+            return
+        }
         if animates {
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.12
@@ -146,9 +186,28 @@ import AppKit
 
     // MARK: Size and position
 
+    /// Ends a height animation that is still running; through the animator, which would otherwise go on with it.
+    private func finishResize() {
+        guard !flow.running, panel.frame.size != contentSize else { return }
+        var target = panel.frame
+        target.origin.y = target.maxY - contentSize.height
+        target.size = contentSize
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            panel.animator().setFrame(target, display: false)
+        }
+        panel.setFrame(target, display: false)
+    }
+
     private func applySize() {
         guard opened else {
             panel.setContentSize(contentSize)
+            return
+        }
+        if flow.running {
+            let target = frame(for: contentSize)
+            onFrameChange?(target)
+            flow.retarget(target)
             return
         }
         var target = panel.frame
@@ -174,7 +233,11 @@ import AppKit
         guard let anchor, let anchorWindow = anchor.window else {
             return NSRect(origin: panel.frame.origin, size: size)
         }
-        let anchorRect = anchorWindow.convertToScreen(anchor.convert(anchor.bounds, to: nil))
+        var anchorRect = anchorWindow.convertToScreen(anchor.convert(anchor.bounds, to: nil))
+        if let settled = flowAnchor() {
+            anchorRect.origin.x = settled.minX
+            anchorRect.size.width = settled.width
+        }
         let screen = (anchorWindow.screen ?? NSScreen.main)?.visibleFrame ?? .zero
         return GlassPopoverLayout.frame(anchor: anchorRect, screen: screen, size: size)
     }
@@ -196,6 +259,10 @@ import AppKit
             handler: { [weak self] event in
                 MainActor.assumeIsolated {
                     guard let self, !GlassPopover.isHeld else { return }
+                    // While it opens, the glass covers the icon: a second click there closes it again.
+                    if self.flow.running, event.window === self.panel, self.iconFrame().contains(NSEvent.mouseLocation) {
+                        return self.performClose(nil)
+                    }
                     if let window = event.window,
                        !Self.ownsClick(in: window, panel: self.panel, anchor: self.anchor?.window,
                                        companions: self.companionWindows()) {
@@ -268,6 +335,21 @@ import AppKit
 final class GlassPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    #if !NO_PRIVATE_API
+    /// The popover stays open beside the Settings window as its live preview. When Settings became key, AppKit drew
+    /// every glass in this panel subdued (gray, without the glass tint or the outgoing bubble color), so appearance
+    /// changes seemed to do nothing. There is no public switch for a window's active look (NSGlassEffectView has no
+    /// `state` like NSVisualEffectView), so the panel always answers that it has it. Only the look changes: key
+    /// status, the caret and keyboard input still follow the real key window. If AppKit stops asking, the panel
+    /// only goes back to the subdued look; `GlassPanelTests` notices that the selectors are gone.
+    /// These are private AppKit methods, so a public-API-only build leaves them out (BELLCOTE_NO_PRIVATE_API) and has
+    /// the subdued look while Settings is key.
+    @objc func _hasActiveAppearance() -> Bool { true }
+    @objc func _hasActiveAppearanceIgnoringKeyFocus() -> Bool { true }
+
+    static let activeAppearanceSelectors = ["_hasActiveAppearance", "_hasActiveAppearanceIgnoringKeyFocus"]
+    #endif
 }
 
 enum GlassPopoverLayout {

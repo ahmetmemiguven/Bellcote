@@ -20,6 +20,7 @@ This document defines the visual design principles for Bellcote, a 100% native S
 
 - **Contact & Group Bubbles:** Circular profile avatars arranged horizontally along the top edge of the popover.
 - **Content Ordering:** A hybrid of pinned chats and recent active chats. Pinned chats remain anchored on the left, while recent active chats update dynamically as new messages arrive.
+- **Open Chat = Header:** There is no separate header row. The open chat is always first in the strip and expands into a glass capsule with its avatar, full name, "typing…" under the name and ✕ (⌘W). On a switch one glass capsule stays and only changes its width, while the old chat's avatar travels back to its own place; the messages come in once the strip has settled. The capsule stays at the left edge while the other chats scroll beside it, its height never changes, and ⌘1…⌘9 keep the strip's own order. A chat opened from search gets the capsule even when it isn't in the strip.
 - **Unread Message Badges:** Each bubble displays a high-contrast numeric unread badge (1, 4, 9+) on its corner.
 - **Search / New Chat (`+`) Transition:**
   - A `+` (or search) button sits at the right end of the top strip.
@@ -28,7 +29,7 @@ This document defines the visual design principles for Bellcote, a 100% native S
 
 ## 4. Chat Stream & Message Components
 
-All conversation items follow a classic right-aligned (outgoing) / left-aligned (incoming) rhythm.
+All conversation items follow a classic right-aligned (outgoing) / left-aligned (incoming) rhythm. Messages run under the strip, where they blur and fade out (a solid backing under Reduce Transparency), and under the floating compose box and cards.
 
 - **Text Bubbles:**
   - Softly rounded glass bubbles.
@@ -37,13 +38,14 @@ All conversation items follow a classic right-aligned (outgoing) / left-aligned 
 - **Photos & Videos:**
   - Right/left-aligned media previews with rounded corners.
   - Timestamps and read checkmarks sit over a subtle dark translucent pill in the bottom corner for consistent legibility.
-  - Clicking a photo or video opens it in a viewer panel docked to the left of the popover (right if there is no room, over it if neither side fits). The panel has the popover's glass and its full height (720 pt, less on a small screen) even beside a short chat's smaller popover, with the top edges lined up, zooms photos with a pinch or double-click, plays videos with the system controls, and steps through the chat's photos and videos with ‹ › or ←/→. Esc or ✕ closes it; it closes with the popover and when the chat changes. With "Fotoğraf ve videoları Bellcote'ta aç" off, videos play in QuickTime Player and photos open in the default app. Hovering reveals quick Save / Reveal in Finder buttons, the same style as on file cards.
+  - Clicking a photo or video opens it in a viewer panel docked to the left of the popover (right if there is no room, over it if neither side fits). The panel has the popover's glass and its full height (720 pt, less on a small screen) even beside a short chat's smaller popover, with the top edges lined up, zooms photos with a pinch or double-click, plays videos with the system controls, and steps through the chat's photos and videos with ‹ › or ←/→. Esc or ✕ closes it; it closes with the popover and when the chat changes. With "Fotoğraf ve videoları Bellcote'ta aç" off, videos play in QuickTime Player and photos open in the default app. Hovering reveals a quick Save button, the same style as on file cards; Reveal in Finder is in the right-click menu.
 - **Stickers:**
   - Rendered right/left-aligned directly on the Liquid Glass canvas with no enclosing bubble box.
   - Timestamps and checkmarks sit inside a small translucent pill at the outer bottom corner of the sticker.
 - **File Sharing:**
   - Right/left-aligned compact glass cards matching the width constraints of standard message bubbles.
   - Displays the file type icon, file name, and file size; hovering reveals quick Open / Reveal in Finder actions.
+- **Reply & React:** One small glass capsule beside the bubble, shown on a single message at a time once the pointer rests on its row. React opens the quick emojis right below the bubble; they stay until one is picked, ✕ is clicked or the pointer has been away from the row for a moment.
 - **Drag & Drop Visual Feedback:**
   - Dragging photos, videos, or files over the window reveals a luminous dashed glass frame over the chat area with a "Drop to send" overlay.
   - After the drop, a glass confirmation card above the composer shows the chat, each file's thumbnail, name and size, with Gönder (Return) and Vazgeç (Esc). It can be turned off in Settings → Chats & Media.
@@ -58,12 +60,14 @@ How the menu bar icon reacts to incoming notifications can be configured in the 
 3. **Icon Fill & Accent Shift:** Uses a thin outlined icon when idle and switches to a filled or custom accent / Liquid Glass tinted icon while unread messages are pending.
 4. **Contact Avatar Stack:** Replaces the generic menu bar icon with the miniature circular avatars of the latest five senders since the popover was last opened, each overlapping the previous one by half. Hovering or scrolling brings one to the front, and clicking it opens that chat.
 
+In all four modes the icon and its count or preview sit in one pill of clear, untinted Liquid Glass. It grows and shrinks with its content, in the avatar mode a new sender's avatar flies in from below as a drop that melts into it, and the popover pours out of it and gathers back. Reduce Motion and Reduce Transparency turn all of it off: the icon is plain, and the popover fades (Reduce Transparency) or just appears (Reduce Motion). With several displays the icon stays plain, because each menu bar shows its own copy of it.
+
 ## 6. Built-In Window: Bellcote Settings
 
 A separate two-column macOS window inside the single `.app` bundle, dedicated to theme and visual customization (accessible even while the app has no Dock icon).
 
 - **Left Sidebar (Categories):**
-  - Appearance — Görünüm (Light/Dark/System mode, glass density slider, tint, outgoing bubble tint: green / glass tint / neutral, also used by outgoing file cards and photo captions; photos and stickers stay boxless; animation character A / B)
+  - Appearance — Görünüm (Light/Dark/System mode, glass density slider, tint, outgoing bubble tint: green / glass tint / neutral, also used by outgoing file cards and photo captions; photos and stickers stay boxless)
   - Notifications — Bildirimler (menu bar icon: all 4 notification modes, message preview next to the icon, Notification Center banners, trackpad haptics)
   - Chats & Media — Sohbetler ve Medya (strip ordering: pinned first / unread first, unread badge: count / dot / hidden, media viewer, keep opened media / Clear Now, confirm before sending, save folder with Change… / Show in Finder / Back to Downloads)
   - Keyboard — Klavye (global shortcut picker, list of popover shortcuts)
@@ -71,14 +75,11 @@ A separate two-column macOS window inside the single `.app` bundle, dedicated to
   - Help: How to Use — Nasıl Kullanılır (illustrated guide) and About & Support — Hakkında ve Destek (version, GitHub repository link, privacy policy, voluntary donation card)
 - **No separate preview:** An open popover stays open beside the Settings window (it opens next to the popover when it would overlap), so theme, Liquid Glass, tint, bubble and menu bar changes show in the popover and the menu bar themselves, at once.
 
-## 7. Animation Approaches (For Prototype A/B Testing)
+## 7. Animation
 
-Leveraging SwiftUI and Liquid Glass morphing and materialize capabilities, two distinct animation characters will be built and tested side-by-side in the prototype:
+One style, fluid and smooth: bounce-free, liquid-like morphing and smooth position/size transitions, built on SwiftUI's Liquid Glass morphing and materialize. Reduce Motion replaces it with a crossfade.
 
-- **Option A — Calm & Measured Bounce / Shimmer:** A subtle spring bounce on new messages/badges paired with a brief light shimmer across the glass surface.
-- **Option B — Fluid & Smooth Slide:** Bounce-free, liquid-like morphing and smooth position/size transitions.
-
-Both are built and can be switched in Settings → Appearance; the popover uses the new style for its next transition. B is the default until the comparison picks one; Reduce Motion replaces both with a crossfade.
+A second style with a light bounce and a shimmer was built and compared. The two looked almost the same in use, so it was removed (2027-01-02).
 
 ## 8. Logo & Icons
 
